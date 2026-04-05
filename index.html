@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>גינת המרפסת – תל אביב 🌿</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: #f0fdf4; }
+    .rtl { direction: rtl; text-align: right; }
+    .tab-active { border-bottom: 3px solid #16a34a; color: #16a34a; font-weight: 700; }
+    .tab-btn { transition: all .2s; }
+    .tab-btn:hover { background: #dcfce7; }
+    .health-healthy { background: #dcfce7; color: #166534; border: 1.5px solid #86efac; }
+    .health-watch   { background: #fef9c3; color: #854d0e; border: 1.5px solid #fde047; }
+    .health-needs   { background: #fee2e2; color: #991b1b; border: 1.5px solid #fca5a5; }
+    .toxic-badge { background: #dc2626; color: #fff; border-radius: 999px; font-size:.7rem; padding: 2px 8px; display:inline-flex; align-items:center; gap:3px; }
+    .plant-card { transition: box-shadow .2s; }
+    .plant-card:hover { box-shadow: 0 4px 24px #bbf7d055; }
+    .heatwave-banner { background: linear-gradient(90deg,#fbbf24,#f97316); color: #7c2d12; }
+    input[type=file] { display:none; }
+    .upload-label { cursor:pointer; display:inline-flex; align-items:center; gap:6px; background:#dcfce7; color:#166534; border:1.5px dashed #86efac; padding:6px 14px; border-radius:8px; font-size:.85rem; }
+    .upload-label:hover { background:#bbf7d0; }
+    .section-fade { animation: fadeIn .3s ease; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+    .progress-bar { height:6px; border-radius:3px; background:#e5e7eb; overflow:hidden; }
+    .progress-fill { height:100%; border-radius:3px; transition: width .4s; }
+    .note-area { resize: vertical; min-height:60px; border:1px solid #86efac; border-radius:8px; padding:8px; width:100%; font-family:inherit; font-size:.9rem; }
+    .note-area:focus { outline: 2px solid #16a34a; }
+    select.health-select { border-radius:8px; padding:3px 8px; border:1.5px solid #86efac; font-size:.85rem; cursor:pointer; }
+    .corner-tree-card { background: linear-gradient(135deg,#f0fdf4,#d1fae5); border: 2px solid #34d399; }
+    @media(max-width:640px){ .planter-grid{grid-template-columns:1fr!important;} }
+
+    /* ── Photo Journal ── */
+    .photo-thumb { width:100px; height:100px; object-fit:cover; border-radius:10px; cursor:pointer; border:2px solid #86efac; transition:transform .15s,box-shadow .15s; display:block; }
+    .photo-thumb:hover { transform:scale(1.05); box-shadow:0 4px 16px #16a34a44; }
+    .photo-card { background:#fff; border-radius:14px; overflow:hidden; border:1.5px solid #e5e7eb; box-shadow:0 2px 8px #0001; transition:box-shadow .2s; }
+    .photo-card:hover { box-shadow:0 6px 24px #16a34a22; }
+    .tag-chip { display:inline-flex; align-items:center; gap:3px; background:#f0fdf4; border:1px solid #86efac; color:#166534; border-radius:999px; font-size:.7rem; padding:2px 8px; }
+    .tag-chip-active { background:#16a34a; color:#fff; border-color:#16a34a; }
+    .tag-btn { cursor:pointer; display:inline-flex; align-items:center; gap:3px; border-radius:999px; font-size:.8rem; padding:4px 10px; border:1.5px solid #d1d5db; color:#374151; transition:all .15s; }
+    .tag-btn:hover { border-color:#16a34a; color:#16a34a; }
+    .tag-btn.selected { background:#16a34a; color:#fff; border-color:#16a34a; }
+    .timeline-day { border-right:3px solid #86efac; padding-right:16px; margin-right:8px; }
+    .timeline-dot { width:12px; height:12px; background:#16a34a; border-radius:50%; position:absolute; right:-7.5px; top:4px; }
+    .photo-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:60; display:flex; align-items:center; justify-content:center; padding:16px; }
+    .caption-modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:70; display:flex; align-items:center; justify-content:center; padding:16px; }
+    .view-btn { padding:6px 14px; border-radius:8px; font-size:.85rem; font-weight:600; border:1.5px solid #d1d5db; background:#fff; color:#374151; cursor:pointer; transition:all .15s; }
+    .view-btn.active { background:#16a34a; color:#fff; border-color:#16a34a; }
+    .planter-badge { display:inline-flex; align-items:center; gap:4px; background:#f0fdf4; border:1px solid #86efac; color:#166534; border-radius:999px; font-size:.7rem; padding:2px 8px; }
+    .photo-count-badge { display:inline-flex; align-items:center; justify-content:center; background:#16a34a; color:#fff; border-radius:999px; font-size:.65rem; font-weight:700; min-width:18px; height:18px; padding:0 5px; }
+    .caption-input { border:1.5px solid #86efac; border-radius:10px; padding:8px 12px; width:100%; font-family:inherit; font-size:.9rem; resize:vertical; min-height:64px; }
+    .caption-input:focus { outline:2px solid #16a34a; }
+    .filter-active { background:#16a34a!important; color:#fff!important; border-color:#16a34a!important; }
+  </style>
+</head>
+<body class="rtl min-h-screen">
+
+<!-- HEADER -->
+<header class="bg-gradient-to-l from-green-800 to-green-600 text-white shadow-lg sticky top-0 z-40">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+    <div class="flex items-center gap-3">
+      <span class="text-3xl">🌿</span>
+      <div>
+        <h1 class="text-xl font-bold leading-tight">גינת המרפסת</h1>
+        <p class="text-green-200 text-xs">תל אביב · חזית דרום · 4 מיכלים + עץ פינתי</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 flex-wrap">
+      <div id="dateBadge" class="bg-green-700 rounded-lg px-3 py-1 text-sm text-green-100"></div>
+      <button onclick="toggleHeatwave()" id="heatwaveBtn"
+        class="text-sm px-3 py-1 rounded-lg font-semibold border-2 border-yellow-300 bg-yellow-400 text-yellow-900 hover:bg-yellow-300 transition">
+        🌡️ מצב גל חום
+      </button>
+    </div>
+  </div>
+  <div id="heatwaveBanner" class="heatwave-banner text-center py-1 text-sm font-bold hidden">
+    ⚠️ מצב גל חום פעיל – יש להשקות בתדירות גבוהה יותר! בדוק את הצמחים מוקדם בבוקר.
+  </div>
+</header>
+
+<!-- NAVIGATION TABS -->
+<nav class="bg-white border-b border-green-100 shadow-sm sticky top-[60px] z-30">
+  <div class="max-w-5xl mx-auto px-2 flex overflow-x-auto">
+    <button class="tab-btn px-5 py-3 text-sm whitespace-nowrap tab-active" onclick="showTab('overview',this)">📊 סקירה</button>
+    <button class="tab-btn px-5 py-3 text-sm whitespace-nowrap" onclick="showTab('planters',this)">🪴 מיכלים</button>
+    <button class="tab-btn px-5 py-3 text-sm whitespace-nowrap" onclick="showTab('photos',this); refreshPhotoTab()">
+      📷 יומן תמונות <span id="totalPhotoBadge" class="photo-count-badge mr-1 hidden">0</span>
+    </button>
+    <button class="tab-btn px-5 py-3 text-sm whitespace-nowrap" onclick="showTab('tips',this)">💡 טיפים ובטיחות</button>
+  </div>
+</nav>
+
+<main class="max-w-5xl mx-auto px-4 py-6">
+
+<!-- =================== OVERVIEW TAB =================== -->
+<section id="tab-overview" class="section-fade">
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white rounded-xl p-4 shadow text-center border border-green-100">
+      <div class="text-3xl font-bold text-green-700" id="stat-total">0</div>
+      <div class="text-xs text-gray-500 mt-1">סה"כ צמחים</div>
+    </div>
+    <div class="bg-white rounded-xl p-4 shadow text-center border border-green-100">
+      <div class="text-3xl font-bold text-green-600" id="stat-healthy">0</div>
+      <div class="text-xs text-gray-500 mt-1">בריאים ✅</div>
+    </div>
+    <div class="bg-white rounded-xl p-4 shadow text-center border border-yellow-100">
+      <div class="text-3xl font-bold text-yellow-600" id="stat-watch">0</div>
+      <div class="text-xs text-gray-500 mt-1">לשים לב ⚠️</div>
+    </div>
+    <div class="bg-white rounded-xl p-4 shadow text-center border border-red-100">
+      <div class="text-3xl font-bold text-red-600" id="stat-needs">0</div>
+      <div class="text-xs text-gray-500 mt-1">צריכים מים 💧</div>
+    </div>
+  </div>
+  <h2 class="text-lg font-bold text-green-800 mb-3">💧 מצב השקיה – כל המיכלים</h2>
+  <div class="grid gap-3 mb-6" id="wateringOverview"></div>
+  <h2 class="text-lg font-bold text-green-800 mb-3">🌱 מצב בריאות מהיר</h2>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="quickHealthGrid"></div>
+</section>
+
+<!-- =================== PLANTERS TAB =================== -->
+<section id="tab-planters" class="section-fade hidden">
+  <div id="plantersContainer" class="space-y-8"></div>
+</section>
+
+<!-- =================== PHOTOS TAB =================== -->
+<section id="tab-photos" class="section-fade hidden">
+
+  <!-- Header row -->
+  <div class="flex justify-between items-start mb-4 flex-wrap gap-3">
+    <div>
+      <h2 class="text-lg font-bold text-green-800">📷 יומן תמונות גדילה</h2>
+      <p class="text-sm text-gray-500" id="photoStats">טוען...</p>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="setPhotoView('planter')" id="viewPlanterBtn" class="view-btn active">🪴 לפי מיכל</button>
+      <button onclick="setPhotoView('timeline')" id="viewTimelineBtn" class="view-btn">📅 ציר זמן</button>
+    </div>
+  </div>
+
+  <!-- Tag filter bar (timeline only) -->
+  <div id="photoFilterBar" class="hidden mb-4 flex flex-wrap gap-2 items-center">
+    <span class="text-sm font-semibold text-gray-600 ml-1">סנן:</span>
+    <button class="tag-btn filter-active" onclick="setTagFilter(null,this)">הכל</button>
+  </div>
+
+  <!-- Main photo content -->
+  <div id="photosContainer"></div>
+
+</section>
+
+<!-- =================== TIPS TAB =================== -->
+<section id="tab-tips" class="section-fade hidden">
+  <div class="bg-red-50 border-2 border-red-400 rounded-xl p-5 mb-6">
+    <h2 class="text-lg font-bold text-red-800 mb-3">🐕 בטיחות לכלב – סימון צמחים רעילים</h2>
+    <p class="text-sm text-red-700 mb-3">הצמחים הבאים ידועים כרעילים לכלבים. יש לוודא שהכלב אינו מגיע אליהם.</p>
+    <div class="space-y-3">
+      <div class="bg-white rounded-lg p-3 border border-red-200 flex gap-3 items-start">
+        <span class="text-2xl">🌼</span>
+        <div>
+          <div class="font-bold text-red-800">חרצית שדה לבנה (Marguerite Daisy) – מיכל 1</div>
+          <div class="text-sm text-red-600">מכילה פירתרין ולקטונים. עלולה לגרום להקאה, שלשול ועצבנות אצל כלבים.</div>
+        </div>
+        <span class="toxic-badge mr-auto flex-shrink-0">☠️ רעיל</span>
+      </div>
+      <div class="bg-white rounded-lg p-3 border border-red-200 flex gap-3 items-start">
+        <span class="text-2xl">🌳</span>
+        <div>
+          <div class="font-bold text-red-800">הדס בסגנון עץ (Myrtus – Tree Style) – מיכלים 3 ו-4</div>
+          <div class="text-sm text-red-600">פירות ועלי הדס עשויים לגרום לבעיות עיכול קלות. מומלץ להרחיק מהכלב.</div>
+        </div>
+        <span class="toxic-badge mr-auto flex-shrink-0">⚠️ זהירות</span>
+      </div>
+    </div>
+    <div class="mt-3 bg-red-100 rounded-lg p-3 text-sm text-red-800">
+      <strong>בשעת חירום:</strong> חייגו לוטרינר הקרוב או לקו החירום הווטרינרי עם זיהוי הצמח.
+    </div>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5 mb-6 border border-green-100">
+    <h2 class="text-lg font-bold text-green-800 mb-3">✂️ תזכורות תחזוקה</h2>
+    <div class="space-y-3">
+      <div class="flex gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
+        <span class="text-2xl flex-shrink-0">✂️</span>
+        <div>
+          <div class="font-semibold text-green-800">קטימת פרחים כמושים (Deadheading)</div>
+          <div class="text-sm text-gray-600">יש לקטום פרחים כמושים מהחרציות, הנסטורציות וחרצית צבעונית. זה מעודד פריחה חדשה ומאריך את עונת הפריחה. מומלץ לבצע כל שבוע.</div>
+          <div class="text-xs text-green-600 mt-1">רלוונטי ל: מיכל 1 (חרצית, נסטורציה) · מיכל 4 (חרצית צבעונית)</div>
+        </div>
+      </div>
+      <div class="flex gap-3 p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+        <span class="text-2xl flex-shrink-0">🌱</span>
+        <div>
+          <div class="font-semibold text-yellow-800">כיסוי שורשים חשופים – הדסים</div>
+          <div class="text-sm text-gray-600">בדוק אם שורשי ההדס בולטים מהאדמה. יש לכסות בשכבת אדמה או מולץ כדי להגן מפני שמש ישירה. חשוב במיוחד בקיץ תל אביבי.</div>
+          <div class="text-xs text-yellow-600 mt-1">רלוונטי ל: מיכל 3 (הדס עץ) · מיכל 4 (הדס + חרצית)</div>
+        </div>
+      </div>
+      <div class="flex gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+        <span class="text-2xl flex-shrink-0">🌊</span>
+        <div>
+          <div class="font-semibold text-blue-800">ריסוס מלח ים</div>
+          <div class="text-sm text-gray-600">מרפסת חזית ים בתל אביב חשופה לריסוס מלח. שטוף עלים פעם בשבוע עם מים מתוקים. מלח עלול לגרום ל"שריפת" קצות העלים.</div>
+        </div>
+      </div>
+      <div class="flex gap-3 p-3 bg-orange-50 rounded-lg border border-orange-200">
+        <span class="text-2xl flex-shrink-0">☀️</span>
+        <div>
+          <div class="font-semibold text-orange-800">הגנה מחום בקיץ</div>
+          <div class="text-sm text-gray-600">בגל חום (מעל 35°C) יש להשקות מוקדם לפני 8:00. דיכונדרה רגישה במיוחד לחום ישיר. הפעל "מצב גל חום" בכפתור בראש העמוד.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl shadow p-5 border border-green-100">
+    <h2 class="text-lg font-bold text-green-800 mb-3">🏙️ טיפים לגידול בתל אביב</h2>
+    <ul class="space-y-2 text-sm text-gray-700">
+      <li class="flex gap-2"><span>🌅</span><span><strong>שמש חזקה:</strong> חזית דרום מקבלת שמש 8-10 שעות. אידיאלי לנסטורציות ותונברגיה, אך יש לשים לב לדיכונדרה.</span></li>
+      <li class="flex gap-2"><span>💧</span><span><strong>עונת קיץ:</strong> מאי–ספטמבר דורשים השקיה יומיומית בחלק מהצמחים. הגדר מצב גל חום בהתאם.</span></li>
+      <li class="flex gap-2"><span>🌿</span><span><strong>לחות גבוהה:</strong> לחות ים יכולה לסייע, אבל גם לגרום לעובש. אוורר היטב ואל תשקה בלילה.</span></li>
+      <li class="flex gap-2"><span>🧂</span><span><strong>מלח ים:</strong> שטוף עלים פעם בשבוע. סימני שריפה בקצות העלים – ייתכן נזק ממלח.</span></li>
+      <li class="flex gap-2"><span>🌺</span><span><strong>תונברגיה:</strong> הראשון לקמול כשצמא! שמש כ"מד מים" – אם הוא רופס, כולם צריכים השקיה.</span></li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<!-- =================== PHOTO LIGHTBOX MODAL =================== -->
+<div id="photoModal" class="photo-modal-overlay hidden" onclick="closePhotoModal(event)">
+  <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
+
+    <!-- Top bar -->
+    <div class="flex justify-between items-center px-4 py-3 border-b border-gray-100">
+      <div id="modalPlanterBadge" class="planter-badge text-sm"></div>
+      <div class="flex items-center gap-2">
+        <span id="modalCounter" class="text-xs text-gray-400"></span>
+        <button onclick="closePhotoModal()" class="text-gray-400 hover:text-red-500 text-2xl font-bold leading-none">✕</button>
+      </div>
+    </div>
+
+    <!-- Image area with prev/next -->
+    <div class="relative bg-black flex items-center justify-center" style="min-height:260px;max-height:55vh">
+      <button onclick="modalNav(-1)" id="modalPrev"
+        class="absolute right-2 z-10 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full w-9 h-9 flex items-center justify-center text-lg shadow text-gray-700">›</button>
+      <img id="modalImg" src="" alt="" class="max-w-full max-h-[55vh] object-contain" />
+      <button onclick="modalNav(1)" id="modalNext"
+        class="absolute left-2 z-10 bg-white bg-opacity-80 hover:bg-opacity-100 rounded-full w-9 h-9 flex items-center justify-center text-lg shadow text-gray-700">‹</button>
+    </div>
+
+    <!-- Info & actions -->
+    <div class="p-4 space-y-3">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <span id="modalDate" class="text-sm text-gray-500"></span>
+        <div class="flex gap-2">
+          <button onclick="downloadModalPhoto()" class="text-xs px-3 py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 font-semibold">⬇️ הורד</button>
+          <button onclick="deleteModalPhoto()" class="text-xs px-3 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-semibold">🗑️ מחק</button>
+        </div>
+      </div>
+
+      <!-- Caption display / edit -->
+      <div id="modalCaptionSection">
+        <div id="modalCaptionDisplay" class="flex items-start gap-2 group">
+          <p id="modalCaptionText" class="text-sm text-gray-700 flex-1 italic"></p>
+          <button onclick="startEditCaption()" class="text-xs text-gray-400 hover:text-green-600 flex-shrink-0 opacity-0 group-hover:opacity-100 transition">✏️ ערוך</button>
+        </div>
+        <div id="modalCaptionEdit" class="hidden">
+          <textarea id="modalCaptionInput" class="caption-input text-sm" placeholder="הוסף כיתוב לתמונה..."></textarea>
+          <div class="flex gap-2 mt-2">
+            <button onclick="saveEditCaption()" class="text-xs px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700">שמור</button>
+            <button onclick="cancelEditCaption()" class="text-xs px-3 py-1.5 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200">ביטול</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tags -->
+      <div id="modalTagsRow" class="flex flex-wrap gap-1.5"></div>
+    </div>
+  </div>
+</div>
+
+<!-- =================== CAPTION / UPLOAD DIALOG =================== -->
+<div id="captionModal" class="caption-modal-overlay hidden" onclick="event.stopPropagation()">
+  <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+    <div class="bg-green-600 text-white px-5 py-3 flex items-center gap-2">
+      <span class="text-xl">📷</span>
+      <h3 class="font-bold">תמונה חדשה</h3>
+    </div>
+    <div class="p-5 space-y-4">
+      <!-- Preview -->
+      <div class="flex items-center gap-4">
+        <img id="captionPreview" src="" alt="" class="w-20 h-20 object-cover rounded-xl border-2 border-green-200 flex-shrink-0" />
+        <div class="text-sm text-gray-500">
+          <div id="captionPlanterName" class="font-semibold text-green-800 mb-1"></div>
+          <div id="captionDateTime" class="text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Caption -->
+      <div>
+        <label class="text-sm font-semibold text-gray-700 block mb-1">📝 כיתוב (אופציונלי)</label>
+        <textarea id="captionText" class="caption-input" placeholder="מה קורה בגינה היום? פרח חדש? שינוי? תצפית..."></textarea>
+      </div>
+
+      <!-- Tags -->
+      <div>
+        <label class="text-sm font-semibold text-gray-700 block mb-2">🏷️ תגיות</label>
+        <div class="flex flex-wrap gap-2" id="captionTagPicker"></div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="flex gap-3 pt-1">
+        <button onclick="saveCaptionAndPhoto()" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 rounded-xl text-sm">✅ שמור תמונה</button>
+        <button onclick="saveCaptionAndPhoto(true)" class="px-4 py-2.5 rounded-xl text-sm text-gray-500 bg-gray-100 hover:bg-gray-200">דלג</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// GARDEN DATA
+// ═══════════════════════════════════════════════
+const PLANTERS = [
+  { id:1, name:"מיכל 1", emoji:"🌼", desc:"שמאל ביותר", waterDays:5,
+    plants:[
+      {id:"p1a",name:"חרצית שדה לבנה",nameEn:"Marguerite Daisy (White)",icon:"🌼",toxic:true,toxicNote:"רעיל לכלבים – מכיל פירתרין",note:"חרציות לבנות מחזיקות מעמד יותר מצבעוניות",maintenance:"קטום פרחים כמושים שבועית לעידוד פריחה"},
+      {id:"p1b",name:"נסטורציה צהובה/כתומה",nameEn:"Nasturtium",icon:"🌺",toxic:false,note:"אכיל! עלים ופרחים ניתן לאכול בסלט. אוהב שמש מלאה.",maintenance:"קטום פרחים כמושים. אם גדל יתר – גזום קלות"},
+      {id:"p1c",name:"עכביש (Spider Plant)",nameEn:"Spider Plant",icon:"🌿",toxic:false,note:"עמיד מאוד, מצוין לניקוי אוויר. מוציא 'ילדים' על מחסורים.",maintenance:"הסר ילדים שנפלו לאדמה שלא לצורך"}
+    ]
+  },
+  { id:2, name:"מיכל 2", emoji:"🌸", desc:"שני משמאל", waterDays:6,
+    plants:[
+      {id:"p2a",name:"עכביש (Spider Plant)",nameEn:"Spider Plant",icon:"🌿",toxic:false,note:"עמיד ומסתגל. עמיד למלח ים יחסית.",maintenance:""},
+      {id:"p2b",name:"הדס (שיח)",nameEn:"Myrtle Shrub",icon:"🌳",toxic:false,toxicNote:"זהירות קלה לכלבים",note:"שיח הדס קלאסי. ריח נפלא. אוהב לחות אך מתנקז היטב.",maintenance:"גזום לעיצוב. כסה שורשים חשופים"},
+      {id:"p2c",name:"תונברגיה (Black-eyed Susan)",nameEn:"Thunbergia",icon:"🌻",toxic:false,note:"הראשון לקמול כשצמא! שמש כ'מד מים' לכל המיכל.",maintenance:"תמוך בגדילה. הכווין על גבי הגריל/סורג"}
+    ]
+  },
+  { id:3, name:"מיכל 3", emoji:"🍃", desc:"שני מימין", waterDays:5,
+    plants:[
+      {id:"p3a",name:"דיכונדרה כסופה (Silver Falls)",nameEn:"Dichondra Silver Falls",icon:"🍃",toxic:false,note:"נשפכת מרהיבה. רגישה לחום ישיר. אוהבת לחות.",maintenance:"שמור על לחות. הגן מפני שמש שיא בקיץ"},
+      {id:"p3b",name:"הדס – סגנון עץ",nameEn:"Myrtle Tree-style",icon:"🌳",toxic:true,toxicNote:"פירות ועלים – זהירות לכלבים",note:"עץ הדס מאולף. דורש גיזום עיצובי. שורשים עמוקים.",maintenance:"⭐ כסה שורשים חשופים עם אדמה/מולץ! גזום לעיצוב עץ"},
+      {id:"p3c",name:"דיכונדרה ירוקה (Repens)",nameEn:"Dichondra Repens",icon:"🟢",toxic:false,note:"מכסה קרקע מצוין. ירוק כהה ורענן. עמיד יחסית לדריכה.",maintenance:"גזום אם גולש יתר על המידה"}
+    ]
+  },
+  { id:4, name:"מיכל 4", emoji:"🌻", desc:"ימין ביותר", waterDays:5,
+    plants:[
+      {id:"p4a",name:"דיכונדרה כסופה (Silver Falls)",nameEn:"Dichondra Silver Falls",icon:"🍃",toxic:false,note:"כמו במיכל 3. מספקת ניגוד כסוף יפה.",maintenance:"שמור לחות. אל תשקה בשעות השיא"},
+      {id:"p4b",name:"הדס + חרצית צבעונית",nameEn:"Myrtle + Colored Daisy",icon:"🌺",toxic:true,toxicNote:"הדס – זהירות לכלבים",note:"שילוב מרהיב. חרציות צבעוניות נוטות לנבול מהר יותר מלבנות.",maintenance:"⭐ קטום חרציות כמושות! כסה שורשי ההדס. גזום הדס לעיצוב"},
+      {id:"p4c",name:"תונברגיה (Black-eyed Susan)",nameEn:"Thunbergia",icon:"🌻",toxic:false,note:"גם כאן מעיד על צמאון. הכווין על גבי סורג/גריל.",maintenance:"תמוך בגדילה אנכית"}
+    ]
+  }
+];
+const CORNER_TREE = {
+  id:"tree",name:"עץ פינתי – ברכיכיטון",nameEn:"Brachychiton Populneus (Kurrajong)",icon:"🌴",
+  toxic:false,waterDays:14,
+  note:"עץ מקורי לאוסטרליה. עמיד מאוד לחום ויובש. שורשים עמוקים. פרחים בקיץ.",
+  maintenance:"השקיה עומק פעם בשבועיים. גיזום ענפים מתים בלבד."
+};
+const ALL_PLANTER_ITEMS = [...PLANTERS.map(p=>({id:String(p.id),name:p.name,emoji:p.emoji})),{id:'tree',name:'עץ פינתי',emoji:'🌴'}];
+
+const PHOTO_TAGS = ['פריחה 🌸','קמילה 😞','גדילה 📈','אחרי השקיה 💧','בעיה ⚠️','אחרי גזום ✂️','ניצן 🌱','פרי 🍅'];
+
+// ═══════════════════════════════════════════════
+// INDEXEDDB PHOTO STORAGE
+// ═══════════════════════════════════════════════
+const PhotoDB = (() => {
+  let db = null;
+  const DB_NAME = 'BalconyGarden', DB_VER = 1, STORE = 'photos';
+
+  function open() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          const s = d.createObjectStore(STORE, {keyPath:'id'});
+          s.createIndex('planterId','planterId',{unique:false});
+          s.createIndex('ts','ts',{unique:false});
+        }
+      };
+      req.onsuccess = e => { db = e.target.result; resolve(); };
+      req.onerror = e => reject(e.target.error);
+    });
+  }
+  function store(mode) { return db.transaction(STORE,mode).objectStore(STORE); }
+  function p(req) { return new Promise((res,rej)=>{ req.onsuccess=()=>res(req.result); req.onerror=()=>rej(req.error); }); }
+
+  return {
+    open,
+    add: ph => p(store('readwrite').add(ph)),
+    put: ph => p(store('readwrite').put(ph)),
+    del: id => p(store('readwrite').delete(id)),
+    get: id => p(store('readonly').get(id)),
+    getAll: () => p(store('readonly').getAll()),
+    getByPlanter: pid => p(store('readonly').index('planterId').getAll(String(pid))),
+    count: () => p(store('readonly').count()),
+    countByPlanter: pid => p(store('readonly').index('planterId').count(String(pid))),
+  };
+})();
+
+// ═══════════════════════════════════════════════
+// APP STATE  (no photos in state — they live in IndexedDB)
+// ═══════════════════════════════════════════════
+let state = {
+  health: {},
+  lastWatered: {},
+  notes: {},
+  heatwave: false,
+  waterLog: [],
+};
+
+function saveState() {
+  localStorage.setItem('balcony_state', JSON.stringify(state));
+}
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem('balcony_state') || '{}');
+    state = {health:{},lastWatered:{},notes:{},heatwave:false,waterLog:[],...s};
+    PLANTERS.forEach(p=>p.plants.forEach(pl=>{ if(!state.health[pl.id]) state.health[pl.id]='healthy'; }));
+    if(!state.health[CORNER_TREE.id]) state.health[CORNER_TREE.id]='healthy';
+  } catch(e){console.error(e);}
+}
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function formatDate(ts) {
+  if(!ts) return null;
+  return new Date(ts).toLocaleDateString('he-IL',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function formatDay(ts) {
+  return new Date(ts).toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+function daysAgo(ts) {
+  if(!ts) return null;
+  const d = Math.floor((Date.now()-ts)/86400000);
+  return d===0?'היום':d===1?'אתמול':`לפני ${d} ימים`;
+}
+function wateringStatus(pid, waterDays) {
+  const ts = state.lastWatered[pid];
+  if(!ts) return {label:'לא הושקה עדיין',color:'red',pct:0,urgent:true};
+  const days = (Date.now()-ts)/86400000;
+  const eff = state.heatwave ? waterDays*0.5 : waterDays;
+  const pct = Math.min(100,Math.round((days/eff)*100));
+  const left = Math.max(0,eff-days).toFixed(1);
+  if(pct>=100) return {label:`עברו ${Math.floor(days)} ימים – השקה דחופה!`,color:'red',pct:100,urgent:true};
+  if(pct>=75)  return {label:`השקיה בעוד ~${left} ימים`,color:'yellow',pct,urgent:false};
+  return {label:`השקיה בעוד ~${left} ימים`,color:'green',pct,urgent:false};
+}
+function healthLabel(h) {
+  if(h==='healthy') return {text:'בריא ✅',cls:'health-healthy'};
+  if(h==='watch')   return {text:'לשים לב ⚠️',cls:'health-watch'};
+  return {text:'צריך מים 💧',cls:'health-needs'};
+}
+function uid() { return Date.now()+'_'+Math.random().toString(36).slice(2,8); }
+
+// ═══════════════════════════════════════════════
+// MIGRATE old localStorage photos → IndexedDB
+// ═══════════════════════════════════════════════
+async function migrateOldPhotos() {
+  const migrated = localStorage.getItem('balcony_migrated');
+  if(migrated) return;
+  const ids = PLANTERS.map(p=>p.id).concat(['tree']);
+  let count = 0;
+  for(const pid of ids) {
+    try {
+      const old = JSON.parse(localStorage.getItem('balcony_photos_'+pid)||'[]');
+      for(const ph of old) {
+        await PhotoDB.add({
+          id: uid(),
+          planterId: String(pid),
+          dataUrl: ph.dataUrl,
+          thumbUrl: ph.dataUrl,
+          date: ph.date || formatDate(Date.now()),
+          ts: ph.ts || Date.now(),
+          caption: ph.name || '',
+          tags: [],
+          healthSnapshot: state.health[pid] || 'healthy',
+        });
+        count++;
+      }
+      localStorage.removeItem('balcony_photos_'+pid);
+    } catch(e){}
+  }
+  localStorage.setItem('balcony_migrated','1');
+  if(count>0) console.log(`Migrated ${count} photos from localStorage to IndexedDB`);
+}
+
+// ═══════════════════════════════════════════════
+// RENDER CORE
+// ═══════════════════════════════════════════════
+function render() {
+  renderHeader();
+  renderOverview();
+  renderPlanters();
+  updateHeatwaveUI();
+  updateTotalPhotoBadge();
+}
+
+function renderHeader() {
+  const d = new Date();
+  document.getElementById('dateBadge').textContent =
+    d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'});
+}
+
+function renderOverview() {
+  let total=0,healthy=0,watch=0,needs=0;
+  PLANTERS.forEach(p=>p.plants.forEach(pl=>{
+    total++; const h=state.health[pl.id]||'healthy';
+    if(h==='healthy')healthy++; else if(h==='watch')watch++; else needs++;
+  }));
+  total++; const th=state.health[CORNER_TREE.id]||'healthy';
+  if(th==='healthy')healthy++; else if(th==='watch')watch++; else needs++;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-healthy').textContent=healthy;
+  document.getElementById('stat-watch').textContent=watch;
+  document.getElementById('stat-needs').textContent=needs;
+
+  const wo=document.getElementById('wateringOverview');
+  wo.innerHTML=[...PLANTERS.map(p=>{
+    const s=wateringStatus(p.id,p.waterDays);
+    const bc=s.color==='green'?'bg-green-400':s.color==='yellow'?'bg-yellow-400':'bg-red-500';
+    return `<div class="bg-white rounded-xl p-4 shadow border ${s.urgent?'border-red-300':'border-green-100'}">
+      <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
+        <div class="font-semibold text-green-800">${p.emoji} ${p.name} <span class="text-xs text-gray-400">${p.desc}</span></div>
+        <div class="flex gap-2 items-center">
+          <span class="text-xs text-gray-500">${state.lastWatered[p.id]?'הושקה: '+daysAgo(state.lastWatered[p.id]):'לא הושקה'}</span>
+          <button onclick="logWatering(${p.id})" class="bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1 rounded-lg">💧 השקיתי</button>
+        </div>
+      </div>
+      <div class="progress-bar mb-1"><div class="progress-fill ${bc}" style="width:${s.pct}%"></div></div>
+      <div class="text-xs ${s.color==='red'?'text-red-600':s.color==='yellow'?'text-yellow-600':'text-green-600'}">${s.label}</div>
+    </div>`;
+  }),
+  (()=>{
+    const s=wateringStatus('tree',CORNER_TREE.waterDays);
+    const bc=s.color==='green'?'bg-green-400':s.color==='yellow'?'bg-yellow-400':'bg-red-500';
+    return `<div class="bg-white rounded-xl p-4 shadow border ${s.urgent?'border-red-300':'border-emerald-200'}">
+      <div class="flex justify-between items-center mb-2 flex-wrap gap-2">
+        <div class="font-semibold text-green-800">🌴 ${CORNER_TREE.name} <span class="text-xs text-gray-400">עץ פינתי</span></div>
+        <div class="flex gap-2 items-center">
+          <span class="text-xs text-gray-500">${state.lastWatered['tree']?'הושקה: '+daysAgo(state.lastWatered['tree']):'לא הושקה'}</span>
+          <button onclick="logWatering('tree')" class="bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1 rounded-lg">💧 השקיתי</button>
+        </div>
+      </div>
+      <div class="progress-bar mb-1"><div class="progress-fill ${bc}" style="width:${s.pct}%"></div></div>
+      <div class="text-xs ${s.color==='red'?'text-red-600':s.color==='yellow'?'text-yellow-600':'text-green-600'}">${s.label}</div>
+    </div>`;
+  })()].join('');
+
+  document.getElementById('quickHealthGrid').innerHTML=PLANTERS.map(p=>`
+    <div class="bg-white rounded-xl p-4 shadow border border-green-100">
+      <div class="font-bold text-green-800 mb-2">${p.emoji} ${p.name}</div>
+      <div class="space-y-1">${p.plants.map(pl=>{
+        const hl=healthLabel(state.health[pl.id]||'healthy');
+        return `<div class="flex justify-between items-center text-sm gap-2">
+          <span class="flex items-center gap-1">${pl.icon} ${pl.name} ${pl.toxic?'<span class="toxic-badge">☠️</span>':''}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full ${hl.cls} flex-shrink-0">${hl.text}</span>
+        </div>`;
+      }).join('')}</div>
+    </div>`).join('');
+}
+
+function renderPlantCard(pl) {
+  return `<div class="plant-card bg-white rounded-xl p-4 border ${pl.toxic?'border-red-200':'border-green-100'} shadow-sm">
+    <div class="flex justify-between items-start mb-2 gap-2">
+      <div>
+        <div class="font-bold text-gray-800 flex items-center gap-2 flex-wrap">
+          <span class="text-xl">${pl.icon}</span><span>${pl.name}</span>
+          ${pl.toxic?`<span class="toxic-badge">☠️ רעיל לכלב</span>`:''}
+        </div>
+        <div class="text-xs text-gray-400">${pl.nameEn}</div>
+      </div>
+      <select class="health-select" onchange="updateHealth('${pl.id}',this.value)">
+        <option value="healthy" ${(state.health[pl.id]||'healthy')==='healthy'?'selected':''}>✅ בריא</option>
+        <option value="watch"   ${state.health[pl.id]==='watch'?'selected':''}>⚠️ לשים לב</option>
+        <option value="needs"   ${state.health[pl.id]==='needs'?'selected':''}>💧 צריך מים</option>
+      </select>
+    </div>
+    ${pl.toxic?`<div class="text-xs bg-red-50 text-red-700 rounded p-2 mb-2 border border-red-200">🐕 ${pl.toxicNote}</div>`:''}
+    <div class="text-sm bg-yellow-50 text-yellow-800 rounded p-2 mb-2 border border-yellow-200"><span class="font-semibold">📝 הערת קנייה: </span>${pl.note}</div>
+    ${pl.maintenance?`<div class="text-sm bg-green-50 text-green-800 rounded p-2 border border-green-200"><span class="font-semibold">🔧 תחזוקה: </span>${pl.maintenance}</div>`:''}
+  </div>`;
+}
+
+function renderPlanters() {
+  const c=document.getElementById('plantersContainer');
+  c.innerHTML=[...PLANTERS.map(p=>{
+    const ws=wateringStatus(p.id,p.waterDays);
+    const bc=ws.color==='green'?'bg-green-400':ws.color==='yellow'?'bg-yellow-400':'bg-red-500';
+    return `<div class="bg-gray-50 rounded-2xl shadow p-5 border border-green-100">
+      <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-green-800">${p.emoji} ${p.name} <span class="text-base font-normal text-gray-500">${p.desc}</span></h2>
+          <div class="flex items-center gap-2 mt-1 flex-wrap">
+            <span class="text-xs text-gray-500">${state.lastWatered[p.id]?'הושקה: '+formatDate(state.lastWatered[p.id]):'טרם הושקה'}</span>
+            <span class="text-xs ${ws.color==='red'?'text-red-600':ws.color==='yellow'?'text-yellow-600':'text-green-600'}">${ws.label}</span>
+          </div>
+          <div class="progress-bar w-48 mt-1"><div class="progress-fill ${bc}" style="width:${ws.pct}%"></div></div>
+        </div>
+        <button onclick="logWatering(${p.id})" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-xl font-bold shadow flex items-center gap-2">💧 רשום השקיה</button>
+      </div>
+      <div class="grid gap-3 planter-grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+        ${p.plants.map(pl=>renderPlantCard(pl)).join('')}
+      </div>
+      <div class="mt-4">
+        <label class="text-sm font-semibold text-gray-600 block mb-1">📝 הערות למיכל:</label>
+        <textarea class="note-area" placeholder="הוסף הערות..." onchange="saveNote(${p.id},this.value)">${state.notes[p.id]||''}</textarea>
+      </div>
+    </div>`;
+  }),
+  (()=>{
+    const ws=wateringStatus('tree',CORNER_TREE.waterDays);
+    const bc=ws.color==='green'?'bg-green-400':ws.color==='yellow'?'bg-yellow-400':'bg-red-500';
+    return `<div class="corner-tree-card rounded-2xl shadow p-5">
+      <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-green-800">🌴 עץ פינתי – ברכיכיטון</h2>
+          <div class="text-sm text-gray-500">${CORNER_TREE.nameEn}</div>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="text-xs text-gray-500">${state.lastWatered['tree']?'הושקה: '+formatDate(state.lastWatered['tree']):'טרם הושקה'}</span>
+            <span class="text-xs ${ws.color==='red'?'text-red-600':ws.color==='yellow'?'text-yellow-600':'text-green-600'}">${ws.label}</span>
+          </div>
+          <div class="progress-bar w-48 mt-1"><div class="progress-fill ${bc}" style="width:${ws.pct}%"></div></div>
+        </div>
+        <button onclick="logWatering('tree')" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-xl font-bold shadow flex items-center gap-2">💧 רשום השקיה</button>
+      </div>
+      <div class="bg-white rounded-xl p-4 border border-green-200">
+        <div class="flex justify-between items-start mb-2">
+          <div class="font-bold text-gray-800">🌴 ${CORNER_TREE.name}</div>
+          <select class="health-select" onchange="updateHealth('tree',this.value)">
+            <option value="healthy" ${(state.health['tree']||'healthy')==='healthy'?'selected':''}>✅ בריא</option>
+            <option value="watch"   ${state.health['tree']==='watch'?'selected':''}>⚠️ לשים לב</option>
+            <option value="needs"   ${state.health['tree']==='needs'?'selected':''}>💧 צריך מים</option>
+          </select>
+        </div>
+        <div class="text-sm bg-yellow-50 text-yellow-800 rounded p-2 mb-2 border border-yellow-200"><span class="font-semibold">📝 הערת קנייה: </span>${CORNER_TREE.note}</div>
+        <div class="text-sm bg-green-50 text-green-800 rounded p-2 border border-green-200"><span class="font-semibold">🔧 תחזוקה: </span>${CORNER_TREE.maintenance}</div>
+      </div>
+      <div class="mt-4">
+        <label class="text-sm font-semibold text-gray-600 block mb-1">📝 הערות לעץ:</label>
+        <textarea class="note-area" placeholder="הוסף הערות על העץ..." onchange="saveNote('tree',this.value)">${state.notes['tree']||''}</textarea>
+      </div>
+    </div>`;
+  })()].join('');
+}
+
+// ═══════════════════════════════════════════════
+// PHOTO JOURNAL
+// ═══════════════════════════════════════════════
+let photoView = 'planter';   // 'planter' | 'timeline'
+let tagFilter = null;        // null = all, or tag string
+let _pendingPhoto = null;    // temp storage during caption dialog
+
+function setPhotoView(v) {
+  photoView = v;
+  document.getElementById('viewPlanterBtn').className='view-btn'+(v==='planter'?' active':'');
+  document.getElementById('viewTimelineBtn').className='view-btn'+(v==='timeline'?' active':'');
+  document.getElementById('photoFilterBar').classList.toggle('hidden', v!=='timeline');
+  renderPhotos();
+}
+
+function setTagFilter(tag, btn) {
+  tagFilter = tag;
+  document.querySelectorAll('#photoFilterBar .tag-btn').forEach(b=>b.classList.remove('filter-active'));
+  btn.classList.add('filter-active');
+  renderPhotos();
+}
+
+async function updateTotalPhotoBadge() {
+  try {
+    const n = await PhotoDB.count();
+    const badge = document.getElementById('totalPhotoBadge');
+    badge.textContent = n;
+    badge.classList.toggle('hidden', n===0);
+  } catch(e){}
+}
+
+async function refreshPhotoTab() {
+  await renderPhotos();
+  await updateTotalPhotoBadge();
+}
+
+async function renderPhotos() {
+  const c = document.getElementById('photosContainer');
+  c.innerHTML = '<div class="text-center py-8 text-gray-400">טוען תמונות...</div>';
+
+  try {
+    const all = await PhotoDB.getAll();
+    const total = all.length;
+
+    // Stats
+    const stats = document.getElementById('photoStats');
+    if(total===0) {
+      stats.textContent = 'אין תמונות עדיין – הוסף תמונה ראשונה!';
+    } else {
+      const byPlanter = {};
+      all.forEach(ph=>{ byPlanter[ph.planterId]=(byPlanter[ph.planterId]||0)+1; });
+      const oldest = new Date(Math.min(...all.map(p=>p.ts))).toLocaleDateString('he-IL',{day:'numeric',month:'short',year:'numeric'});
+      stats.textContent = `סה"כ ${total} תמונות · מאז ${oldest}`;
+    }
+
+    // Build filter bar (timeline)
+    const allTags = [...new Set(all.flatMap(p=>p.tags||[]))].sort();
+    const fb = document.getElementById('photoFilterBar');
+    fb.innerHTML = `<span class="text-sm font-semibold text-gray-600 ml-1">סנן:</span>
+      <button class="tag-btn ${tagFilter===null?'filter-active':''}" onclick="setTagFilter(null,this)">הכל</button>
+      ${allTags.map(t=>`<button class="tag-btn ${tagFilter===t?'filter-active':''}" onclick="setTagFilter('${t.replace(/'/g,"\\'")}',this)">${t}</button>`).join('')}`;
+
+    if(photoView==='planter') {
+      await renderPlanterView(all);
+    } else {
+      await renderTimelineView(all);
+    }
+  } catch(e) {
+    c.innerHTML = '<div class="text-center py-8 text-red-400">שגיאה בטעינת תמונות</div>';
+    console.error(e);
+  }
+}
+
+async function renderPlanterView(all) {
+  const c = document.getElementById('photosContainer');
+  const byPlanter = {};
+  all.forEach(ph=>{ (byPlanter[ph.planterId]||(byPlanter[ph.planterId]=[])).push(ph); });
+
+  c.innerHTML = ALL_PLANTER_ITEMS.map(item=>{
+    const photos = (byPlanter[String(item.id)]||[]).sort((a,b)=>b.ts-a.ts);
+    const count = photos.length;
+    return `<div class="bg-white rounded-2xl shadow border border-green-100 overflow-hidden">
+      <div class="flex justify-between items-center px-5 py-4 border-b border-gray-50 flex-wrap gap-2">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">${item.emoji}</span>
+          <div>
+            <h3 class="font-bold text-green-800">${item.name}</h3>
+            <span class="text-xs text-gray-400">${count>0?count+' תמונות':'אין תמונות עדיין'}</span>
+          </div>
+        </div>
+        <label class="upload-label" for="photo_${item.id}">📷 הוסף תמונה</label>
+        <input type="file" id="photo_${item.id}" accept="image/*" onchange="startAddPhoto('${item.id}',this)" />
+      </div>
+      <div class="p-4">
+        ${count===0
+          ? '<p class="text-sm text-gray-400 text-center py-6">לחץ על "הוסף תמונה" להתחיל את יומן הגדילה</p>'
+          : `<div class="flex flex-wrap gap-3">${photos.map((ph,i)=>renderPhotoThumb(ph,i,photos)).join('')}</div>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function renderTimelineView(all) {
+  const c = document.getElementById('photosContainer');
+  let photos = all.filter(ph=>!tagFilter || (ph.tags||[]).includes(tagFilter));
+  photos = photos.sort((a,b)=>b.ts-a.ts);
+
+  if(photos.length===0) {
+    c.innerHTML='<div class="text-center py-12 text-gray-400">אין תמונות להצגה בסינון הנבחר</div>';
+    return;
+  }
+
+  // Group by calendar day
+  const byDay = {};
+  photos.forEach(ph=>{
+    const day = new Date(ph.ts).toDateString();
+    (byDay[day]||(byDay[day]=[])).push(ph);
+  });
+
+  c.innerHTML = `
+    <!-- Upload bar -->
+    <div class="bg-white rounded-xl p-4 border border-green-100 shadow mb-4 flex flex-wrap gap-3 items-center">
+      <span class="text-sm font-semibold text-gray-600">הוסף תמונה:</span>
+      ${ALL_PLANTER_ITEMS.map(item=>`
+        <label class="upload-label text-xs py-1.5 px-3" for="tl_photo_${item.id}">${item.emoji} ${item.name}</label>
+        <input type="file" id="tl_photo_${item.id}" accept="image/*" onchange="startAddPhoto('${item.id}',this)" />
+      `).join('')}
+    </div>
+
+    <!-- Timeline -->
+    ${Object.entries(byDay).map(([day,dayPhotos])=>`
+      <div class="relative mb-6">
+        <div class="relative flex items-center mb-3">
+          <div class="bg-green-100 text-green-800 font-bold text-sm px-4 py-1.5 rounded-full border border-green-200">
+            📅 ${formatDay(dayPhotos[0].ts)}
+            <span class="text-xs font-normal text-green-600 mr-1">(${dayPhotos.length} תמונות)</span>
+          </div>
+        </div>
+        <div class="grid gap-4" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+          ${dayPhotos.map((ph,i)=>renderPhotoCard(ph,photos,photos.indexOf(ph))).join('')}
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function renderPhotoThumb(ph, localIdx, siblingList) {
+  const globalIdx = _allPhotosCache.findIndex(p=>p.id===ph.id);
+  return `<div class="relative group flex-shrink-0">
+    <img src="${ph.thumbUrl||ph.dataUrl}" class="photo-thumb"
+      onclick="openPhotoModal(${JSON.stringify(ph.id)})"
+      alt="${(ph.caption||'תמונה').replace(/"/g,'&quot;')}" />
+    <div class="absolute bottom-0 right-0 left-0 bg-black bg-opacity-60 text-white text-center rounded-b-lg py-0.5 text-xs opacity-0 group-hover:opacity-100 transition pointer-events-none line-clamp-1 px-1">
+      ${ph.caption||ph.date||''}
+    </div>
+    ${ph.tags&&ph.tags.length?`<div class="absolute top-1 right-1 bg-green-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs pointer-events-none">${ph.tags.length}</div>`:''}
+  </div>`;
+}
+
+function renderPhotoCard(ph, allPhotos, idx) {
+  const item = ALL_PLANTER_ITEMS.find(i=>String(i.id)===String(ph.planterId));
+  const planterLabel = item ? item.emoji+' '+item.name : '';
+  return `<div class="photo-card cursor-pointer group" onclick="openPhotoModal('${ph.id}')">
+    <div class="relative overflow-hidden" style="aspect-ratio:4/3">
+      <img src="${ph.thumbUrl||ph.dataUrl}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200" alt="" />
+      ${ph.tags&&ph.tags.length?`<div class="absolute bottom-2 right-2 flex flex-wrap gap-1">${ph.tags.slice(0,2).map(t=>`<span class="tag-chip text-white bg-green-700 border-green-700">${t}</span>`).join('')}</div>`:''}
+    </div>
+    <div class="p-3">
+      <div class="flex items-center justify-between mb-1">
+        <span class="planter-badge">${planterLabel}</span>
+        <span class="text-xs text-gray-400">${ph.date}</span>
+      </div>
+      ${ph.caption?`<p class="text-sm text-gray-700 line-clamp-2">${ph.caption}</p>`:'<p class="text-xs text-gray-400 italic">ללא כיתוב</p>'}
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// ADD PHOTO FLOW
+// ═══════════════════════════════════════════════
+let _allPhotosCache = [];
+
+async function startAddPhoto(planterId, input) {
+  const file = input.files[0];
+  if(!file) return;
+  input.value='';
+
+  const item = ALL_PLANTER_ITEMS.find(i=>String(i.id)===String(planterId));
+
+  showToast('⏳ מכין תמונה...');
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      // Full-res (max 1400px)
+      const full = resizeCanvas(img, 1400, 0.85);
+      // Thumb (max 300px)
+      const thumb = resizeCanvas(img, 300, 0.8);
+
+      const now = Date.now();
+      _pendingPhoto = {
+        id: uid(),
+        planterId: String(planterId),
+        dataUrl: full,
+        thumbUrl: thumb,
+        date: new Date(now).toLocaleDateString('he-IL',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+        ts: now,
+        caption: '',
+        tags: [],
+        healthSnapshot: state.health[planterId]||'healthy',
+      };
+      showCaptionModal(item);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function resizeCanvas(img, maxPx, quality) {
+  const canvas = document.createElement('canvas');
+  let w=img.width, h=img.height;
+  if(w>maxPx){h=Math.round(h*(maxPx/w));w=maxPx;}
+  if(h>maxPx){w=Math.round(w*(maxPx/h));h=maxPx;}
+  canvas.width=w; canvas.height=h;
+  canvas.getContext('2d').drawImage(img,0,0,w,h);
+  return canvas.toDataURL('image/jpeg',quality);
+}
+
+function showCaptionModal(planterItem) {
+  document.getElementById('captionPreview').src = _pendingPhoto.thumbUrl;
+  document.getElementById('captionPlanterName').textContent = planterItem ? planterItem.emoji+' '+planterItem.name : '';
+  document.getElementById('captionDateTime').textContent = _pendingPhoto.date;
+  document.getElementById('captionText').value = '';
+
+  // Build tag picker
+  const picker = document.getElementById('captionTagPicker');
+  picker.innerHTML = PHOTO_TAGS.map(t=>
+    `<button class="tag-btn" onclick="toggleCaptionTag(this,'${t.replace(/'/g,"\\'")}')">${t}</button>`
+  ).join('');
+
+  document.getElementById('captionModal').classList.remove('hidden');
+}
+
+function toggleCaptionTag(btn, tag) {
+  btn.classList.toggle('selected');
+}
+
+async function saveCaptionAndPhoto(skipCaption=false) {
+  if(!_pendingPhoto) return;
+  if(!skipCaption) {
+    _pendingPhoto.caption = document.getElementById('captionText').value.trim();
+    _pendingPhoto.tags = [...document.querySelectorAll('#captionTagPicker .tag-btn.selected')].map(b=>b.textContent.trim());
+  }
+  document.getElementById('captionModal').classList.add('hidden');
+  try {
+    await PhotoDB.add(_pendingPhoto);
+    _pendingPhoto = null;
+    showToast('📷 התמונה נשמרה!');
+    await refreshPhotoTab();
+  } catch(e) {
+    console.error(e);
+    showToast('❌ שגיאה בשמירת התמונה');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// PHOTO MODAL (LIGHTBOX)
+// ═══════════════════════════════════════════════
+let _modalPhotos = [];   // current set for prev/next
+let _modalIdx = 0;
+
+async function openPhotoModal(photoId) {
+  try {
+    _allPhotosCache = (await PhotoDB.getAll()).sort((a,b)=>b.ts-a.ts);
+    _modalPhotos = _allPhotosCache;
+    _modalIdx = _allPhotosCache.findIndex(p=>p.id===photoId);
+    if(_modalIdx<0) _modalIdx=0;
+    renderModalPhoto();
+    document.getElementById('photoModal').classList.remove('hidden');
+  } catch(e){ console.error(e); }
+}
+
+function renderModalPhoto() {
+  const ph = _modalPhotos[_modalIdx];
+  if(!ph) return;
+  const item = ALL_PLANTER_ITEMS.find(i=>String(i.id)===String(ph.planterId));
+
+  document.getElementById('modalImg').src = ph.dataUrl;
+  document.getElementById('modalDate').textContent = ph.date || '';
+  document.getElementById('modalPlanterBadge').textContent = item ? item.emoji+' '+item.name : '';
+  document.getElementById('modalCounter').textContent = `${_modalIdx+1} / ${_modalPhotos.length}`;
+
+  // Caption
+  const captionText = ph.caption || '';
+  document.getElementById('modalCaptionText').textContent = captionText || 'ללא כיתוב – לחץ ✏️ להוספה';
+  document.getElementById('modalCaptionText').style.opacity = captionText ? '1' : '0.5';
+  document.getElementById('modalCaptionEdit').classList.add('hidden');
+  document.getElementById('modalCaptionDisplay').classList.remove('hidden');
+
+  // Tags
+  const tr = document.getElementById('modalTagsRow');
+  tr.innerHTML = (ph.tags||[]).map(t=>`<span class="tag-chip">${t}</span>`).join('') ||
+    '<span class="text-xs text-gray-400">ללא תגיות</span>';
+
+  // Nav buttons
+  document.getElementById('modalPrev').style.visibility = _modalIdx > 0 ? 'visible' : 'hidden';
+  document.getElementById('modalNext').style.visibility = _modalIdx < _modalPhotos.length-1 ? 'visible' : 'hidden';
+}
+
+function modalNav(dir) {
+  _modalIdx = Math.max(0, Math.min(_modalPhotos.length-1, _modalIdx+dir));
+  renderModalPhoto();
+}
+
+function closePhotoModal(e) {
+  if(e && e.target!==document.getElementById('photoModal')) return;
+  document.getElementById('photoModal').classList.add('hidden');
+}
+
+function startEditCaption() {
+  const ph = _modalPhotos[_modalIdx];
+  document.getElementById('modalCaptionInput').value = ph.caption||'';
+  document.getElementById('modalCaptionDisplay').classList.add('hidden');
+  document.getElementById('modalCaptionEdit').classList.remove('hidden');
+  document.getElementById('modalCaptionInput').focus();
+}
+function cancelEditCaption() {
+  document.getElementById('modalCaptionDisplay').classList.remove('hidden');
+  document.getElementById('modalCaptionEdit').classList.add('hidden');
+}
+async function saveEditCaption() {
+  const ph = _modalPhotos[_modalIdx];
+  ph.caption = document.getElementById('modalCaptionInput').value.trim();
+  await PhotoDB.put(ph);
+  cancelEditCaption();
+  renderModalPhoto();
+  await renderPhotos();
+  showToast('✏️ הכיתוב עודכן');
+}
+
+function downloadModalPhoto() {
+  const ph = _modalPhotos[_modalIdx];
+  const a = document.createElement('a');
+  a.href = ph.dataUrl;
+  a.download = `balcony_${ph.planterId}_${ph.ts}.jpg`;
+  a.click();
+}
+
+async function deleteModalPhoto() {
+  if(!confirm('למחוק תמונה זו לצמיתות?')) return;
+  const ph = _modalPhotos[_modalIdx];
+  await PhotoDB.del(ph.id);
+  _modalPhotos.splice(_modalIdx,1);
+  if(_modalPhotos.length===0){ closePhotoModal(); }
+  else { _modalIdx=Math.min(_modalIdx,_modalPhotos.length-1); renderModalPhoto(); }
+  await refreshPhotoTab();
+  showToast('🗑️ התמונה נמחקה');
+}
+
+// Close modal on overlay click
+document.getElementById('photoModal').addEventListener('click', function(e){
+  if(e.target===this) closePhotoModal(e);
+});
+
+// Keyboard navigation
+document.addEventListener('keydown', e=>{
+  if(document.getElementById('photoModal').classList.contains('hidden')) return;
+  if(e.key==='ArrowRight'||e.key==='ArrowUp') modalNav(-1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowDown') modalNav(1);
+  if(e.key==='Escape') document.getElementById('photoModal').classList.add('hidden');
+});
+
+// ═══════════════════════════════════════════════
+// ACTIONS
+// ═══════════════════════════════════════════════
+function logWatering(pid) {
+  state.lastWatered[pid]=Date.now();
+  state.waterLog.push({planterId:pid,ts:Date.now()});
+  saveState();
+  showToast('💧 ההשקיה נרשמה!');
+  render();
+}
+function updateHealth(plantId,val) {
+  state.health[plantId]=val;
+  saveState();
+  renderOverview();
+}
+function saveNote(pid,val) {
+  state.notes[pid]=val;
+  saveState();
+}
+function toggleHeatwave() {
+  state.heatwave=!state.heatwave;
+  saveState();
+  updateHeatwaveUI();
+  renderOverview();
+  renderPlanters();
+}
+function updateHeatwaveUI() {
+  const btn=document.getElementById('heatwaveBtn');
+  const banner=document.getElementById('heatwaveBanner');
+  if(state.heatwave){
+    btn.className='text-sm px-3 py-1 rounded-lg font-semibold border-2 border-red-700 bg-red-500 text-white transition';
+    banner.classList.remove('hidden');
+  } else {
+    btn.className='text-sm px-3 py-1 rounded-lg font-semibold border-2 border-yellow-300 bg-yellow-400 text-yellow-900 hover:bg-yellow-300 transition';
+    banner.classList.add('hidden');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function showTab(name,btn) {
+  document.querySelectorAll('[id^=tab-]').forEach(el=>el.classList.add('hidden'));
+  document.getElementById('tab-'+name).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('tab-active'));
+  btn.classList.add('tab-active');
+}
+
+// ═══════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════
+function showToast(msg) {
+  let t=document.getElementById('toast');
+  if(!t){
+    t=document.createElement('div');
+    t.id='toast';
+    t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#166534;color:#fff;padding:10px 24px;border-radius:50px;font-size:.9rem;z-index:9999;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.25);transition:opacity .3s;pointer-events:none';
+    document.body.appendChild(t);
+  }
+  t.textContent=msg;
+  t.style.opacity='1';
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>{t.style.opacity='0';},2500);
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+async function init() {
+  loadState();
+  await PhotoDB.open();
+  await migrateOldPhotos();
+  render();
+  setInterval(renderHeader, 60000);
+}
+
+init();
+</script>
+</body>
+</html>
