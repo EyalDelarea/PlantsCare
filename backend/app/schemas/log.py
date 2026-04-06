@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date as date_type, datetime
 from typing import Optional
 
 from pydantic import Field
@@ -20,7 +20,7 @@ class LogPlantRead(APIModel):
 class WateringEventRead(APIModel):
     id: int
     user_id: int
-    date: date
+    date: date_type
     plant_id: Optional[int] = None
     planter_id: Optional[int] = None
     daily_log_id: Optional[int] = None
@@ -33,7 +33,7 @@ class WateringEventRead(APIModel):
 
 
 class DailyLogBase(APIModel):
-    date: date
+    date: date_type
     summary: Optional[str] = None
     user_notes: Optional[str] = None
     temperature_c: Optional[int] = None
@@ -45,7 +45,7 @@ class DailyLogCreate(DailyLogBase):
 
 
 class DailyLogUpdate(APIModel):
-    date: Optional[date] = None
+    date: Optional[date_type] = None
     summary: Optional[str] = None
     user_notes: Optional[str] = None
     temperature_c: Optional[int] = None
@@ -64,11 +64,10 @@ class DailyLogRead(DailyLogBase):
 
 
 class WateringEventCreate(APIModel):
-    date: date
+    date: date_type
     plant_id: Optional[int] = None
     planter_id: Optional[int] = None
     daily_log_id: Optional[int] = None
     watered: bool = True
     until_runoff: bool = False
     notes: Optional[str] = None
-
