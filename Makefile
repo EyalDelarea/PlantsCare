@@ -1,4 +1,4 @@
-.PHONY: dev down logs reset-data
+.PHONY: dev down logs reset-data purge
 
 dev:
 	@./scripts/dev.sh
@@ -11,3 +11,6 @@ logs:
 
 reset-data:
 	docker compose exec -T backend python -m seed.seed
+
+purge:
+	@sh ./scripts/purge.sh
