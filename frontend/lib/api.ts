@@ -21,12 +21,22 @@ function getApiBaseUrl() {
 }
 
 async function apiFetch<T>(path: string): Promise<T> {
-  const response = await fetch(`${getApiBaseUrl()}/api${path}`, {
-    cache: "no-store",
-    headers: {
-      Accept: "application/json",
-    },
-  });
+  const url = `${getApiBaseUrl()}/api${path}`;
+  let response: Response;
+
+  try {
+    response = await fetch(url, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+  } catch {
+    throw new ApiError(
+      `לא הצלחנו להתחבר לשרת הנתונים ב-${getApiBaseUrl()}. ודא שה-backend רץ ושבוצעו migrate ו-seed.`,
+      503,
+    );
+  }
 
   if (!response.ok) {
     let message = `Request failed with status ${response.status}`;

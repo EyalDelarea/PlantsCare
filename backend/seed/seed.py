@@ -5,7 +5,6 @@ from datetime import date, datetime
 from pathlib import Path
 import sys
 
-from passlib.hash import bcrypt
 from sqlalchemy import delete
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -28,6 +27,7 @@ from app.models import (  # noqa: E402
     analysis_photos,
     daily_log_plants,
 )
+from app.security import get_password_hash  # noqa: E402
 
 DEFAULT_PASSWORD = "balcony"
 
@@ -99,7 +99,7 @@ def seed_data(session) -> None:
     user = User(
         id=1,
         username="itai",
-        hashed_password=bcrypt.hash(DEFAULT_PASSWORD),
+        hashed_password=get_password_hash(DEFAULT_PASSWORD),
         created_at=datetime(2026, 4, 6, 6, 30),
     )
     balcony = Balcony(
@@ -245,6 +245,8 @@ def seed_data(session) -> None:
     ]
 
     session.add(user)
+    session.flush()
+
     session.add(balcony)
     session.add_all(care_profiles)
     session.add_all(planters)
