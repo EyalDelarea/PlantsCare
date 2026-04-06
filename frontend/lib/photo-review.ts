@@ -22,7 +22,6 @@ interface BuildPlantPhotoReviewInput {
   plant: PlantDetailRead;
   savedPhotoCount: number;
   plantLogCount: number;
-  verificationAnswer?: string;
 }
 
 export function buildPhotoReview(
@@ -100,7 +99,6 @@ export function buildPlantPhotoReview({
   plant,
   savedPhotoCount,
   plantLogCount,
-  verificationAnswer,
 }: BuildPlantPhotoReviewInput): PlantPhotoReview {
   const contextNotes = [
     plant.last_watered
@@ -122,7 +120,7 @@ export function buildPlantPhotoReview({
     return {
       state: "needs_more_photos",
       headline: "צריך צילום ראשון כדי להתחיל",
-      summary: `צלם עכשיו את ${plant.name_he} כדי שנוכל לבדוק אם צריך עוד זווית או שאפשר לסיים.`,
+      summary: `צלם עכשיו את ${plant.name_he} כדי שנוכל לשמור תיעוד ראשון ולהציג סקירה ראשונית.`,
       requestedPhotos: [],
       contextNotes,
       followUpQuestion: null,
@@ -131,7 +129,6 @@ export function buildPlantPhotoReview({
   }
 
   const hasKnownIssue = Boolean(plant.issues[0]);
-  const answerProvided = verificationAnswer?.trim().length ? true : false;
   const reviewSummary =
     plant.ai_summary ??
     (plant.status === "ללא נתונים"
@@ -140,8 +137,8 @@ export function buildPlantPhotoReview({
         ? `בתמונה של ${plant.name_he} עדיין שווה לעקוב אחרי ${plant.issues[0]}, אבל אין צורך לחייב עכשיו עוד צילום לפני השליחה.`
         : `התמונה של ${plant.name_he} נשמרה ונראית מספיקה לבדיקה הראשונית כרגע.`);
 
-  if (plant.follow_up_questions[0] && !answerProvided) {
-    contextNotes.push(`אפשר להוסיף אחר כך: ${plant.follow_up_questions[0]}`);
+  if (plant.follow_up_questions[0]) {
+    contextNotes.push(`אפשר לבדוק אחר כך: ${plant.follow_up_questions[0]}`);
   }
 
   return {

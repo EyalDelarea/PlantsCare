@@ -110,10 +110,9 @@ export function NewLogFlow({
             plant: plantDetail,
             savedPhotoCount: savedPhotos.length,
             plantLogCount,
-            verificationAnswer,
           })
         : null,
-    [plantDetail, plantLogCount, savedPhotos.length, verificationAnswer],
+    [plantDetail, plantLogCount, savedPhotos.length],
   );
 
   useEffect(() => {
