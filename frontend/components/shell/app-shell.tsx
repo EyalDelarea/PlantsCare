@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { Icon } from "@/components/ui/icon";
 import { balconyMeta } from "@/lib/mock-data";
@@ -18,8 +19,22 @@ const navItems = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const activeSection = routeSection(pathname);
-  const now = formatMetricDateTime(new Date().toISOString());
-  const [, timePart = ""] = now.split(", ");
+  const [timePart, setTimePart] = useState("");
+
+  useEffect(() => {
+    const updateTime = () => {
+      const now = formatMetricDateTime(new Date().toISOString());
+      const [, nextTimePart = ""] = now.split(", ");
+      setTimePart(nextTimePart);
+    };
+
+    updateTime();
+    const intervalId = window.setInterval(updateTime, 60_000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-background text-on-surface">
@@ -32,7 +47,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="text-sm leading-6 text-on-surface-muted">
               {balconyMeta.subtitle}
             </p>
-            <p className="text-metric text-xs text-on-surface-muted">{timePart}</p>
+            <p
+              className="text-metric min-h-[1rem] text-xs text-on-surface-muted"
+              suppressHydrationWarning
+            >
+              {timePart || "\u00a0"}
+            </p>
           </div>
 
           <nav className="flex-1 space-y-2 px-4">

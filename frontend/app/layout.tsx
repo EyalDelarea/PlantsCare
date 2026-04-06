@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Assistant, Heebo, IBM_Plex_Mono } from "next/font/google";
 
+import { ClientErrorReporter } from "@/components/observability/client-error-reporter";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import "./globals.css";
 
@@ -69,6 +70,7 @@ export default function RootLayout({
         className={`${headline.variable} ${body.variable} ${hebrew.variable} ${mono.variable} bg-background font-body text-on-surface antialiased`}
       >
         {children}
+        <ClientErrorReporter />
         <InstallPrompt />
       </body>
     </html>
