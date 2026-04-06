@@ -9,12 +9,18 @@ import { balconyApi } from "@/lib/api";
 import type { BalconyRead, HealthStatus, PlantRead } from "@/lib/types";
 import { relativeDays } from "@/lib/utils";
 
+const emptyOperationalHighlights = [
+  "צילומים יישמרו כאן רק אחרי בדיקות אמיתיות מהשטח.",
+  "השקיות אחרונות וסיכומי AI יופיעו אחרי התיעוד הראשון.",
+  "מצב האדניות יישאר נקי עד שתתחיל לצבור היסטוריה אמיתית.",
+];
+
 function isCornerTreePlanter(planter: BalconyRead["planters"][number]) {
   return planter.name.includes("עץ") || planter.location_description?.includes("פינה") || planter.plants.length === 1;
 }
 
 function formatWateredAt(value: string | null) {
-  return value ? relativeDays(value) : "אין עדיין תיעוד";
+  return value ? relativeDays(value) : "—";
 }
 
 function getRecentPlants(plants: PlantRead[]) {
@@ -25,17 +31,129 @@ function getRecentPlants(plants: PlantRead[]) {
   });
 }
 
+function DashboardHeader({ balcony }: { balcony: BalconyRead }) {
+  return (
+    <section className="space-y-2">
+      <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted">
+        {balcony.location} · {balcony.orientation}
+      </p>
+      <h1 className="font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
+        {balcony.name}
+      </h1>
+    </section>
+  );
+}
+
+function DashboardStats({
+  attentionCount,
+  plantersCount,
+  lastWateredLabel,
+}: {
+  attentionCount: number;
+  plantersCount: number;
+  lastWateredLabel: string;
+}) {
+  const items = [
+    { label: "צריכים בדיקה", value: attentionCount.toString() },
+    { label: "אדניות פעילות", value: plantersCount.toString() },
+    { label: "השקיה אחרונה", value: lastWateredLabel },
+  ];
+
+  return (
+    <section className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+      {items.map((item) => (
+        <div
+          key={item.label}
+          className="white-card flex min-w-[112px] flex-1 flex-col rounded-[12px] px-4 py-3.5"
+        >
+          <p className="font-headline text-2xl font-extrabold leading-none text-primary sm:text-3xl">
+            {item.value}
+          </p>
+          <p className="mt-2 text-xs leading-5 text-on-surface-muted">{item.label}</p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function DashboardSummaryCard({ items }: { items: string[] }) {
+  return (
+    <section className="assistant-wash rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
+      <div className="flex items-center gap-3">
+        <Icon className="text-tertiary" filled name="auto_awesome" />
+        <p className="font-semibold text-caution">סיכום AI</p>
+      </div>
+      <div className="mt-4 space-y-3 text-sm leading-6 text-on-surface">
+        {items.map((item) => (
+          <p key={item}>{item}</p>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MobileMapSection({ balcony }: { balcony: BalconyRead }) {
+  return (
+    <details className="white-card overflow-hidden rounded-[14px] lg:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-on-surface [&::-webkit-details-marker]:hidden">
+        <span>פריסת אדניות</span>
+        <Icon className="text-on-surface-muted" name="expand_more" />
+      </summary>
+      <div className="border-t border-surface-low p-2">
+        <BalconyMap balcony={balcony} />
+      </div>
+    </details>
+  );
+}
+
+function AttentionPlantCard({ plant }: { plant: PlantRead }) {
+  return (
+    <article className="white-card rounded-[14px] px-3 py-3 sm:px-4">
+      <div className="flex flex-row-reverse items-start justify-between gap-4">
+        <Link className="min-w-0 flex-1 text-right" href={`/plants/${plant.slug}`}>
+          <p className="text-base font-semibold text-on-surface">{plant.name_he}</p>
+          <p className="mt-1 text-sm text-on-surface-muted">{plant.location}</p>
+          {plant.ai_summary ? (
+            <p className="mt-2 overflow-hidden text-xs leading-5 text-on-surface-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
+              {plant.ai_summary}
+            </p>
+          ) : null}
+        </Link>
+
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          <StatusPill className="text-xs sm:text-sm" status={plant.status as HealthStatus} />
+          {plant.status !== "חיוני" ? (
+            <Link
+              className="inline-flex items-center gap-1 rounded-lg border border-[#f3c9bc] bg-[#fff5f1] px-2 py-1 text-xs font-bold text-primary"
+              href={`/logs/new?plant=${plant.slug}`}
+            >
+              <Icon className="text-[0.95rem]" name="photo_camera" />
+              צלם
+            </Link>
+          ) : null}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default async function DashboardPage() {
   try {
     const [balcony, plants] = await Promise.all([balconyApi.getBalcony(), balconyApi.getPlants()]);
     const recentPlants = getRecentPlants(plants);
     const mainPlanters = balcony.planters.filter((planter) => !isCornerTreePlanter(planter));
-    const treePlanter = balcony.planters.find(isCornerTreePlanter);
     const hasOperationalData = plants.some(
       (plant) => Boolean(plant.image || plant.last_watered || plant.ai_summary),
     );
     const attentionCount = plants.filter((plant) => plant.status !== "חיוני").length;
+    const attentionPlants = recentPlants.filter((plant) => plant.status !== "חיוני");
     const aiHighlights = balcony.planters.flatMap((planter) => planter.ai_notes).slice(0, 3);
+    const lastWatered = recentPlants.find((plant) => plant.last_watered)?.last_watered ?? null;
+    const summaryItems = aiHighlights.length
+      ? aiHighlights
+      : hasOperationalData
+        ? ["אין כרגע הערות AI חדשות."]
+        : emptyOperationalHighlights;
 
     if (balcony.planters.length === 0 || plants.length === 0) {
       return (
@@ -58,325 +176,105 @@ export default async function DashboardPage() {
       );
     }
 
-    if (!hasOperationalData) {
-      return (
-        <div className="space-y-6 md:space-y-10">
-          <section className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="space-y-3">
-              <p className="text-metric text-sm font-semibold uppercase tracking-[0.24em] text-primary">
-                {balcony.location} · {balcony.orientation}
-              </p>
-              <h1 className="font-headline text-3xl font-extrabold tracking-tight sm:text-4xl md:text-6xl">
-                {balcony.name}
-              </h1>
-              <p className="max-w-3xl text-base leading-7 text-on-surface-muted sm:text-lg sm:leading-8">
-                מבנה המרפסת כבר מוכן: האדניות, העץ והצמחים קבועים. עדיין אין היסטוריית
-                צילומים, יומן או ניתוחים, כך שהמסך מתחיל נקי וללא נתונים סינתטיים.
-              </p>
-            </div>
+    return (
+      <div className="space-y-6 md:space-y-8">
+        <DashboardHeader balcony={balcony} />
 
-            <div className="grid gap-3 sm:flex sm:flex-wrap">
-              <Button className="w-full sm:w-auto" href="/logs/new">
-                <Icon name="photo_camera" />
-                התחל בדיקה ראשונה
-              </Button>
-              <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
-                <Icon name="table_bar" />
-                פתח אדניות
-              </Button>
-            </div>
-          </section>
+        <DashboardStats
+          attentionCount={attentionCount}
+          lastWateredLabel={hasOperationalData ? formatWateredAt(lastWatered) : "—"}
+          plantersCount={mainPlanters.length}
+        />
 
-          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-            <div className="paper-soft rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
-              <div className="flex items-end justify-between gap-3 md:block">
-                <p className="text-sm leading-6 text-on-surface-muted">צמחים קבועים</p>
-                <p className="font-headline text-3xl font-extrabold text-primary md:mt-3 md:text-4xl">
-                  {plants.length}
-                </p>
-              </div>
-            </div>
-            <div className="paper-soft rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
-              <div className="flex items-end justify-between gap-3 md:block">
-                <p className="text-sm leading-6 text-on-surface-muted">אדניות קבועות</p>
-                <p className="font-headline text-3xl font-extrabold text-primary md:mt-3 md:text-4xl">
-                  {mainPlanters.length}
-                </p>
-              </div>
-            </div>
-            <div className="paper-soft col-span-2 rounded-[1.45rem] p-4 md:col-span-1 md:rounded-[1.7rem] md:p-5">
-              <div className="flex items-end justify-between gap-3 md:block">
-                <p className="text-sm leading-6 text-on-surface-muted">עץ פינתי</p>
-                <p className="font-headline text-2xl font-extrabold text-primary md:mt-3 md:text-3xl">
-                  {treePlanter ? "פעיל" : "לא קיים"}
-                </p>
-              </div>
-            </div>
-          </section>
-
-          <section className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
-            <BalconyMap balcony={balcony} />
-            <section className="space-y-5 rounded-[1.7rem] bg-surface-low p-5 shadow-paper md:rounded-[2rem] md:p-6">
-              <div>
+        {hasOperationalData ? (
+          <section className="grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)] lg:items-start lg:gap-8">
+            <div className="space-y-4">
+              <section className="space-y-1">
                 <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
-                  עדיין אין היסטוריה
+                  דורש טיפול היום
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-                  עוד לא נשמרו צילומים, השקיות או סיכומי בדיקה. ברגע שתצלם צמח ראשון, כאן
-                  יתחילו להופיע הפעילות, ההשוואות וההמלצות האמיתיות.
+                <p className="text-sm leading-6 text-on-surface-muted">
+                  צמחים שכדאי לצלם, לבדוק או להשלים עבורם מעקב היום.
                 </p>
-              </div>
+              </section>
 
-              <div className="space-y-4">
-                {mainPlanters.map((planter) => (
-                  <Link
-                    key={planter.id}
-                    className="paper-soft flex items-center justify-between rounded-[1.35rem] px-4 py-3 transition hover:-translate-y-0.5 md:rounded-[1.5rem] md:py-4"
-                    href={`/planters/${planter.id}`}
-                  >
-                    <div>
-                      <p className="font-semibold">{planter.name}</p>
-                      <p className="mt-1 text-sm text-on-surface-muted">
-                        {planter.plants.map((plant) => plant.name_he).join(" · ")}
-                      </p>
-                    </div>
-                    <p className="text-sm font-semibold text-on-surface-muted">
-                      {planter.plants.length} צמחים
-                    </p>
-                  </Link>
-                ))}
-              </div>
-
-              <div className="assistant-wash rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
-                <div className="flex items-center gap-3">
-                  <Icon className="text-tertiary" filled name="info" />
-                  <p className="font-semibold text-caution">מה יהיה דינמי בהמשך?</p>
-                </div>
-                <div className="mt-4 space-y-3 text-sm leading-6 text-on-surface">
-                  {[
-                    "צילומים יישמרו בשרת ויופיעו כאן רק אחרי שימוש אמיתי.",
-                    "יומן הפעילות יישאר ריק עד שתתחיל לתעד בפועל.",
-                    "הסטטוסים וההשוואות יתבססו רק על נתונים אמיתיים שתצבור.",
-                  ].map((item) => (
-                    <p key={item}>{item}</p>
+              {attentionPlants.length > 0 ? (
+                <div className="space-y-3">
+                  {attentionPlants.map((plant) => (
+                    <AttentionPlantCard key={plant.id} plant={plant} />
                   ))}
                 </div>
-              </div>
-            </section>
-          </section>
-        </div>
-      );
-    }
-
-    return (
-      <div className="space-y-6 md:space-y-10">
-        <section className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-3">
-            <p className="text-metric text-sm font-semibold uppercase tracking-[0.24em] text-primary">
-              {balcony.location} · {balcony.orientation}
-            </p>
-            <h1 className="font-headline text-3xl font-extrabold tracking-tight sm:text-4xl md:text-6xl">
-              {balcony.name}
-            </h1>
-            <p className="max-w-3xl text-base leading-7 text-on-surface-muted sm:text-lg sm:leading-8">
-              לוח מצב שקט למרפסת: מה דורש צילום, איפה ה-AI ממתין לשאלה, ומה מצב האדניות היום.
-            </p>
-          </div>
-
-          <div className="grid gap-3 sm:flex sm:flex-wrap">
-            <Button className="w-full sm:w-auto" href="/logs/new">
-              <Icon name="photo_camera" />
-              צילום חדש
-            </Button>
-            <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
-              <Icon name="table_bar" />
-              פתח אדניות
-            </Button>
-          </div>
-        </section>
-
-        <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
-          <div className="paper-soft rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
-            <div className="flex items-end justify-between gap-3 md:block">
-              <p className="text-sm leading-6 text-on-surface-muted">צמחים הדורשים בדיקה</p>
-              <p className="font-headline text-3xl font-extrabold text-primary md:mt-3 md:text-4xl">
-                {attentionCount}
-              </p>
-            </div>
-          </div>
-          <div className="paper-soft rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
-            <div className="flex items-end justify-between gap-3 md:block">
-              <p className="text-sm leading-6 text-on-surface-muted">אדניות פעילות</p>
-              <p className="font-headline text-3xl font-extrabold text-primary md:mt-3 md:text-4xl">
-                {mainPlanters.length}
-              </p>
-            </div>
-          </div>
-          <div className="paper-soft col-span-2 rounded-[1.45rem] p-4 md:col-span-1 md:rounded-[1.7rem] md:p-5">
-            <div className="flex items-end justify-between gap-3 md:block">
-              <p className="text-sm leading-6 text-on-surface-muted">השקיה אחרונה</p>
-              <p className="font-headline text-2xl font-extrabold text-primary md:mt-3 md:text-3xl">
-                {formatWateredAt(recentPlants[0]?.last_watered ?? null)}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
-          <BalconyMap balcony={balcony} />
-          <section className="space-y-5 rounded-[1.7rem] bg-surface-low p-5 shadow-paper md:rounded-[2rem] md:p-6">
-            <div>
-              <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
-                דורש טיפול היום
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-                צמחים שבהם כדאי לצלם, לבדוק, או לענות לשאלת אימות.
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              {recentPlants
-                .filter((plant) => plant.status !== "חיוני")
-                .slice(0, 4)
-                .map((plant) => (
-                  <Link
-                    key={plant.slug}
-                    className="paper-soft flex items-center justify-between rounded-[1.35rem] px-4 py-3 transition hover:-translate-y-0.5 md:rounded-[1.5rem] md:py-4"
-                    href={`/plants/${plant.slug}`}
-                  >
-                    <div>
-                      <p className="font-semibold">{plant.name_he}</p>
-                      <p className="mt-1 text-sm text-on-surface-muted">{plant.location}</p>
-                      <p className="mt-2 text-sm text-on-surface-muted">{plant.ai_summary}</p>
-                    </div>
-                    <StatusPill status={plant.status as HealthStatus} />
-                  </Link>
-                ))}
-
-              {treePlanter?.plants[0] ? (
-                <Link
-                  className="paper-soft flex items-center justify-between rounded-[1.35rem] px-4 py-3 transition hover:-translate-y-0.5 md:rounded-[1.5rem] md:py-4"
-                  href={`/plants/${treePlanter.plants[0].slug}`}
-                >
-                  <div>
-                    <p className="font-semibold">{treePlanter.name}</p>
-                    <p className="mt-1 text-sm text-on-surface-muted">
-                      {treePlanter.location_description ?? "פינת המרפסת"}
-                    </p>
-                  </div>
-                  <StatusPill status={treePlanter.plants[0].status as HealthStatus} />
-                </Link>
-              ) : null}
-            </div>
-
-            <div className="assistant-wash rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
-              <div className="flex items-center gap-3">
-                <Icon className="text-tertiary" filled name="auto_awesome" />
-                <p className="font-semibold text-caution">סיכום AI</p>
-              </div>
-              <div className="mt-4 space-y-4 text-sm leading-6 text-on-surface">
-                {(aiHighlights.length > 0 ? aiHighlights : ["אין כרגע הערות AI חדשות."]).map((item) => (
-                  <p key={item}>{item}</p>
-                ))}
-              </div>
-            </div>
-          </section>
-        </section>
-
-        <section className="grid gap-5 lg:grid-cols-[0.95fr_1.05fr] lg:gap-8">
-          <section className="rounded-[1.7rem] bg-surface-low p-5 shadow-paper md:rounded-[2rem] md:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
-                  פעילות אחרונה
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-                  צמחים שנבדקו לאחרונה לפי זמן השקיה.
-                </p>
-              </div>
-              <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
-                <Icon name="table_bar" />
-                כל האדניות
-              </Button>
-            </div>
-
-            <div className="mt-6 space-y-4">
-              {recentPlants.slice(0, 3).map((plant) => (
-                <div key={plant.slug} className="paper-soft rounded-[1.35rem] p-4 md:rounded-[1.6rem]">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="font-semibold">{plant.name_he}</p>
-                      <p className="mt-1 text-sm text-on-surface-muted">
-                        {plant.ai_summary ?? plant.location}
-                      </p>
-                    </div>
-                    <p className="text-metric text-xs text-on-surface-muted">
-                      {formatWateredAt(plant.last_watered)}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-primary">{plant.status}</p>
-                    <p className="text-sm text-on-surface-muted">{plant.location}</p>
+              ) : (
+                <div className="white-card rounded-[14px] p-5">
+                  <p className="font-semibold text-on-surface">אין כרגע צמחים שדורשים טיפול.</p>
+                  <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                    כל הצמחים מסומנים כיציבים כרגע. אפשר לעבור לרשימת הצמחים או לצלם בדיקה חדשה.
+                  </p>
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <Button className="w-full sm:w-auto" href="/logs/new">
+                      <Icon name="photo_camera" />
+                      צילום חדש
+                    </Button>
+                    <Button className="w-full sm:w-auto" href="/plants" variant="secondary">
+                      <Icon name="potted_plant" />
+                      פתח צמחים
+                    </Button>
                   </div>
                 </div>
-              ))}
-            </div>
-          </section>
+              )}
 
-          <section className="rounded-[1.7rem] bg-surface-low p-5 shadow-paper md:rounded-[2rem] md:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
-                  מצב האדניות
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-                  מבט מהיר על הסטטוס והצמחים בכל אדנית.
-                </p>
+              <MobileMapSection balcony={balcony} />
+              <div className="lg:hidden">
+                <DashboardSummaryCard items={summaryItems} />
               </div>
-              <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
-                <Icon name="table_bar" />
-                כל האדניות
-              </Button>
             </div>
 
-            <div className="mt-6 grid gap-4">
-              {mainPlanters.map((planter) => {
-                const latestWatered = planter.plants
-                  .map((plant) => plant.last_watered)
-                  .filter((date): date is string => Boolean(date))
-                  .sort((left, right) => new Date(right).getTime() - new Date(left).getTime())[0];
-
-                return (
-                  <Link
-                    key={planter.id}
-                    className="paper-soft rounded-[1.35rem] p-4 transition hover:-translate-y-0.5 md:rounded-[1.6rem]"
-                    href={`/planters/${planter.id}`}
-                  >
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="font-semibold">{planter.name}</p>
-                        <p className="mt-1 text-sm text-on-surface-muted">
-                          {planter.summary ?? planter.location_description ?? "אדנית פעילה"}
-                        </p>
-                      </div>
-                      <StatusPill status={planter.status as HealthStatus} />
-                    </div>
-                    <div className="mt-4 grid gap-3 md:grid-cols-2">
-                      <div>
-                        <p className="text-sm text-on-surface-muted">צמחים</p>
-                        <p className="mt-1 font-semibold">{planter.plants.length}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-on-surface-muted">השקיה אחרונה</p>
-                        <p className="mt-1 font-semibold">{formatWateredAt(latestWatered ?? null)}</p>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+            <aside className="hidden space-y-4 lg:block">
+              <BalconyMap balcony={balcony} />
+              <DashboardSummaryCard items={summaryItems} />
+            </aside>
           </section>
-        </section>
+        ) : (
+          <section className="grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)] lg:items-start lg:gap-8">
+            <div className="space-y-4">
+              <section className="space-y-1">
+                <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
+                  עדיין אין פעילות שמורה
+                </h2>
+                <p className="text-sm leading-6 text-on-surface-muted">
+                  המבנה כבר קיים, אבל עוד לא נשמרו צילומים, השקיות או סיכומי בדיקה שימלאו את הדשבורד.
+                </p>
+              </section>
+
+              <div className="white-card rounded-[14px] p-5">
+                <p className="font-semibold text-on-surface">התחל בצילום ראשון כדי להפעיל את הדשבורד.</p>
+                <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                  אחרי הבדיקה הראשונה יופיעו כאן ההיסטוריה, ההשקיה האחרונה וסיכומי ה-AI האמיתיים.
+                </p>
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <Button className="w-full sm:w-auto" href="/logs/new">
+                    <Icon name="photo_camera" />
+                    התחל בדיקה ראשונה
+                  </Button>
+                  <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
+                    <Icon name="table_bar" />
+                    פתח אדניות
+                  </Button>
+                </div>
+              </div>
+
+              <MobileMapSection balcony={balcony} />
+              <div className="lg:hidden">
+                <DashboardSummaryCard items={summaryItems} />
+              </div>
+            </div>
+
+            <aside className="hidden space-y-4 lg:block">
+              <BalconyMap balcony={balcony} />
+              <DashboardSummaryCard items={summaryItems} />
+            </aside>
+          </section>
+        )}
       </div>
     );
   } catch (error) {
