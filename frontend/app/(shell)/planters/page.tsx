@@ -41,10 +41,11 @@ export default async function PlantersPage() {
               אדניות
             </h1>
             <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
-              מבט מרוכז על ארבע האדניות, מצב הסטטוס, והצמחים שיושבים בכל חזית.
+              המבנה הקבוע של ארבע האדניות והעץ. התיעוד, הסטטוסים והצילומים יתחילו להופיע רק
+              אחרי שימוש אמיתי.
             </p>
           </div>
-          <Button href="/logs/new">דווח השקיה חדשה</Button>
+          <Button href="/logs/new">בדיקה חדשה</Button>
         </section>
 
         <div className="grid gap-6">
@@ -74,7 +75,7 @@ export default async function PlantersPage() {
                       <p className="text-xs text-on-surface-muted">עמדה {plant.position_label}</p>
                       <p className="mt-2 font-semibold">{plant.name_he}</p>
                       <p className="mt-1 text-sm text-on-surface-muted">
-                        {plant.ai_summary ?? "אין סיכום זמין כרגע."}
+                        {plant.ai_summary ?? "עדיין אין תיעוד לצמח הזה."}
                       </p>
                     </div>
                   ))}
@@ -97,8 +98,10 @@ export default async function PlantersPage() {
                     <p className="mt-2 font-semibold">{planter.plants.length}</p>
                   </div>
                   <div className="rounded-[1.4rem] bg-surface-plain p-4">
-                    <p className="text-sm text-on-surface-muted">הערות AI</p>
-                    <p className="mt-2 font-semibold">{planter.ai_notes.length}</p>
+                    <p className="text-sm text-on-surface-muted">צילומים שמורים</p>
+                    <p className="mt-2 font-semibold">
+                      {planter.plants.filter((plant) => Boolean(plant.image)).length}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -141,7 +144,7 @@ export default async function PlantersPage() {
                     <StatusPill status={plant.status as HealthStatus} />
                   </div>
                   <p className="mt-3 text-sm leading-6 text-on-surface-muted">
-                    {plant.ai_summary ?? "אין סיכום זמין כרגע."}
+                    {plant.ai_summary ?? "עדיין אין תיעוד לעץ הזה."}
                   </p>
                 </div>
               ))}

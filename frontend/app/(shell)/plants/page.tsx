@@ -33,7 +33,8 @@ export default async function PlantsPage() {
             צמחים
           </h1>
           <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
-            ספריית הצמחים הפעילים במרפסת, מחוברת כעת לנתוני ה-backend.
+            רשימת הצמחים הקבועה במרפסת. שדות כמו צילום אחרון, השקיה וניתוח יישארו ריקים עד
+            שתתחיל לתעד בפועל.
           </p>
         </section>
 
@@ -68,7 +69,7 @@ export default async function PlantsPage() {
                 </div>
 
                 <p className="leading-7 text-on-surface-muted">
-                  {plant.ai_summary ?? "עדיין אין סיכום AI עבור הצמח הזה."}
+                  {plant.ai_summary ?? "עדיין אין לצמח הזה תיעוד, צילום או סיכום שמורים."}
                 </p>
 
                 <div className="grid grid-cols-3 gap-3 rounded-[1.4rem] bg-surface-plain p-4 text-sm">

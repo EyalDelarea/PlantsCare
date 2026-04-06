@@ -14,7 +14,7 @@ function isCornerTreePlanter(planter: BalconyRead["planters"][number]) {
 }
 
 function formatWateredAt(value: string | null) {
-  return value ? relativeDays(value) : "לא ידוע";
+  return value ? relativeDays(value) : "אין עדיין תיעוד";
 }
 
 function getRecentPlants(plants: PlantRead[]) {
@@ -31,6 +31,9 @@ export default async function DashboardPage() {
     const recentPlants = getRecentPlants(plants);
     const mainPlanters = balcony.planters.filter((planter) => !isCornerTreePlanter(planter));
     const treePlanter = balcony.planters.find(isCornerTreePlanter);
+    const hasOperationalData = plants.some(
+      (plant) => Boolean(plant.image || plant.last_watered || plant.ai_summary),
+    );
     const attentionCount = plants.filter((plant) => plant.status !== "חיוני").length;
     const aiHighlights = balcony.planters.flatMap((planter) => planter.ai_notes).slice(0, 3);
 
@@ -52,6 +55,116 @@ export default async function DashboardPage() {
             </>
           }
         />
+      );
+    }
+
+    if (!hasOperationalData) {
+      return (
+        <div className="space-y-6 md:space-y-10">
+          <section className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="space-y-3">
+              <p className="text-metric text-sm font-semibold uppercase tracking-[0.24em] text-primary">
+                {balcony.location} · {balcony.orientation}
+              </p>
+              <h1 className="font-headline text-3xl font-extrabold tracking-tight sm:text-4xl md:text-6xl">
+                {balcony.name}
+              </h1>
+              <p className="max-w-3xl text-base leading-7 text-on-surface-muted sm:text-lg sm:leading-8">
+                מבנה המרפסת כבר מוכן: האדניות, העץ והצמחים קבועים. עדיין אין היסטוריית
+                צילומים, יומן או ניתוחים, כך שהמסך מתחיל נקי וללא נתונים סינתטיים.
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:flex sm:flex-wrap">
+              <Button className="w-full sm:w-auto" href="/logs/new">
+                <Icon name="photo_camera" />
+                התחל בדיקה ראשונה
+              </Button>
+              <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
+                <Icon name="table_bar" />
+                פתח אדניות
+              </Button>
+            </div>
+          </section>
+
+          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+            <div className="paper-soft rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
+              <div className="flex items-end justify-between gap-3 md:block">
+                <p className="text-sm leading-6 text-on-surface-muted">צמחים קבועים</p>
+                <p className="font-headline text-3xl font-extrabold text-primary md:mt-3 md:text-4xl">
+                  {plants.length}
+                </p>
+              </div>
+            </div>
+            <div className="paper-soft rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
+              <div className="flex items-end justify-between gap-3 md:block">
+                <p className="text-sm leading-6 text-on-surface-muted">אדניות קבועות</p>
+                <p className="font-headline text-3xl font-extrabold text-primary md:mt-3 md:text-4xl">
+                  {mainPlanters.length}
+                </p>
+              </div>
+            </div>
+            <div className="paper-soft col-span-2 rounded-[1.45rem] p-4 md:col-span-1 md:rounded-[1.7rem] md:p-5">
+              <div className="flex items-end justify-between gap-3 md:block">
+                <p className="text-sm leading-6 text-on-surface-muted">עץ פינתי</p>
+                <p className="font-headline text-2xl font-extrabold text-primary md:mt-3 md:text-3xl">
+                  {treePlanter ? "פעיל" : "לא קיים"}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
+            <BalconyMap balcony={balcony} />
+            <section className="space-y-5 rounded-[1.7rem] bg-surface-low p-5 shadow-paper md:rounded-[2rem] md:p-6">
+              <div>
+                <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
+                  עדיין אין היסטוריה
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                  עוד לא נשמרו צילומים, השקיות או סיכומי בדיקה. ברגע שתצלם צמח ראשון, כאן
+                  יתחילו להופיע הפעילות, ההשוואות וההמלצות האמיתיות.
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                {mainPlanters.map((planter) => (
+                  <Link
+                    key={planter.id}
+                    className="paper-soft flex items-center justify-between rounded-[1.35rem] px-4 py-3 transition hover:-translate-y-0.5 md:rounded-[1.5rem] md:py-4"
+                    href={`/planters/${planter.id}`}
+                  >
+                    <div>
+                      <p className="font-semibold">{planter.name}</p>
+                      <p className="mt-1 text-sm text-on-surface-muted">
+                        {planter.plants.map((plant) => plant.name_he).join(" · ")}
+                      </p>
+                    </div>
+                    <p className="text-sm font-semibold text-on-surface-muted">
+                      {planter.plants.length} צמחים
+                    </p>
+                  </Link>
+                ))}
+              </div>
+
+              <div className="assistant-wash rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
+                <div className="flex items-center gap-3">
+                  <Icon className="text-tertiary" filled name="info" />
+                  <p className="font-semibold text-caution">מה יהיה דינמי בהמשך?</p>
+                </div>
+                <div className="mt-4 space-y-3 text-sm leading-6 text-on-surface">
+                  {[
+                    "צילומים יישמרו בשרת ויופיעו כאן רק אחרי שימוש אמיתי.",
+                    "יומן הפעילות יישאר ריק עד שתתחיל לתעד בפועל.",
+                    "הסטטוסים וההשוואות יתבססו רק על נתונים אמיתיים שתצבור.",
+                  ].map((item) => (
+                    <p key={item}>{item}</p>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </section>
+        </div>
       );
     }
 

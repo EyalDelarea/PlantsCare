@@ -20,6 +20,7 @@ from app.schemas import (
 router = APIRouter()
 
 STATUS_PRIORITY = {
+    "ללא נתונים": -1,
     "חיוני": 0,
     "לא ודאי": 1,
     "מעקב": 2,
@@ -129,7 +130,7 @@ def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
         name_en=plant.name_en,
         name_he=plant.name_he,
         species=plant.species,
-        status=status.status if status else "לא ודאי",
+        status=status.status if status else "ללא נתונים",
         image=_photo_display_url(photo),
         last_watered=_latest_watering_date(db, plant.id),
         ai_summary=analysis.ai_summary if analysis else None,
@@ -139,7 +140,7 @@ def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
 
 def _build_planter_read(db: Session, planter: Planter) -> PlanterRead:
     plants = [_build_plant_read(db, plant) for plant in planter.plants]
-    status = max(plants, key=lambda item: _status_rank(item.status)).status if plants else "לא ודאי"
+    status = max(plants, key=lambda item: _status_rank(item.status)).status if plants else "ללא נתונים"
     summary = planter.notes or ", ".join(plant.name_he for plant in plants) or None
     return PlanterRead(
         id=planter.id,
@@ -207,7 +208,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
                 sun_hours=plant.sun_hours,
             ),
             "timeline": timeline,
-            "status": status_entry.status if status_entry else "לא ודאי",
+            "status": status_entry.status if status_entry else "ללא נתונים",
             "last_watered": _latest_watering_date(db, plant.id),
             "image": _photo_display_url(photo_entries[0]) if photo_entries else None,
             "ai_summary": analysis.ai_summary if analysis else None,

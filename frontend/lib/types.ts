@@ -1,4 +1,5 @@
 export type HealthStatus =
+  | "ללא נתונים"
   | "חיוני"
   | "מעקב"
   | "צמא"

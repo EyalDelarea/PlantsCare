@@ -14,6 +14,7 @@ type PlantInspectionSource = Pick<PlantRead, "name_he" | "position_label" | "sta
 
 function getQuestionByStatus(status: HealthStatus | string) {
   const questionByStatus: Record<HealthStatus, string> = {
+    "ללא נתונים": "זה הצילום הראשון של הצמח הזה או שכבר ראית סימן מסוים שתרצה שנתמקד בו?",
     חיוני: "האם זה צילום מעקב שגרתי או שיש אזור מסוים שתרצה שאבדוק?",
     מעקב: "האם המראה הזה חדש ביחס לצילום הקודם או שזה נראה כך כבר כמה ימים?",
     צמא: "האם הצמח מתאושש בערב או שהנפילה נשארת גם אחרי שהחום יורד?",

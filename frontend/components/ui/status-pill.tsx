@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import type { HealthStatus } from "@/lib/types";
 
 const styles: Record<HealthStatus, string> = {
+  "ללא נתונים": "text-on-surface-muted",
   חיוני: "text-secondary",
   מעקב: "text-caution",
   צמא: "text-error",
@@ -11,6 +12,7 @@ const styles: Record<HealthStatus, string> = {
 };
 
 const dots: Record<HealthStatus, string> = {
+  "ללא נתונים": "bg-outline",
   חיוני: "bg-secondary",
   מעקב: "bg-caution",
   צמא: "bg-error",

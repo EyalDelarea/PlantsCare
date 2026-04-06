@@ -56,7 +56,8 @@ export default async function PlanterDetailPage({
               {planter.name}
             </h1>
             <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
-              בחר את הצמח שברצונך לצלם. אחר כך נעבור ישר למסך צילום חי, ואז לשאלת אימות אם יהיה צורך.
+              בחר את הצמח שברצונך לצלם. אחר כך נעבור ישר למסך צילום חי, ורק אם יחסר משהו נבקש
+              עוד זווית או תשובה קצרה.
             </p>
           </div>
           <Button href="/dashboard" variant="secondary">
@@ -99,7 +100,7 @@ export default async function PlanterDetailPage({
                         <StatusPill status={plant.status as HealthStatus} />
                       </div>
                       <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-                        {plant.ai_summary ?? "אין סיכום AI זמין כרגע."}
+                        {plant.ai_summary ?? "עדיין אין לצמח הזה היסטוריית בדיקות שמורה."}
                       </p>
                       <div className="mt-4 rounded-[1.2rem] bg-surface p-4">
                         <p className="text-metric text-xs uppercase tracking-[0.24em] text-primary">
@@ -131,7 +132,7 @@ export default async function PlanterDetailPage({
         <section className="assistant-wash rounded-[2rem] p-6">
           <div className="flex items-center gap-3">
             <Icon className="text-tertiary" filled name="auto_awesome" />
-            <h2 className="font-headline text-2xl font-extrabold text-caution">מה ה-AI יעשה כאן?</h2>
+            <h2 className="font-headline text-2xl font-extrabold text-caution">איך התיעוד ייכנס כאן?</h2>
           </div>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {(planter.ai_notes.length > 0
