@@ -5,12 +5,33 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { StatusPill } from "@/components/ui/status-pill";
 import { balconyApi } from "@/lib/api";
-import { getPlantInspectionSteps } from "@/lib/inspection";
 import type { HealthStatus } from "@/lib/types";
-import { formatHebrewDate, percent, relativeDays } from "@/lib/utils";
+import { cn, formatHebrewDate, percent, relativeDays } from "@/lib/utils";
 
 function formatMetric(value: number | null | undefined, suffix = "") {
   return value === null || value === undefined ? "לא זמין" : `${value}${suffix}`;
+}
+
+function getTrendTone(status: string) {
+  const normalized = status.trim().toLowerCase();
+
+  if (["חיוני", "healthy", "secondary", "success"].includes(normalized)) {
+    return "border-secondary/15 bg-secondary/10 text-secondary";
+  }
+
+  if (
+    ["מעקב", "warning", "caution", "tertiary", "primary", "דישון"].includes(normalized)
+  ) {
+    return "border-caution/15 bg-caution/10 text-caution";
+  }
+
+  if (
+    ["צמא", "עומס חום", "stress", "critical", "error"].includes(normalized)
+  ) {
+    return "border-error/15 bg-error/10 text-error";
+  }
+
+  return "border-outline-soft bg-surface-plain text-on-surface-muted";
 }
 
 export default async function PlantDetailPage({
@@ -25,20 +46,17 @@ export default async function PlantDetailPage({
     ]);
 
     const planter = plant.planter;
-    const inspectionSteps = getPlantInspectionSteps({
-      ...plant,
-      issues: plant.issues,
-      planter,
-      follow_up_questions: plant.follow_up_questions,
-    });
     const captureHref = planter
       ? `/logs/new?planter=${planter.id}&plant=${plant.slug}`
       : `/logs/new?plant=${plant.slug}`;
     const timeline = statusHistory.length > 0 ? statusHistory : plant.timeline;
     const gallery = plant.gallery.length > 0 ? plant.gallery : plant.image ? [plant.image] : [];
+    const lastInspectionHint = plant.last_watered
+      ? `מסלול בדיקה · בדיקה אחרונה ${relativeDays(plant.last_watered)}`
+      : "מסלול בדיקה · לא בוצעה בדיקה עדיין";
 
     return (
-      <div className="space-y-10">
+      <div className="space-y-10 pb-40 lg:pb-28">
         <section className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-4">
@@ -70,8 +88,8 @@ export default async function PlantDetailPage({
           </div>
         </section>
 
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="space-y-8 lg:col-span-7">
+        <div className="grid gap-8 lg:grid-cols-12 lg:[direction:ltr]">
+          <div className="space-y-8 lg:col-span-7 lg:[direction:rtl]">
             <section className="overflow-hidden rounded-[2rem] shadow-paper">
               {plant.image ? (
                 <img alt={plant.name_he} className="aspect-[4/3] w-full object-cover" src={plant.image} />
@@ -111,19 +129,39 @@ export default async function PlantDetailPage({
             <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
               <div className="flex items-center gap-3">
                 <Icon className="text-primary" name="history" />
-                <h2 className="font-headline text-2xl font-extrabold">היסטוריית מצב</h2>
+                <div>
+                  <h2 className="font-headline text-2xl font-extrabold">מגמת בריאות</h2>
+                  <p className="mt-1 text-sm text-on-surface-muted">
+                    מעקב לפי הסטטוסים וההערות שנשמרו לאורך הזמן.
+                  </p>
+                </div>
               </div>
-              <div className="mt-5 space-y-5">
+              <div className="mt-6 space-y-5">
                 {timeline.length > 0 ? (
                   timeline.map((item) => (
-                    <div key={`${item.date}-${item.id}`} className="grid gap-4 md:grid-cols-[110px_1fr]">
+                    <div
+                      key={`${item.date}-${item.id}`}
+                      className="grid gap-4 border-r border-outline-soft/80 pr-5 md:grid-cols-[128px_1fr]"
+                    >
                       <p className="text-sm font-semibold text-metric text-on-surface-muted">
                         {formatHebrewDate(item.date)}
                       </p>
-                      <div className="rounded-[1.4rem] bg-surface-plain p-4">
-                        <p className="font-semibold">{item.label ?? item.status}</p>
-                        <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-                          {item.note ?? item.source}
+                      <div className="rounded-[1.4rem] bg-surface-plain p-4 shadow-[inset_0_0_0_1px_rgba(225,191,180,0.24)]">
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span
+                            className={cn(
+                              "inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold",
+                              getTrendTone(item.status),
+                            )}
+                          >
+                            {item.label ?? item.status}
+                          </span>
+                          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-on-surface-muted">
+                            {item.source}
+                          </span>
+                        </div>
+                        <p className="mt-3 text-sm leading-6 text-on-surface-muted">
+                          {item.note ?? "אין הערה נוספת לסטטוס הזה."}
                         </p>
                       </div>
                     </div>
@@ -135,76 +173,11 @@ export default async function PlantDetailPage({
             </section>
           </div>
 
-          <div className="space-y-8 lg:col-span-5">
-            <section className="assistant-wash rounded-[2rem] p-6">
-              <div className="flex items-center gap-3">
-                <Icon className="text-tertiary" filled name="auto_awesome" />
-                <h2 className="font-headline text-2xl font-extrabold text-caution">
-                  מסלול בדיקה לצמח הזה
-                </h2>
-              </div>
-
-              <div className="mt-5 space-y-4">
-                {inspectionSteps.map((step, index) => (
-                  <div key={step.id} className="paper-soft rounded-[1.4rem] p-4">
-                    <p className="text-metric text-xs uppercase tracking-[0.24em] text-primary">
-                      שלב 0{index + 1}
-                    </p>
-                    <p className="mt-2 font-semibold">{step.title}</p>
-                    <p className="mt-2 text-sm leading-6 text-on-surface-muted">{step.note}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-5">
-                <Button href={captureHref}>
-                  <Icon name="photo_camera" />
-                  פתח צילום חי
-                </Button>
-              </div>
-            </section>
-
-            <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-              <h2 className="font-headline text-2xl font-extrabold">פרופיל טיפול</h2>
-              <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">השקיה אחרונה</p>
-                  <p className="mt-2 font-semibold">
-                    {plant.last_watered ? relativeDays(plant.last_watered) : "לא ידוע"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">רגישות לחום</p>
-                  <p className="mt-2 font-semibold">{plant.care_profile?.heat ?? "לא זמין"}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">סגנון השקיה</p>
-                  <p className="mt-2 font-semibold">{plant.care_profile?.watering ?? "לא זמין"}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">רעילות</p>
-                  <p className="mt-2 font-semibold">{plant.care_profile?.toxicity ?? "לא זמין"}</p>
-                </div>
-              </div>
-
-              <div className="mt-6 space-y-3 rounded-[1.4rem] bg-surface-plain p-4">
-                {(plant.care_profile?.notes ?? []).length > 0 ? (
-                  plant.care_profile?.notes.map((note) => (
-                    <div key={note} className="flex gap-3">
-                      <span className="mt-2 h-1.5 w-1.5 rounded-full bg-primary" />
-                      <p className="text-sm leading-6 text-on-surface-muted">{note}</p>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-on-surface-muted">אין הערות טיפול נוספות.</p>
-                )}
-              </div>
-            </section>
-
+          <div className="space-y-8 lg:col-span-5 lg:[direction:rtl]">
             <section className="rounded-[2rem] border border-tertiary/20 bg-tertiary/10 p-6 shadow-paper backdrop-blur">
               <div className="flex items-center gap-3">
                 <Icon className="text-tertiary" filled name="auto_awesome" />
-                <h2 className="font-headline text-2xl font-extrabold text-caution">תובנות AI</h2>
+                <h2 className="font-headline text-2xl font-extrabold text-caution">כרטיס בריאות AI</h2>
               </div>
 
               <div className="mt-5 space-y-5">
@@ -255,8 +228,33 @@ export default async function PlantDetailPage({
             </section>
 
             <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-              <h2 className="font-headline text-2xl font-extrabold">נתוני מיקרו</h2>
-              <div className="mt-5 grid grid-cols-3 gap-3">
+              <h2 className="font-headline text-2xl font-extrabold">טיפול ומדדים</h2>
+              <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6">
+                <div>
+                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">השקיה אחרונה</p>
+                  <p className="mt-2 font-semibold">
+                    {plant.last_watered ? relativeDays(plant.last_watered) : "לא בוצעה עדיין"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">רגישות לחום</p>
+                  <p className="mt-2 font-semibold">{plant.care_profile?.heat ?? "לא זמין"}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">סגנון השקיה</p>
+                  <p className="mt-2 font-semibold">{plant.care_profile?.watering ?? "לא זמין"}</p>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">רעילות</p>
+                  <p className="mt-2 font-semibold">
+                    {plant.toxicity_warning ?? plant.care_profile?.toxicity ?? "לא זמין"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="my-6 h-px bg-outline-soft/80" />
+
+              <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-[1.4rem] bg-surface-plain p-4">
                   <p className="text-sm text-on-surface-muted">טמפרטורה</p>
                   <p className="mt-2 font-semibold text-metric">
@@ -276,9 +274,35 @@ export default async function PlantDetailPage({
                   </p>
                 </div>
               </div>
+
+              <div className="mt-6 space-y-3 rounded-[1.4rem] bg-surface-plain p-4">
+                {(plant.care_profile?.notes ?? []).length > 0 ? (
+                  plant.care_profile?.notes.map((note) => (
+                    <div key={note} className="flex gap-3">
+                      <span className="mt-2 h-1.5 w-1.5 rounded-full bg-primary" />
+                      <p className="text-sm leading-6 text-on-surface-muted">{note}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-on-surface-muted">אין הערות טיפול נוספות.</p>
+                )}
+              </div>
             </section>
           </div>
         </div>
+
+        <section className="safe-pb fixed bottom-20 left-0 right-0 z-50 border-t border-white/10 bg-on-surface/95 px-4 pb-3 pt-3 text-white backdrop-blur lg:bottom-0">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-white">מסלול בדיקה</p>
+              <p className="mt-1 text-sm text-white/75">{lastInspectionHint}</p>
+            </div>
+            <Button className="w-full sm:w-auto" href={captureHref}>
+              <Icon name="photo_camera" />
+              בצע בדיקה
+            </Button>
+          </div>
+        </section>
       </div>
     );
   } catch (error) {
