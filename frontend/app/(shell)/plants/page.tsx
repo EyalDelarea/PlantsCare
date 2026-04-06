@@ -24,25 +24,25 @@ export default async function PlantsPage() {
     }
 
     return (
-      <div className="space-y-8">
-        <section>
-          <p className="text-sm font-semibold uppercase tracking-[0.28em] text-primary">
-            Plant Index
+      <div className="space-y-6 md:space-y-8">
+        <section className="space-y-2">
+          <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted">
+            אינדקס צמחים
           </p>
-          <h1 className="mt-3 font-headline text-4xl font-extrabold tracking-tight md:text-5xl">
+          <h1 className="font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
             צמחים
           </h1>
-          <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
+          <p className="max-w-3xl text-sm leading-6 text-on-surface-muted sm:text-base">
             רשימת הצמחים הקבועה במרפסת. שדות כמו צילום אחרון, השקיה וניתוח יישארו ריקים עד
             שתתחיל לתעד בפועל.
           </p>
         </section>
 
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
           {plants.map((plant) => (
             <Link
               key={plant.slug}
-              className="overflow-hidden rounded-[2rem] bg-surface-low shadow-paper transition hover:-translate-y-0.5"
+              className="white-card overflow-hidden rounded-[14px] transition hover:-translate-y-0.5"
               href={`/plants/${plant.slug}`}
             >
               {plant.image ? (
@@ -54,25 +54,25 @@ export default async function PlantsPage() {
               ) : (
                 <div className="aspect-[4/3] w-full bg-surface-plain" />
               )}
-              <div className="space-y-4 p-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.25em] text-on-surface-muted">
+              <div className="space-y-4 p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted">
                       {plant.location}
                     </p>
-                    <h2 className="mt-2 font-headline text-2xl font-extrabold">
+                    <h2 className="mt-2 font-headline text-xl font-extrabold sm:text-2xl">
                       {plant.name_he}
                     </h2>
                     <p className="mt-1 text-sm text-on-surface-muted">{plant.species}</p>
                   </div>
-                  <StatusPill status={plant.status as HealthStatus} />
+                  <StatusPill className="shrink-0 text-xs sm:text-sm" status={plant.status as HealthStatus} />
                 </div>
 
-                <p className="leading-7 text-on-surface-muted">
+                <p className="text-sm leading-6 text-on-surface-muted">
                   {plant.ai_summary ?? "עדיין אין לצמח הזה תיעוד, צילום או סיכום שמורים."}
                 </p>
 
-                <div className="grid grid-cols-3 gap-3 rounded-[1.4rem] bg-surface-plain p-4 text-sm">
+                <div className="grid grid-cols-2 gap-3 rounded-[12px] bg-surface-plain p-3 text-sm sm:grid-cols-3">
                   <div>
                     <p className="text-on-surface-muted">אדנית</p>
                     <p className="mt-2 font-semibold">{plant.planter_name ?? "ללא"}</p>
@@ -81,7 +81,7 @@ export default async function PlantsPage() {
                     <p className="text-on-surface-muted">השקיה</p>
                     <p className="mt-2 font-semibold">{formatLastWatered(plant.last_watered)}</p>
                   </div>
-                  <div>
+                  <div className="col-span-2 sm:col-span-1">
                     <p className="text-on-surface-muted">עמדה</p>
                     <p className="mt-2 font-semibold">{plant.position_label}</p>
                   </div>

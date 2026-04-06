@@ -46,27 +46,27 @@ export default async function PlanterDetailPage({
     const latestWatered = getLatestWatered(planter);
 
     return (
-      <div className="space-y-10">
-        <section className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <div className="space-y-6 md:space-y-8">
+        <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-metric text-sm font-semibold uppercase tracking-[0.25em] text-primary">
+            <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted">
               {planter.location_description ?? "אדנית פעילה"}
             </p>
-            <h1 className="mt-3 font-headline text-4xl font-extrabold tracking-tight md:text-5xl">
+            <h1 className="mt-2 font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
               {planter.name}
             </h1>
-            <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-on-surface-muted sm:text-base">
               בחר את הצמח שברצונך לצלם. אחר כך נעבור ישר למסך צילום חי, ורק אם יחסר משהו נבקש
               עוד זווית או תשובה קצרה.
             </p>
           </div>
-          <Button href="/dashboard" variant="secondary">
+          <Button className="w-full sm:w-auto" href="/dashboard" variant="secondary">
             <Icon name="arrow_forward" />
             חזרה ליעדים
           </Button>
         </section>
 
-        <section className="rounded-[2rem] bg-surface-low p-5 shadow-paper md:p-6">
+        <section className="white-card rounded-[14px] p-4 shadow-paper sm:p-5">
           <div className="grid gap-5">
             {planter.plants.map((plant) => {
               const inspectionSteps = getPlantInspectionSteps({
@@ -81,29 +81,29 @@ export default async function PlanterDetailPage({
               });
 
               return (
-                <div key={plant.id} className="paper-soft overflow-hidden rounded-[1.8rem]">
-                  <div className="grid gap-5 p-5 md:grid-cols-[188px_1fr_auto] md:items-center">
+                <div key={plant.id} className="paper-soft overflow-hidden rounded-[14px]">
+                  <div className="grid gap-4 p-4 md:grid-cols-[164px_minmax(0,1fr)_auto] md:items-center md:p-5">
                     {plant.image ? (
                       <img
                         alt={plant.name_he}
-                        className="aspect-square w-full rounded-[1.35rem] object-cover"
+                        className="aspect-square w-full rounded-[12px] object-cover"
                         src={plant.image}
                       />
                     ) : (
-                      <div className="aspect-square w-full rounded-[1.35rem] bg-surface-plain" />
+                      <div className="aspect-square w-full rounded-[12px] bg-surface-low" />
                     )}
 
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm text-on-surface-muted">עמדה {plant.position_label}</p>
-                      <h2 className="mt-2 font-headline text-2xl font-extrabold">{plant.name_he}</h2>
+                      <h2 className="mt-2 font-headline text-xl font-extrabold sm:text-2xl">{plant.name_he}</h2>
                       <div className="mt-3">
                         <StatusPill status={plant.status as HealthStatus} />
                       </div>
                       <p className="mt-2 text-sm leading-6 text-on-surface-muted">
                         {plant.ai_summary ?? "עדיין אין לצמח הזה היסטוריית בדיקות שמורה."}
                       </p>
-                      <div className="mt-4 rounded-[1.2rem] bg-surface p-4">
-                        <p className="text-metric text-xs uppercase tracking-[0.24em] text-primary">
+                      <div className="mt-4 rounded-[12px] bg-surface p-4">
+                        <p className="text-metric text-xs font-medium tracking-[0.18em] text-primary">
                           שאלת אימות אופיינית
                         </p>
                         <p className="mt-2 text-sm leading-6 text-on-surface-muted">
@@ -112,7 +112,7 @@ export default async function PlanterDetailPage({
                       </div>
                     </div>
 
-                    <div className="space-y-3 md:min-w-[11rem]">
+                    <div className="space-y-2 md:min-w-[10.5rem]">
                       <Button className="w-full" href={`/logs/new?planter=${planter.id}&plant=${plant.slug}`}>
                         <Icon name="photo_camera" />
                         צלם עכשיו
@@ -129,12 +129,12 @@ export default async function PlanterDetailPage({
           </div>
         </section>
 
-        <section className="assistant-wash rounded-[2rem] p-6">
+        <section className="assistant-wash rounded-[1.45rem] p-4 md:p-5">
           <div className="flex items-center gap-3">
             <Icon className="text-tertiary" filled name="auto_awesome" />
-            <h2 className="font-headline text-2xl font-extrabold text-caution">איך התיעוד ייכנס כאן?</h2>
+            <h2 className="font-headline text-xl font-extrabold text-caution sm:text-2xl">איך התיעוד ייכנס כאן?</h2>
           </div>
-          <div className="mt-5 grid gap-4 md:grid-cols-3">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 md:grid-cols-3">
             {(planter.ai_notes.length > 0
               ? planter.ai_notes.slice(0, 3)
               : [
@@ -143,24 +143,24 @@ export default async function PlanterDetailPage({
                   "רק אחרי זה הוא ימשיך להערכה ולהמלצה.",
                 ]
             ).map((note, index) => (
-              <div key={note} className="paper-soft rounded-[1.4rem] p-4 text-sm leading-6">
+              <div key={note} className="paper-soft rounded-[12px] p-4 text-sm leading-6">
                 {index + 1}. {note}
               </div>
             ))}
           </div>
 
-          <div className="mt-6 grid gap-3 md:grid-cols-3">
-            <div className="rounded-[1.4rem] bg-surface-plain p-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-[12px] bg-white/80 p-4">
               <p className="text-sm text-on-surface-muted">צמחים</p>
-              <p className="mt-2 text-2xl font-extrabold text-primary">{planter.plants.length}</p>
+              <p className="mt-2 text-xl font-extrabold text-primary sm:text-2xl">{planter.plants.length}</p>
             </div>
-            <div className="rounded-[1.4rem] bg-surface-plain p-4">
+            <div className="rounded-[12px] bg-white/80 p-4">
               <p className="text-sm text-on-surface-muted">סטטוס</p>
-              <p className="mt-2 text-2xl font-extrabold text-primary">{planter.status}</p>
+              <p className="mt-2 text-xl font-extrabold text-primary sm:text-2xl">{planter.status}</p>
             </div>
-            <div className="rounded-[1.4rem] bg-surface-plain p-4">
+            <div className="col-span-2 rounded-[12px] bg-white/80 p-4 sm:col-span-1">
               <p className="text-sm text-on-surface-muted">השקיה אחרונה</p>
-              <p className="mt-2 text-2xl font-extrabold text-primary">
+              <p className="mt-2 text-xl font-extrabold text-primary sm:text-2xl">
                 {latestWatered ? new Date(latestWatered).toLocaleDateString("he-IL") : "לא ידוע"}
               </p>
             </div>

@@ -57,7 +57,7 @@ export default async function PlantDetailPage({
       : "מסלול בדיקה · לא בוצעה בדיקה עדיין";
 
     return (
-      <div className="space-y-10 pb-40 lg:pb-28">
+      <div className="space-y-6 pb-24 md:space-y-8 md:pb-28 lg:space-y-10">
         <section className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-4">
@@ -69,7 +69,7 @@ export default async function PlantDetailPage({
                 </span>
               ) : null}
             </div>
-            <h1 className="mt-4 font-headline text-5xl font-extrabold tracking-tight md:text-7xl">
+            <h1 className="mt-4 font-headline text-3xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
               {plant.name_he}
             </h1>
             <p className="mt-3 text-lg text-on-surface-muted">
@@ -77,12 +77,12 @@ export default async function PlantDetailPage({
               {planter ? ` · ${planter.name}` : ""}
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Button href={`/compare?plant=${plant.slug}`}>
+          <div className="flex flex-wrap gap-2 sm:gap-3">
+            <Button className="w-full sm:w-auto" href={`/compare?plant=${plant.slug}`}>
               <Icon name="compare" />
               השוואה
             </Button>
-            <Button href={captureHref} variant="secondary">
+            <Button className="w-full sm:w-auto" href={captureHref} variant="secondary">
               <Icon name="photo_camera" />
               צלם עכשיו
             </Button>
@@ -90,8 +90,8 @@ export default async function PlantDetailPage({
         </section>
 
         <div className="grid gap-8 lg:grid-cols-12 lg:[direction:ltr]">
-          <div className="space-y-8 lg:col-span-7 lg:[direction:rtl]">
-            <section className="overflow-hidden rounded-[2rem] shadow-paper">
+          <div className="min-w-0 space-y-8 lg:col-span-7 lg:[direction:rtl]">
+            <section className="overflow-hidden rounded-[1.4rem] shadow-paper sm:rounded-[2rem]">
               {plant.image ? (
                 <img alt={plant.name_he} className="aspect-[4/3] w-full object-cover" src={plant.image} />
               ) : (
@@ -99,9 +99,9 @@ export default async function PlantDetailPage({
               )}
             </section>
 
-            <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
+            <section className="rounded-[1.4rem] bg-surface-low p-4 shadow-paper sm:rounded-[2rem] sm:p-6">
               <div className="flex items-center justify-between">
-                <h2 className="font-headline text-2xl font-extrabold">היסטוריית צילום</h2>
+                <h2 className="font-headline text-xl font-extrabold sm:text-2xl">היסטוריית צילום</h2>
                 <Link className="text-sm font-semibold text-primary" href={`/compare?plant=${plant.slug}`}>
                   פתח השוואה
                 </Link>
@@ -127,58 +127,13 @@ export default async function PlantDetailPage({
               </div>
             </section>
 
-            <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-              <div className="flex items-center gap-3">
-                <Icon className="text-primary" name="history" />
-                <div>
-                  <h2 className="font-headline text-2xl font-extrabold">מגמת בריאות</h2>
-                  <p className="mt-1 text-sm text-on-surface-muted">
-                    מעקב לפי הסטטוסים וההערות שנשמרו לאורך הזמן.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-6 space-y-5">
-                {timeline.length > 0 ? (
-                  timeline.map((item) => (
-                    <div
-                      key={`${item.date}-${item.id}`}
-                      className="grid gap-4 border-r border-outline-soft/80 pr-5 md:grid-cols-[128px_1fr]"
-                    >
-                      <p className="text-sm font-semibold text-metric text-on-surface-muted">
-                        {formatHebrewDate(item.date)}
-                      </p>
-                      <div className="rounded-[1.4rem] bg-surface-plain p-4 shadow-[inset_0_0_0_1px_rgba(225,191,180,0.24)]">
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span
-                            className={cn(
-                              "inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold",
-                              getTrendTone(item.status),
-                            )}
-                          >
-                            {item.label ?? item.status}
-                          </span>
-                          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-on-surface-muted">
-                            {item.source}
-                          </span>
-                        </div>
-                        <p className="mt-3 text-sm leading-6 text-on-surface-muted">
-                          {item.note ?? "אין הערה נוספת לסטטוס הזה."}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-on-surface-muted">אין היסטוריית מצב זמינה עדיין.</p>
-                )}
-              </div>
-            </section>
           </div>
 
-          <div className="space-y-8 lg:col-span-5 lg:[direction:rtl]">
-            <section className="rounded-[2rem] border border-tertiary/20 bg-tertiary/10 p-6 shadow-paper backdrop-blur">
+          <div className="min-w-0 space-y-8 lg:col-span-5 lg:[direction:rtl]">
+            <section className="rounded-[1.4rem] border border-tertiary/20 bg-tertiary/10 p-4 shadow-paper backdrop-blur sm:rounded-[2rem] sm:p-6">
               <div className="flex items-center gap-3">
                 <Icon className="text-tertiary" filled name="auto_awesome" />
-                <h2 className="font-headline text-2xl font-extrabold text-caution">כרטיס בריאות AI</h2>
+                <h2 className="font-headline text-xl font-extrabold text-caution sm:text-2xl">כרטיס בריאות AI</h2>
                 <AICardHeader
                   analysisId={plant.analysis_id ?? null}
                   initialStatus={plant.analysis_status ?? null}
@@ -232,8 +187,8 @@ export default async function PlantDetailPage({
               </div>
             </section>
 
-            <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-              <h2 className="font-headline text-2xl font-extrabold">טיפול ומדדים</h2>
+            <section className="rounded-[1.4rem] bg-surface-low p-4 shadow-paper sm:rounded-[2rem] sm:p-6">
+              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">טיפול ומדדים</h2>
               <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6">
                 <div>
                   <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">השקיה אחרונה</p>
@@ -259,7 +214,7 @@ export default async function PlantDetailPage({
 
               <div className="my-6 h-px bg-outline-soft/80" />
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div className="rounded-[1.4rem] bg-surface-plain p-4">
                   <p className="text-sm text-on-surface-muted">טמפרטורה</p>
                   <p className="mt-2 font-semibold text-metric">
@@ -272,7 +227,7 @@ export default async function PlantDetailPage({
                     {formatMetric(plant.metrics?.soil_moisture_pct, "%")}
                   </p>
                 </div>
-                <div className="rounded-[1.4rem] bg-surface-plain p-4">
+                <div className="col-span-2 rounded-[1.4rem] bg-surface-plain p-4 sm:col-span-1">
                   <p className="text-sm text-on-surface-muted">שעות אור</p>
                   <p className="mt-2 font-semibold text-metric">
                     {formatMetric(plant.metrics?.sun_hours)}
@@ -294,9 +249,55 @@ export default async function PlantDetailPage({
               </div>
             </section>
           </div>
+
+          <section className="min-w-0 rounded-[1.4rem] bg-surface-low p-4 shadow-paper sm:rounded-[2rem] sm:p-6 lg:col-span-7 lg:[direction:rtl]">
+            <div className="flex items-center gap-3">
+              <Icon className="text-primary" name="history" />
+              <div>
+                <h2 className="font-headline text-xl font-extrabold sm:text-2xl">מגמת בריאות</h2>
+                <p className="mt-1 text-sm text-on-surface-muted">
+                  מעקב לפי הסטטוסים וההערות שנשמרו לאורך הזמן.
+                </p>
+              </div>
+            </div>
+            <div className="mt-6 space-y-5">
+              {timeline.length > 0 ? (
+                timeline.map((item) => (
+                  <div
+                    key={`${item.date}-${item.id}`}
+                    className="grid gap-4 border-r border-outline-soft/80 pr-5 md:grid-cols-[128px_1fr]"
+                  >
+                    <p className="text-sm font-semibold text-metric text-on-surface-muted">
+                      {formatHebrewDate(item.date)}
+                    </p>
+                    <div className="rounded-[1.4rem] bg-surface-plain p-4 shadow-[inset_0_0_0_1px_rgba(225,191,180,0.24)]">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold",
+                            getTrendTone(item.status),
+                          )}
+                        >
+                          {item.label ?? item.status}
+                        </span>
+                        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-on-surface-muted">
+                          {item.source}
+                        </span>
+                      </div>
+                      <p className="mt-3 text-sm leading-6 text-on-surface-muted">
+                        {item.note ?? "אין הערה נוספת לסטטוס הזה."}
+                      </p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-on-surface-muted">אין היסטוריית מצב זמינה עדיין.</p>
+              )}
+            </div>
+          </section>
         </div>
 
-        <section className="safe-pb fixed bottom-20 left-0 right-0 z-50 border-t border-white/10 bg-on-surface/95 px-4 pb-3 pt-3 text-white backdrop-blur lg:bottom-0">
+        <section className="safe-pb fixed bottom-0 left-0 right-0 z-50 hidden border-t border-white/10 bg-on-surface/95 px-4 pb-3 pt-3 text-white backdrop-blur lg:block">
           <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-semibold text-white">מסלול בדיקה</p>

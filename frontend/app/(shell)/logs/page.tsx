@@ -123,47 +123,59 @@ export default async function LogsPage({
         notes: "עם הערות",
       }[kindFilter] ?? null;
 
+    const summaryItems = [
+      { label: "יומנים", value: filteredLogs.length.toString() },
+      { label: "אירועי השקיה", value: filteredWateringCount.toString() },
+      {
+        label: "עדכון אחרון",
+        value: filteredLogs[0] ? formatHebrewDay(filteredLogs[0].date) : "אין תוצאות",
+      },
+    ];
+
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 md:space-y-8">
         <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-primary">
-              Activity Log
+            <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted">
+              רצף פעילות
             </p>
-            <h1 className="mt-3 font-headline text-4xl font-extrabold tracking-tight md:text-5xl">
+            <h1 className="mt-2 font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
               יומן פעילות
             </h1>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-on-surface-muted md:text-lg">
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-on-surface-muted sm:text-base">
               רצף יומי של צילומים, השקיות ובדיקות. התצוגה כאן דחוסה יותר כדי שאפשר יהיה
               לראות את העקבות גם מהטלפון.
             </p>
           </div>
-          <Button href="/logs/new">
+          <Button className="w-full sm:w-auto" href="/logs/new">
             <Icon name="add_photo_alternate" />
             בדיקה חדשה
           </Button>
         </section>
 
-        <section className="flex flex-wrap gap-3">
-          <div className="rounded-full bg-surface-low px-4 py-2 text-sm font-semibold shadow-paper">
-            {filteredLogs.length} יומנים
-          </div>
-          <div className="rounded-full bg-surface-low px-4 py-2 text-sm font-semibold shadow-paper">
-            {filteredWateringCount} אירועי השקיה
-          </div>
-          <div className="rounded-full bg-surface-low px-4 py-2 text-sm font-semibold shadow-paper">
-            {filteredLogs[0]
-              ? `עדכון אחרון: ${formatHebrewDay(filteredLogs[0].date)}`
-              : "אין תוצאות למסננים"}
-          </div>
+        <section className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+          {summaryItems.map((item) => (
+            <div
+              key={item.label}
+              className="white-card flex min-w-[116px] flex-1 flex-col rounded-[12px] px-4 py-3.5"
+            >
+              <p className="font-headline text-2xl font-extrabold leading-none text-primary sm:text-3xl">
+                {item.value}
+              </p>
+              <p className="mt-2 text-xs leading-5 text-on-surface-muted">{item.label}</p>
+            </div>
+          ))}
           {hasActiveFilters ? (
-            <div className="rounded-full bg-tertiary/10 px-4 py-2 text-sm font-semibold text-caution shadow-paper">
-              סינון פעיל
+            <div className="assistant-wash flex min-w-[116px] flex-1 flex-col rounded-[12px] px-4 py-3.5">
+              <p className="font-headline text-2xl font-extrabold leading-none text-caution sm:text-3xl">
+                פעיל
+              </p>
+              <p className="mt-2 text-xs leading-5 text-on-surface-muted">סינון</p>
             </div>
           ) : null}
         </section>
 
-        <section className="rounded-[1.6rem] bg-surface-low p-4 shadow-paper">
+        <section className="white-card rounded-[14px] p-4 shadow-paper sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-on-surface-muted">סינון היומן</p>
@@ -181,7 +193,7 @@ export default async function LogsPage({
             ) : null}
           </div>
 
-          <form action="/logs" className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto]">
+          <form action="/logs" className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto]">
             <label className="block">
               <span className="text-sm font-semibold text-on-surface-muted">אדנית</span>
               <select className="studio-field mt-3" defaultValue={planterFilter} name="planter">
@@ -218,7 +230,7 @@ export default async function LogsPage({
               </select>
             </label>
 
-            <Button className="w-full self-end md:w-auto" type="submit" variant="secondary">
+            <Button className="w-full self-end xl:w-auto" type="submit" variant="secondary">
               <Icon name="filter_alt" />
               סנן
             </Button>
@@ -268,7 +280,7 @@ export default async function LogsPage({
             }
           />
         ) : (
-          <section className="rounded-[1.6rem] bg-surface-low p-2 shadow-paper sm:p-3">
+          <section className="white-card rounded-[14px] p-2 shadow-paper sm:p-3">
             <div className="divide-y divide-[rgba(141,109,95,0.12)]">
               {filteredLogs.map((log, index) => {
                 const photo = log.photo_urls[0] ?? null;

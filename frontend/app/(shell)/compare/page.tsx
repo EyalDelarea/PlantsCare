@@ -46,27 +46,27 @@ export default async function ComparePage({
     const before = images[1] ?? images[0];
 
     return (
-      <div className="space-y-8">
-        <section className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <div className="space-y-6 md:space-y-8">
+        <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.28em] text-primary">
-              Visual Compare
+            <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted">
+              השוואה חזותית
             </p>
-            <h1 className="mt-3 font-headline text-4xl font-extrabold tracking-tight md:text-5xl">
+            <h1 className="mt-3 font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
               השוואה ויזואלית
             </h1>
-            <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-on-surface-muted sm:text-base">
               {plant.name_he} · {plant.location}
             </p>
           </div>
-          <Button href={`/plants/${plant.slug}`} variant="secondary">
+          <Button className="w-full sm:w-auto" href={`/plants/${plant.slug}`} variant="secondary">
             <Icon name="arrow_forward" />
             חזור לפרטי הצמח
           </Button>
         </section>
 
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-8">
+        <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
+          <div className="min-w-0 space-y-4 lg:col-span-8">
             <CompareSlider
               after={after}
               afterLabel="הצילום הנוכחי"
@@ -78,7 +78,7 @@ export default async function ComparePage({
               {images.map((image, index) => (
                 <div
                   key={`${image}-${index}`}
-                  className="min-w-[144px] overflow-hidden rounded-[1.4rem] bg-surface-low shadow-paper"
+                  className="white-card min-w-[144px] overflow-hidden rounded-[14px]"
                 >
                   <img
                     alt={`${plant.name_he} ${index + 1}`}
@@ -95,16 +95,16 @@ export default async function ComparePage({
             </div>
           </div>
 
-          <div className="space-y-8 lg:col-span-4">
-            <section className="rounded-[2rem] border border-tertiary/20 bg-tertiary/10 p-6 shadow-paper backdrop-blur">
+          <div className="min-w-0 space-y-4 lg:col-span-4">
+            <section className="assistant-wash rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
               <div className="flex items-center gap-3">
                 <Icon className="text-tertiary" filled name="auto_awesome" />
-                <h2 className="font-headline text-2xl font-extrabold text-caution">
+                <h2 className="font-headline text-xl font-extrabold text-caution sm:text-2xl">
                   ניתוח שינויים
                 </h2>
               </div>
               <div className="mt-5 space-y-4">
-                <p className="leading-7 text-on-surface">
+                <p className="text-sm leading-6 text-on-surface">
                   ההשוואה משתמשת בגלריה שחוזרת כרגע מה-backend עבור הצמח הזה.
                 </p>
                 <ul className="space-y-2 text-sm text-on-surface-muted">
@@ -124,15 +124,15 @@ export default async function ComparePage({
               </div>
             </section>
 
-            <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-              <h2 className="font-headline text-2xl font-extrabold">נקודות בדיקה</h2>
+            <section className="white-card rounded-[14px] p-4 sm:p-5">
+              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">נקודות בדיקה</h2>
               <div className="mt-5 space-y-3">
                 {[
                   "צלם שוב רק אם יש שינוי חדש לעומת התמונה הנוכחית",
                   "בדוק שהצילום הבא שומר על אותה זווית",
                   "השתמש בהשוואה רק עבור אותו צמח, לא בין צמחים שונים",
                 ].map((item) => (
-                  <div key={item} className="rounded-[1.4rem] bg-surface-plain p-4 text-sm font-semibold">
+                  <div key={item} className="paper-soft rounded-[12px] p-4 text-sm font-semibold">
                     {item}
                   </div>
                 ))}

@@ -4,31 +4,31 @@ import { userProfile } from "@/lib/mock-data";
 
 export default function SettingsPage() {
   return (
-    <div className="space-y-8">
-      <section>
-        <p className="text-sm font-semibold uppercase tracking-[0.28em] text-primary">
-          System Settings
+    <div className="space-y-6 md:space-y-8">
+      <section className="space-y-2">
+        <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted">
+          סביבת המערכת
         </p>
-        <h1 className="mt-3 font-headline text-4xl font-extrabold tracking-tight md:text-5xl">
+        <h1 className="font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
           הגדרות מערכת
         </h1>
-        <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
+        <p className="max-w-3xl text-sm leading-6 text-on-surface-muted sm:text-base">
           מסך תצוגה בלבד בשלב הזה. המשתמש, השירותים המקומיים והפרטיות עדיין לא מחוברים
           לפעולות אמת.
         </p>
       </section>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <section className="space-y-6 rounded-[2rem] bg-surface-plain p-6 shadow-paper md:col-span-2">
-          <div className="flex items-center gap-5">
+      <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
+        <section className="white-card space-y-5 rounded-[14px] p-4 shadow-paper md:col-span-2 md:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <img
               alt={userProfile.name}
-              className="h-20 w-20 rounded-[1.2rem] object-cover"
+              className="h-16 w-16 rounded-[12px] object-cover sm:h-20 sm:w-20"
               src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80"
             />
             <div>
-              <h2 className="font-headline text-3xl font-extrabold">{userProfile.name}</h2>
-              <p className="mt-2 text-on-surface-muted">{userProfile.email}</p>
+              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">{userProfile.name}</h2>
+              <p className="mt-2 text-sm leading-6 text-on-surface-muted">{userProfile.email}</p>
             </div>
           </div>
 
@@ -55,24 +55,24 @@ export default function SettingsPage() {
             </label>
           </div>
 
-          <Button>עדכון פרטים</Button>
+          <Button className="w-full sm:w-auto">עדכון פרטים</Button>
         </section>
 
-        <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
+        <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-headline text-2xl font-extrabold">סטטוס מערכת</h2>
+            <h2 className="font-headline text-xl font-extrabold sm:text-2xl">סטטוס מערכת</h2>
             <span className="h-3 w-3 rounded-full bg-secondary" />
           </div>
 
           <div className="mt-6 space-y-4">
-            <div className="flex gap-4 rounded-[1.4rem] bg-surface-plain p-4">
+            <div className="flex gap-4 rounded-[12px] bg-surface-low p-4">
               <Icon className="text-secondary" name="smart_toy" />
               <div>
                 <p className="font-semibold">AI Backend</p>
                 <p className="mt-1 text-sm text-on-surface-muted">Demo only · no live backend yet</p>
               </div>
             </div>
-            <div className="flex gap-4 rounded-[1.4rem] bg-surface-plain p-4">
+            <div className="flex gap-4 rounded-[12px] bg-surface-low p-4">
               <Icon className="text-primary" name="database" />
               <div>
                 <p className="font-semibold">אחסון מקומי</p>
@@ -87,10 +87,10 @@ export default function SettingsPage() {
           </Button>
         </section>
 
-        <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
+        <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="font-headline text-2xl font-extrabold">שפה וכיווניות</h2>
+              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">שפה וכיווניות</h2>
               <p className="mt-2 text-sm text-on-surface-muted">עברית מלאה עם RTL</p>
             </div>
             <Icon className="text-on-surface-muted" name="language" />
@@ -111,24 +111,24 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <section className="rounded-[2rem] border border-tertiary/20 bg-tertiary/10 p-6 shadow-paper backdrop-blur md:col-span-2">
+        <section className="assistant-wash rounded-[1.45rem] p-4 shadow-paper md:col-span-2 md:p-5">
           <div className="flex gap-4">
-            <div className="rounded-[1.2rem] bg-tertiary/20 p-3 text-caution">
+            <div className="rounded-[1rem] bg-tertiary/20 p-3 text-caution">
               <Icon name="robot_2" />
             </div>
             <div>
-              <h2 className="font-headline text-2xl font-extrabold text-caution">
+              <h2 className="font-headline text-xl font-extrabold text-caution sm:text-2xl">
                 עוזר הטיפול האוטומטי
               </h2>
-              <p className="mt-3 max-w-3xl leading-7 text-on-surface">
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-on-surface sm:text-base">
                 זהו אזור מידע בלבד. ניתוחי AI, היסטוריה מצטברת ואחסון מקומי יתווספו רק
                 אחרי חיבור backend אמיתי.
               </p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <Button variant="secondary" disabled>
+              <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
+                <Button className="w-full sm:w-auto" variant="secondary" disabled>
                   הגדרות פרטיות
                 </Button>
-                <Button variant="secondary" disabled>
+                <Button className="w-full sm:w-auto" variant="secondary" disabled>
                   ניקוי היסטוריה
                 </Button>
               </div>

@@ -426,10 +426,10 @@ export function NewLogFlow({
   return (
     <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
       <section className="space-y-3">
-        <p className="text-metric text-xs font-semibold uppercase tracking-[0.24em] text-primary sm:text-sm">
+        <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted sm:text-sm">
           {selectedPlanter?.name ?? "בחר אדנית"} · {selectedPlant?.name_he ?? "בחר צמח"}
         </p>
-        <h1 className="font-headline text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
+        <h1 className="font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
           בדיקה חדשה לצמח
         </h1>
         <p className="max-w-3xl text-base leading-7 text-on-surface-muted">
@@ -439,7 +439,7 @@ export function NewLogFlow({
       </section>
 
       {lastSubmissionReceipt ? (
-        <section className="rounded-[1.5rem] border border-secondary/30 bg-secondary/12 p-4 shadow-paper sm:p-5">
+        <section className="white-card rounded-[14px] border border-secondary/20 p-4 shadow-paper sm:p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2">
               <p className="text-sm font-semibold text-secondary">הדוח נשלח ונשמר</p>
@@ -508,7 +508,7 @@ export function NewLogFlow({
         </section>
       ) : null}
 
-      <section className="rounded-[1.5rem] bg-surface-low p-4 shadow-paper md:p-5">
+      <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <p className="text-sm font-semibold text-on-surface-muted">1. בחר אדנית</p>
         <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto pb-1">
           {planters.map((planter) => (
@@ -529,7 +529,7 @@ export function NewLogFlow({
         </div>
       </section>
 
-      <section className="rounded-[1.5rem] bg-surface-low p-4 shadow-paper md:p-5">
+      <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <p className="text-sm font-semibold text-on-surface-muted">2. בחר צמח</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {planterPlants.map((plant) => (
@@ -567,7 +567,7 @@ export function NewLogFlow({
         {detailError ? <p className="mt-4 text-sm font-semibold text-caution">{detailError}</p> : null}
       </section>
 
-      <section className="rounded-[1.5rem] bg-surface-low p-4 shadow-paper md:p-5">
+      <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-on-surface-muted">3. צלם עכשיו</p>
@@ -684,7 +684,7 @@ export function NewLogFlow({
         ) : null}
       </section>
 
-      <section className="rounded-[1.5rem] bg-surface-low p-4 shadow-paper md:p-5">
+      <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-on-surface-muted">4. סקירה ראשונית</p>
@@ -761,7 +761,7 @@ export function NewLogFlow({
         </div>
       </section>
 
-      <section className="rounded-[1.5rem] bg-surface-low p-4 shadow-paper md:p-5">
+      <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <p className="text-sm font-semibold text-on-surface-muted">5. שליחה וסיום</p>
 
         <div className="mt-4 rounded-[1.35rem] bg-surface-plain p-4">
