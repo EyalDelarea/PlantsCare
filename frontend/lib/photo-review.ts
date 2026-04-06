@@ -130,7 +130,7 @@ export function buildPlantPhotoReview({
     requestedPhotos.push("כדאי לצרף גם צילום של המצע ובסיס האדנית לפני שממשיכים.");
   }
 
-  if (plant.issues[0] && savedPhotoCount < 3) {
+  if (plant.issues[0] && savedPhotoCount < 2) {
     requestedPhotos.push(`כדאי צילום נוסף שמבודד את ${plant.issues[0]}.`);
   }
 

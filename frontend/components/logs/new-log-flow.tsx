@@ -328,6 +328,11 @@ export function NewLogFlow({
       return;
     }
 
+    if (!review?.readyToContinue) {
+      setFlowError("לפני המעבר לצמח הבא צריך להשלים את מה שחסר בבדיקת ההמשך.");
+      return;
+    }
+
     setFlowError(null);
     setFlowMessage(null);
     setIsFinalizing(true);
@@ -672,7 +677,7 @@ export function NewLogFlow({
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button
               className="w-full sm:w-auto"
-              disabled={isFinalizing || !draftLog}
+              disabled={isFinalizing || !draftLog || !review?.readyToContinue}
               onClick={handleContinue}
             >
               <Icon name="arrow_forward" />
