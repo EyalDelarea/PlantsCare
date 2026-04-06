@@ -1,0 +1,136 @@
+import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { userProfile } from "@/lib/mock-data";
+
+export default function SettingsPage() {
+  return (
+    <div className="space-y-8">
+      <section>
+        <p className="text-sm font-semibold uppercase tracking-[0.28em] text-primary">
+          System Settings
+        </p>
+        <h1 className="mt-3 font-headline text-4xl font-extrabold tracking-tight md:text-5xl">
+          הגדרות מערכת
+        </h1>
+        <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
+          ניהול המשתמש, מצב השירותים המקומיים, והגדרות השפה והפרטיות של עוזר הטיפול.
+        </p>
+      </section>
+
+      <div className="grid gap-6 md:grid-cols-3">
+        <section className="space-y-6 rounded-[2rem] bg-surface-plain p-6 shadow-paper md:col-span-2">
+          <div className="flex items-center gap-5">
+            <img
+              alt={userProfile.name}
+              className="h-20 w-20 rounded-[1.2rem] object-cover"
+              src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80"
+            />
+            <div>
+              <h2 className="font-headline text-3xl font-extrabold">{userProfile.name}</h2>
+              <p className="mt-2 text-on-surface-muted">{userProfile.email}</p>
+            </div>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <label className="space-y-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.25em] text-on-surface-muted">
+                שם מלא
+              </span>
+              <input
+                className="w-full border-b-2 border-outline-soft bg-transparent px-0 py-3 outline-none transition focus:border-primary"
+                defaultValue={userProfile.name}
+                type="text"
+              />
+            </label>
+            <label className="space-y-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.25em] text-on-surface-muted">
+                תפקיד
+              </span>
+              <input
+                className="w-full border-b-2 border-outline-soft bg-transparent px-0 py-3 outline-none transition focus:border-primary"
+                defaultValue={userProfile.role}
+                type="text"
+              />
+            </label>
+          </div>
+
+          <Button>עדכון פרטים</Button>
+        </section>
+
+        <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline text-2xl font-extrabold">סטטוס מערכת</h2>
+            <span className="h-3 w-3 rounded-full bg-secondary" />
+          </div>
+
+          <div className="mt-6 space-y-4">
+            <div className="flex gap-4 rounded-[1.4rem] bg-surface-plain p-4">
+              <Icon className="text-secondary" name="smart_toy" />
+              <div>
+                <p className="font-semibold">AI Backend</p>
+                <p className="mt-1 text-sm text-on-surface-muted">Active · 12ms latency</p>
+              </div>
+            </div>
+            <div className="flex gap-4 rounded-[1.4rem] bg-surface-plain p-4">
+              <Icon className="text-primary" name="database" />
+              <div>
+                <p className="font-semibold">אחסון מקומי</p>
+                <p className="mt-1 text-sm text-on-surface-muted">842MB / 5GB בשימוש</p>
+              </div>
+            </div>
+          </div>
+
+          <Button className="mt-6 w-full" variant="secondary">
+            <Icon name="refresh" />
+            הרץ דיאגנוסטיקה
+          </Button>
+        </section>
+
+        <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-headline text-2xl font-extrabold">שפה וכיווניות</h2>
+              <p className="mt-2 text-sm text-on-surface-muted">עברית מלאה עם RTL</p>
+            </div>
+            <Icon className="text-on-surface-muted" name="language" />
+          </div>
+          <div className="mt-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-outline-soft/20 py-3">
+              <span className="text-on-surface-muted">שפת ממשק</span>
+              <span className="font-semibold text-primary">עברית</span>
+            </div>
+            <div className="flex items-center justify-between border-b border-outline-soft/20 py-3">
+              <span className="text-on-surface-muted">כיווניות</span>
+              <span className="font-semibold">RTL</span>
+            </div>
+            <div className="flex items-center justify-between py-3">
+              <span className="text-on-surface-muted">יחידות</span>
+              <span className="font-semibold">מטרי</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] border border-tertiary/20 bg-tertiary/10 p-6 shadow-paper backdrop-blur md:col-span-2">
+          <div className="flex gap-4">
+            <div className="rounded-[1.2rem] bg-tertiary/20 p-3 text-caution">
+              <Icon name="robot_2" />
+            </div>
+            <div>
+              <h2 className="font-headline text-2xl font-extrabold text-caution">
+                עוזר הטיפול האוטומטי
+              </h2>
+              <p className="mt-3 max-w-3xl leading-7 text-on-surface">
+                מערכת ה-AI מנתחת צילומים, בונה היסטוריה מצטברת, ושומרת על הפרדה ברורה
+                בין תצפית, הערכה והמלצה. המידע מאוחסן מקומית ומסומן לפי רמת ודאות.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Button variant="secondary">הגדרות פרטיות</Button>
+                <Button variant="secondary">ניקוי היסטוריה</Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
