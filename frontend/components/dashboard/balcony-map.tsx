@@ -31,7 +31,7 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
       </div>
 
       <div className="mt-5 rounded-[1.45rem] bg-surface p-3 md:mt-7 md:rounded-[1.75rem] md:p-5">
-        <div className="grid gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-5">
           {planters.map((planter) => {
             return (
               <Link
@@ -52,7 +52,7 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
                   {planter.plants.map((plant) => (
                     <div key={plant.id} className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="line-clamp-1 text-sm font-medium text-on-surface">
+                        <p className="line-clamp-2 text-sm font-medium text-on-surface">
                           {plant.name_he}
                         </p>
                         <p className="mt-1 text-xs text-on-surface-muted">
@@ -71,7 +71,7 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
 
           {treePlanter ? (
             <Link
-              className="flex flex-col justify-between rounded-[1.3rem] bg-[#eef3e3] p-4 transition hover:-translate-y-1 md:min-h-[220px] md:rounded-[1.55rem] md:p-5"
+              className="col-span-2 flex flex-col justify-between rounded-[1.3rem] bg-[#eef3e3] p-4 transition hover:-translate-y-1 md:min-h-[220px] md:rounded-[1.55rem] md:p-5 xl:col-span-1"
               href={`/plants/${treePlanter.plants[0]?.slug ?? ""}`}
             >
               <div>
