@@ -181,6 +181,7 @@ export interface WateringEventCreate {
 }
 
 export interface PhotoUploadCreate {
+  capture_date?: string | null;
   daily_log_id: number;
   plant_id?: number | null;
   planter_id?: number | null;

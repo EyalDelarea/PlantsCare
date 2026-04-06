@@ -5,6 +5,7 @@ This folder contains the core planning documents for the balcony plant dashboard
 ## Files
 - `PRD_Balcony_Plants_Dashboard.md` — product requirements, balcony mapping, plant-care logic, AI behavior, and MVP scope
 - `ARCHITECTURE_Balcony_Plants_Dashboard.md` — recommended technical architecture, module breakdown, storage model, and implementation order
+- `SUCCESS_CRITERIA.md` — machine-verifiable done criteria; agent must validate all sections before declaring work complete
 
 ## Intended use by coding agents
 A coding agent should:

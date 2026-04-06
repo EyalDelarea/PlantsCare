@@ -8,7 +8,7 @@ interface PhotoCaptureActionsProps {
   cameraLabel?: string;
   galleryLabel?: string;
   helperText?: string;
-  onSelect?: (file: File | null, source: "camera" | "gallery") => void;
+  onSelect?: (files: File[], source: "camera" | "gallery") => void;
 }
 
 export function PhotoCaptureActions({
@@ -22,13 +22,14 @@ export function PhotoCaptureActions({
     event: React.ChangeEvent<HTMLInputElement>,
     source: "camera" | "gallery",
   ) {
-    const file = event.target.files?.[0] ?? null;
-    onSelect?.(file, source);
+    const files = Array.from(event.target.files ?? []);
+    onSelect?.(files, source);
+    event.target.value = "";
   }
 
   return (
     <div className={cn("space-y-3", className)}>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[0.45rem] bg-terracotta px-4 py-3 text-sm font-semibold text-white shadow-paper transition hover:shadow-mellow hover:brightness-[1.02]">
           <input
             accept="image/*"
@@ -45,6 +46,7 @@ export function PhotoCaptureActions({
           <input
             accept="image/*"
             className="sr-only"
+            multiple
             onChange={(event) => handleChange(event, "gallery")}
             type="file"
           />

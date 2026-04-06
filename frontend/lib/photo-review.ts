@@ -1,85 +1,70 @@
 import type { PlantDetailRead } from "@/lib/types";
 import { relativeDays } from "@/lib/utils";
 
-export interface PhotoReviewItem {
-  id: string;
-  title: string;
-  note: string;
-  level: "ready" | "suggested" | "important";
+export interface PlantPhotoReview {
+  contextNotes: string[];
+  headline: string;
+  readyToContinue: boolean;
+  requestedPhotos: string[];
+  summary: string;
 }
 
-export function buildPhotoReview(
-  plant: PlantDetailRead | null,
-  selectedPhotoCount: number,
-): PhotoReviewItem[] {
-  if (!plant) {
-    return [
-      {
-        id: "select-plant",
-        title: "בחר צמח כדי להתחיל",
-        note: "ברגע שתיבחר אדנית וצמח נוכל לבדוק מה חסר לצילום הנוכחי.",
-        level: "important",
-      },
-    ];
+interface BuildPlantPhotoReviewInput {
+  plant: PlantDetailRead;
+  savedPhotoCount: number;
+  plantLogCount: number;
+}
+
+export function buildPlantPhotoReview({
+  plant,
+  savedPhotoCount,
+  plantLogCount,
+}: BuildPlantPhotoReviewInput): PlantPhotoReview {
+  const contextNotes = [
+    plant.last_watered
+      ? `השקיה אחרונה: ${relativeDays(plant.last_watered)}`
+      : "אין רישום השקיה אחרון זמין כרגע.",
+    plantLogCount > 0
+      ? `יש כבר ${plantLogCount} יומנים לצמח הזה להשוואה עתידית.`
+      : "זה נראה כמו תיעוד ראשון לצמח הזה.",
+  ];
+
+  if (plant.issues[0]) {
+    contextNotes.push(`סימן הדגל כרגע: ${plant.issues[0]}.`);
+  }
+  if (plant.follow_up_questions[0]) {
+    contextNotes.push(`שאלת אימות פתוחה: ${plant.follow_up_questions[0]}`);
   }
 
-  const items: PhotoReviewItem[] = [];
-
-  if (selectedPhotoCount === 0) {
-    items.push({
-      id: "need-first-photo",
-      title: "חסר צילום ראשון",
-      note: "צלם קודם מבט רחב על כל הצמח כדי שנוכל לקשור את הבדיקה לצמח הנכון.",
-      level: "important",
-    });
-    return items;
+  const requestedPhotos: string[] = [];
+  if (savedPhotoCount === 1) {
+    requestedPhotos.push(
+      plant.planter?.name === "עץ פינתי"
+        ? "הוסף גם צילום קרוב של אזור חלש או יבש בכתר."
+        : "הוסף גם צילום קרוב של האזור שנראה חריג או של בסיס הצמח.",
+    );
   }
 
-  items.push({
-    id: "primary-photo",
-    title: "יש צילום עדכני לבדיקה",
-    note:
-      selectedPhotoCount === 1
-        ? "הצילום הראשי נקלט. אם יש אזור חריג, כדאי להוסיף גם תקריב."
-        : `יש כרגע ${selectedPhotoCount} תמונות חדשות בבדיקה הזו.`,
-    level: "ready",
-  });
-
-  if (plant.gallery.length > 0) {
-    items.push({
-      id: "history",
-      title: "יש היסטוריית תמונות להשוואה",
-      note: `לצמח כבר יש ${plant.gallery.length} תמונות קודמות. כדאי לשמור זווית דומה כדי להשוות שינוי לאורך זמן.`,
-      level: "suggested",
-    });
+  if (
+    (plant.status === "צמא" || plant.status === "עומס חום") &&
+    savedPhotoCount < 2
+  ) {
+    requestedPhotos.push("כדאי לצרף גם צילום של המצע ובסיס האדנית לפני שממשיכים.");
   }
 
-  if (plant.last_watered && (plant.status === "צמא" || plant.status === "עומס חום")) {
-    items.push({
-      id: "watering-context",
-      title: "כדאי לצלם גם את בסיס האדנית",
-      note: `ההשקיה האחרונה הייתה ${relativeDays(plant.last_watered)} והסטטוס הוא ${plant.status}, אז עדיף להוסיף צילום של בסיס הצמח והמצע.`,
-      level: "important",
-    });
+  if (plant.issues[0] && savedPhotoCount < 3) {
+    requestedPhotos.push(`כדאי צילום נוסף שמבודד את ${plant.issues[0]}.`);
   }
 
-  if (plant.issues.length > 0 && selectedPhotoCount < 2) {
-    items.push({
-      id: "issue-closeup",
-      title: "מומלץ להוסיף תקריב",
-      note: `בגלל ההקשר הנוכחי (${plant.issues[0]}), עדיף לצרף גם צילום קרוב של האזור החריג לפני שממשיכים.`,
-      level: "suggested",
-    });
-  }
+  const readyToContinue = requestedPhotos.length === 0;
 
-  if (plant.follow_up_questions.length > 0) {
-    items.push({
-      id: "follow-up",
-      title: "צפויה שאלת אימות",
-      note: plant.follow_up_questions[0],
-      level: "suggested",
-    });
-  }
-
-  return items;
+  return {
+    headline: readyToContinue ? "יש מספיק חומר כדי להמשיך" : "כדאי להוסיף עוד צילום אחד",
+    summary: readyToContinue
+      ? `התמונות נשמרו עבור ${plant.name_he}, ויש עכשיו מספיק חומר להשוואה ולהמשך לצמח הבא.`
+      : `התמונות נשמרו עבור ${plant.name_he}, אבל לפני שממשיכים עדיף להשלים עוד זווית אחת כדי לשפר את ההמשך.`,
+    requestedPhotos,
+    contextNotes,
+    readyToContinue,
+  };
 }

@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+from app.api import photos as photos_api
+from app.api.photos import get_storage
+from app.main import app
+from app.models import PhotoEntry
+
+from .test_api_read import seed_contract_data
+
+
+class FakeStorage:
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    def ensure_bucket(self) -> None:
+        return None
+
+    def upload_bytes(self, key: str, data: bytes, *, content_type: str = "application/octet-stream", metadata=None):
+        self.objects[key] = data
+        return {"key": key, "content_type": content_type, "metadata": metadata or {}}
+
+    def build_thumbnail_key(self, source_key: str) -> str:
+        if "." not in source_key:
+            return f"{source_key}-thumb"
+        stem, suffix = source_key.rsplit(".", 1)
+        return f"{stem}-thumb.{suffix}"
+
+    def download_bytes(self, key: str) -> bytes:
+        return self.objects[key]
+
+
+def sample_png_bytes() -> bytes:
+    return b"fake-png-bytes"
+
+
+def test_upload_photos_persists_entries_and_streams_assets(client, db, monkeypatch):
+    seed_contract_data(db)
+    fake_storage = FakeStorage()
+    app.dependency_overrides[get_storage] = lambda: fake_storage
+    monkeypatch.setattr(photos_api, "_thumbnail_bytes", lambda data: b"fake-thumbnail")
+
+    try:
+        response = client.post(
+            "/api/photos",
+            data={
+                "daily_log_id": "1",
+                "plant_id": "1",
+                "planter_id": "1",
+                "capture_date": "2026-04-06",
+                "view_type": "wide",
+            },
+            files=[
+                ("files", ("review-1.png", sample_png_bytes(), "image/png")),
+                ("files", ("review-2.png", sample_png_bytes(), "image/png")),
+            ],
+        )
+
+        assert response.status_code == 201
+        body = response.json()
+        assert len(body) == 2
+        assert body[0]["image_url"] == "/api/backend/photos/5/image"
+        assert body[0]["thumbnail_url"] == "/api/backend/photos/5/thumbnail"
+
+        photos = db.query(PhotoEntry).order_by(PhotoEntry.id.asc()).all()
+        assert len(photos) == 6
+        assert photos[-1].daily_log_id == 1
+        assert photos[-1].plant_id == 1
+        assert photos[-1].thumbnail_key is not None
+
+        image_response = client.get("/api/photos/5/image")
+        assert image_response.status_code == 200
+        assert image_response.headers["content-type"] == "image/png"
+
+        thumbnail_response = client.get("/api/photos/5/thumbnail")
+        assert thumbnail_response.status_code == 200
+        assert thumbnail_response.headers["content-type"] == "image/jpeg"
+    finally:
+        app.dependency_overrides.pop(get_storage, None)
+
+
+def test_upload_photos_rejects_mismatched_planter(client, db):
+    seed_contract_data(db)
+    fake_storage = FakeStorage()
+    app.dependency_overrides[get_storage] = lambda: fake_storage
+
+    try:
+        response = client.post(
+            "/api/photos",
+            data={
+                "daily_log_id": "1",
+                "plant_id": "1",
+                "planter_id": "2",
+            },
+            files=[("files", ("review.png", sample_png_bytes(), "image/png"))],
+        )
+
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Plant and planter do not match"
+    finally:
+        app.dependency_overrides.pop(get_storage, None)

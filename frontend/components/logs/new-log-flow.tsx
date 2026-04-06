@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { PhotoCaptureActions } from "@/components/ui/photo-capture-actions";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,15 @@ import { Icon } from "@/components/ui/icon";
 import { StatusPill } from "@/components/ui/status-pill";
 import { balconyApi } from "@/lib/api";
 import { getPlantInspectionSteps } from "@/lib/inspection";
-import type { DailyLogRead, HealthStatus, PlantDetailRead, PlantRead, PlanterRead } from "@/lib/types";
+import { buildPhotoReview } from "@/lib/photo-review";
+import type {
+  DailyLogRead,
+  HealthStatus,
+  PhotoEntryRead,
+  PlantDetailRead,
+  PlantRead,
+  PlanterRead,
+} from "@/lib/types";
 import { cn, formatHebrewDay } from "@/lib/utils";
 
 interface NewLogFlowProps {
@@ -20,6 +27,14 @@ interface NewLogFlowProps {
   plants: PlantRead[];
 }
 
+interface PendingPhoto {
+  id: string;
+  file: File;
+  name: string;
+  previewUrl: string;
+  source: "camera" | "gallery";
+}
+
 function todayIsoDate() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -27,6 +42,33 @@ function todayIsoDate() {
 function getPlanterPlants(plants: PlantRead[], planterId: string) {
   return plants.filter((plant) => String(plant.planter_id) === planterId);
 }
+
+function createPendingPhoto(file: File, source: "camera" | "gallery"): PendingPhoto {
+  return {
+    id:
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    file,
+    name: file.name,
+    previewUrl: URL.createObjectURL(file),
+    source,
+  };
+}
+
+function getNextPlant(plants: PlantRead[], currentSlug: string) {
+  const currentIndex = plants.findIndex((plant) => plant.slug === currentSlug);
+  if (currentIndex === -1) {
+    return null;
+  }
+  return plants[currentIndex + 1] ?? null;
+}
+
+const reviewToneStyles = {
+  ready: "border-secondary/20 bg-secondary/10 text-secondary",
+  suggested: "border-tertiary/20 bg-tertiary/10 text-caution",
+  important: "border-primary/20 bg-primary/10 text-primary",
+} as const;
 
 export function NewLogFlow({
   initialPlantDetail,
@@ -42,21 +84,36 @@ export function NewLogFlow({
   const [plantDetail, setPlantDetail] = useState<PlantDetailRead | null>(initialPlantDetail);
   const [notes, setNotes] = useState(
     initialPlantDetail
-      ? `צילמתי את ${initialPlantDetail.name_he} ואני רוצה לבדוק אם חסר צילום נוסף או אימות קצר לפני ניתוח.`
+      ? `בדיקה חדשה עבור ${initialPlantDetail.name_he}. אני רוצה לוודא אם חסר עוד צילום לפני ניתוח.`
       : "",
   );
   const [verificationAnswer, setVerificationAnswer] = useState("");
   const [watered, setWatered] = useState(false);
   const [untilRunoff, setUntilRunoff] = useState(false);
-  const [photoName, setPhotoName] = useState<string | null>(null);
-  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
-  const [photoSource, setPhotoSource] = useState<"camera" | "gallery" | null>(null);
+  const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
+  const [uploadedPhotos, setUploadedPhotos] = useState<PhotoEntryRead[]>([]);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [savedLog, setSavedLog] = useState<DailyLogRead | null>(null);
   const [isPending, startTransition] = useTransition();
+  const pendingPhotosRef = useRef<PendingPhoto[]>([]);
 
   const planterPlants = getPlanterPlants(plants, selectedPlanterId);
+  const selectedPlanter =
+    planters.find((planter) => String(planter.id) === selectedPlanterId) ?? null;
+  const selectedPlant =
+    planterPlants.find((plant) => plant.slug === selectedPlantSlug) ?? null;
+  const nextPlant = selectedPlantSlug ? getNextPlant(plants, selectedPlantSlug) : null;
+
+  useEffect(() => {
+    pendingPhotosRef.current = pendingPhotos;
+  }, [pendingPhotos]);
+
+  useEffect(() => {
+    return () => {
+      pendingPhotosRef.current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedPlanterId && planters[0]) {
@@ -112,17 +169,23 @@ export function NewLogFlow({
   }, [initialPlantDetail, selectedPlantSlug]);
 
   useEffect(() => {
-    return () => {
-      if (photoPreviewUrl) {
-        URL.revokeObjectURL(photoPreviewUrl);
-      }
-    };
-  }, [photoPreviewUrl]);
+    if (!selectedPlant) {
+      return;
+    }
 
-  const selectedPlanter =
-    planters.find((planter) => String(planter.id) === selectedPlanterId) ?? null;
-  const selectedPlant =
-    planterPlants.find((plant) => plant.slug === selectedPlantSlug) ?? null;
+    setNotes(`בדיקה חדשה עבור ${selectedPlant.name_he}. אני רוצה לוודא אם חסר עוד צילום לפני ניתוח.`);
+    setVerificationAnswer("");
+    setWatered(false);
+    setUntilRunoff(false);
+    setUploadedPhotos([]);
+    setSavedLog(null);
+    setSaveError(null);
+    setPendingPhotos((current) => {
+      current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+      return [];
+    });
+  }, [selectedPlant, selectedPlantSlug]);
+
   const inspectionSteps = plantDetail
     ? getPlantInspectionSteps({
         ...plantDetail,
@@ -133,41 +196,41 @@ export function NewLogFlow({
     : [
         {
           id: "photo",
-          title: "בקשת צילום",
-          note: "צלם עכשיו את כל הצמח בתוך הפריים, ורק אם צריך הוסף גם צילום קרוב.",
-        },
-        {
-          id: "detail",
-          title: "צילום נוסף אם חסר",
-          note: "אם חלק מהעלים, הגבעול או בסיס האדנית לא נראים, נבקש השלמה.",
-        },
-        {
-          id: "question",
-          title: "שאלת אימות אפשרית",
-          note: "אם עדיין חסר הקשר, תופיע שאלה קצרה אחת לפני שנמשיך לניתוח.",
+          title: "צילום ראשון",
+          note: "צלם עכשיו את כל הצמח בתוך הפריים.",
         },
       ];
+  const photoReview = buildPhotoReview(plantDetail, pendingPhotos.length);
 
-  function handlePhotoSelect(file: File | null, source: "camera" | "gallery") {
-    if (photoPreviewUrl) {
-      URL.revokeObjectURL(photoPreviewUrl);
-    }
-
-    setPhotoSource(source);
-    setPhotoName(file?.name ?? null);
-    setPhotoPreviewUrl(file ? URL.createObjectURL(file) : null);
+  function removePendingPhoto(photoId: string) {
+    setPendingPhotos((current) => {
+      const target = current.find((photo) => photo.id === photoId);
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return current.filter((photo) => photo.id !== photoId);
+    });
     setSavedLog(null);
+    setUploadedPhotos([]);
     setSaveError(null);
   }
 
-  function resetPhoto() {
-    if (photoPreviewUrl) {
-      URL.revokeObjectURL(photoPreviewUrl);
+  function clearPendingPhotos() {
+    setPendingPhotos((current) => {
+      current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
+      return [];
+    });
+  }
+
+  function handlePhotoSelect(file: File | null, source: "camera" | "gallery") {
+    if (!file) {
+      return;
     }
-    setPhotoPreviewUrl(null);
-    setPhotoName(null);
-    setPhotoSource(null);
+
+    setPendingPhotos((current) => [...current, createPendingPhoto(file, source)]);
     setSavedLog(null);
+    setUploadedPhotos([]);
+    setSaveError(null);
   }
 
   function handleSave() {
@@ -176,23 +239,23 @@ export function NewLogFlow({
       return;
     }
 
-    if (!photoName) {
-      setSaveError("צריך לבחור או לצלם תמונה לפני ששומרים את הבדיקה.");
+    if (pendingPhotos.length === 0) {
+      setSaveError("צריך לצלם לפחות תמונה אחת לפני ששומרים את הבדיקה.");
       return;
     }
 
     setSaveError(null);
 
     startTransition(async () => {
+      let createdLog: DailyLogRead | null = null;
+
       try {
-        const log = await balconyApi.createLog({
+        createdLog = await balconyApi.createLog({
           date: todayIsoDate(),
           summary: `בדיקה חדשה עבור ${plantDetail.name_he}`,
           user_notes: [
             notes.trim(),
             verificationAnswer.trim() ? `אימות: ${verificationAnswer.trim()}` : null,
-            `תמונה מקומית: ${photoName}`,
-            "הערה: קובץ התמונה עדיין לא נשמר לשרת עד שנחבר upload endpoint.",
           ]
             .filter(Boolean)
             .join("\n"),
@@ -200,45 +263,69 @@ export function NewLogFlow({
           plant_ids: [plantDetail.id],
         });
 
+        const uploaded = await balconyApi.uploadPhotos({
+          daily_log_id: createdLog.id,
+          plant_id: plantDetail.id,
+          planter_id: selectedPlanter.id,
+          files: pendingPhotos.map((photo) => photo.file),
+        });
+
         if (watered) {
           await balconyApi.createWateringEvent({
             date: todayIsoDate(),
             plant_id: plantDetail.id,
             planter_id: selectedPlanter.id,
-            daily_log_id: log.id,
+            daily_log_id: createdLog.id,
             watered: true,
             until_runoff: untilRunoff,
             notes: notes.trim() || `עודכן מתוך מסך בדיקה עבור ${plantDetail.name_he}`,
           });
         }
 
-        setSavedLog(log);
+        const refreshedPlant = await balconyApi.getPlant(plantDetail.slug);
+        setPlantDetail(refreshedPlant);
+        setUploadedPhotos(uploaded);
+        setSavedLog({
+          ...createdLog,
+          photo_urls: uploaded
+            .map((photo) => photo.thumbnail_url ?? photo.image_url)
+            .filter((value): value is string => Boolean(value)),
+          photo_count: uploaded.length,
+        });
+        clearPendingPhotos();
       } catch (error) {
-        setSaveError(error instanceof Error ? error.message : "לא הצלחנו לשמור את הבדיקה.");
+        if (createdLog) {
+          setSavedLog(createdLog);
+        }
+        setSaveError(
+          error instanceof Error
+            ? error.message
+            : "הבדיקה נשמרה חלקית אבל לא כל הפעולות הושלמו בהצלחה.",
+        );
       }
     });
   }
 
   return (
-    <div className="space-y-8">
-      <section>
+    <div className="space-y-6 md:space-y-8">
+      <section className="space-y-3">
         <p className="text-metric text-sm font-semibold uppercase tracking-[0.24em] text-primary">
           {selectedPlanter?.location_description ?? "בחר אדנית"}
         </p>
-        <h1 className="mt-3 font-headline text-4xl font-extrabold tracking-tight md:text-5xl">
-          צילום ובדיקה
+        <h1 className="font-headline text-3xl font-extrabold tracking-tight md:text-5xl">
+          בדיקה חדשה עבור צמח
         </h1>
-        <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
-          ברירת המחדל כאן היא צילום חי מהטלפון. אחרי הצילום תופיע בקשת אימות קצרה לצמח שנבחר,
-          ואז אפשר לשמור יומן והשקיה ל-backend.
+        <p className="max-w-3xl text-base leading-7 text-on-surface-muted md:text-lg">
+          בחר אדנית, בחר צמח, צלם תמונה אחת או יותר, קבל סקירת בדיקה לפי ההקשר הקיים, ואז
+          שמור הכול לשרת והמשך לצמח הבא.
         </p>
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="space-y-8 lg:col-span-7">
-          <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
+      <div className="grid gap-5 lg:grid-cols-[1.08fr_0.92fr] lg:gap-8">
+        <div className="space-y-5">
+          <section className="rounded-[1.7rem] bg-surface-low p-4 shadow-paper md:p-6">
             <p className="text-sm font-semibold text-on-surface-muted">1. בחר אדנית</p>
-            <div className="mt-4 flex flex-wrap gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-3">
               {planters.map((planter) => (
                 <button
                   key={planter.id}
@@ -257,9 +344,9 @@ export function NewLogFlow({
             </div>
           </section>
 
-          <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
+          <section className="rounded-[1.7rem] bg-surface-low p-4 shadow-paper md:p-6">
             <p className="text-sm font-semibold text-on-surface-muted">2. בחר צמח</p>
-            <div className="mt-4 flex flex-wrap gap-3">
+            <div className="mt-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-3">
               {planterPlants.map((plant) => (
                 <button
                   key={plant.slug}
@@ -277,7 +364,7 @@ export function NewLogFlow({
               ))}
             </div>
             {selectedPlant ? (
-              <div className="mt-5 flex items-center gap-3">
+              <div className="mt-5 flex flex-wrap items-center gap-3">
                 <StatusPill status={selectedPlant.status as HealthStatus} />
                 <p className="text-sm text-on-surface-muted">{selectedPlant.location}</p>
               </div>
@@ -287,83 +374,127 @@ export function NewLogFlow({
             ) : null}
           </section>
 
-          <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-            <div className="paper-soft rounded-[1.8rem] px-6 py-8 text-center">
-              <Icon className="mx-auto text-5xl text-primary" name="add_a_photo" />
-              <h2 className="mt-4 font-headline text-2xl font-extrabold">3. צלם עכשיו</h2>
-              <p className="mt-2 text-on-surface-muted">
-                הפעולה הראשית פותחת את המצלמה החיה. לאחר מכן נשמור את פרטי הבדיקה לשרת.
+          <section className="rounded-[1.7rem] bg-surface-low p-4 shadow-paper md:p-6">
+            <div className="paper-soft rounded-[1.45rem] px-4 py-6 text-center md:px-6 md:py-8">
+              <Icon className="mx-auto text-4xl text-primary md:text-5xl" name="add_a_photo" />
+              <h2 className="mt-4 font-headline text-xl font-extrabold md:text-2xl">3. צלם ושמור</h2>
+              <p className="mt-2 text-sm leading-6 text-on-surface-muted md:text-base">
+                הצילום הראשי פותח את המצלמה האחורית בטלפון. כל תמונה שתבחר כאן תישמר אחר כך
+                לשרת כחלק מהיומן של הצמח.
               </p>
-              <p className="mt-1 text-sm text-on-surface-muted">
-                כרגע קובץ התמונה נשאר מקומי בדפדפן עד שנחבר upload endpoint מלא.
-              </p>
-              <div className="mx-auto mt-6 max-w-md space-y-3 text-right text-sm text-on-surface-muted">
-                <p>{inspectionSteps[0]?.note}</p>
-                <p>{inspectionSteps[1]?.note}</p>
-                <p>תאורה טבעית עדיפה על צל כבד או פלאש קרוב.</p>
+              <div className="mx-auto mt-5 max-w-2xl space-y-2 text-right text-sm text-on-surface-muted">
+                {inspectionSteps.slice(0, 2).map((step) => (
+                  <p key={step.id}>{step.note}</p>
+                ))}
               </div>
               <PhotoCaptureActions
-                className="mx-auto mt-6 max-w-xl"
-                cameraLabel="צלם עכשיו בטלפון"
-                galleryLabel="או בחר תמונה קיימת"
+                className="mx-auto mt-5 max-w-xl"
+                cameraLabel="הוסף צילום מהמצלמה"
+                galleryLabel="או בחר מהגלריה"
                 onSelect={handlePhotoSelect}
               />
             </div>
 
-            {photoPreviewUrl ? (
-              <div className="mt-6 space-y-4 rounded-[1.6rem] bg-surface-plain p-4">
-                <div className="flex items-center justify-between gap-4">
+            {pendingPhotos.length > 0 ? (
+              <div className="mt-5 space-y-4 rounded-[1.45rem] bg-surface-plain p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="font-semibold">תמונה נבחרה</p>
+                    <p className="font-semibold">תמונות שמוכנות לשמירה</p>
                     <p className="mt-1 text-sm text-on-surface-muted">
-                      {photoName} · {photoSource === "camera" ? "מצלמה חיה" : "גלריה"}
+                      {pendingPhotos.length} תמונות יישמרו לשרת עם היומן הזה.
                     </p>
                   </div>
-                  <Button onClick={resetPhoto} variant="secondary">
+                  <Button
+                    className="w-full sm:w-auto"
+                    onClick={() => {
+                      clearPendingPhotos();
+                      setSavedLog(null);
+                      setUploadedPhotos([]);
+                    }}
+                    variant="secondary"
+                  >
                     <Icon name="refresh" />
-                    צלם שוב
+                    נקה הכול
                   </Button>
                 </div>
-                <img
-                  alt={photoName ?? "תצוגה מקדימה"}
-                  className="max-h-[26rem] w-full rounded-[1.4rem] object-cover"
-                  src={photoPreviewUrl}
-                />
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {pendingPhotos.map((photo) => (
+                    <div key={photo.id} className="overflow-hidden rounded-[1.2rem] bg-background">
+                      <img
+                        alt={photo.name}
+                        className="aspect-[4/3] w-full object-cover"
+                        src={photo.previewUrl}
+                      />
+                      <div className="flex items-center justify-between gap-3 p-3">
+                        <div>
+                          <p className="line-clamp-1 text-sm font-semibold">{photo.name}</p>
+                          <p className="mt-1 text-xs text-on-surface-muted">
+                            {photo.source === "camera" ? "מצלמה חיה" : "גלריה"}
+                          </p>
+                        </div>
+                        <button
+                          className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-primary"
+                          onClick={() => removePendingPhoto(photo.id)}
+                          type="button"
+                        >
+                          הסר
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
           </section>
 
-          <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-            <h2 className="font-headline text-2xl font-extrabold">4. אימות קצר ושמירה</h2>
+          <section className="rounded-[1.7rem] bg-surface-low p-4 shadow-paper md:p-6">
+            <div className="flex items-center gap-3">
+              <Icon className="text-tertiary" filled name="auto_awesome" />
+              <h2 className="font-headline text-xl font-extrabold text-caution md:text-2xl">
+                4. סקירת בדיקה לפני ניתוח
+              </h2>
+            </div>
+            <div className="mt-5 space-y-3">
+              {photoReview.map((item) => (
+                <div
+                  key={item.id}
+                  className={cn(
+                    "rounded-[1.2rem] border p-4",
+                    reviewToneStyles[item.level],
+                  )}
+                >
+                  <p className="text-sm font-semibold">{item.title}</p>
+                  <p className="mt-2 text-sm leading-6 text-on-surface-muted">{item.note}</p>
+                </div>
+              ))}
+            </div>
+
             <div className="mt-6 space-y-5">
               <label className="block">
-                <span className="text-sm font-semibold text-on-surface-muted">
-                  מה אתה רוצה לבדוק?
-                </span>
+                <span className="text-sm font-semibold text-on-surface-muted">מה אתה רוצה לבדוק?</span>
                 <textarea
-                  className="studio-field studio-textarea mt-4"
+                  className="studio-field studio-textarea mt-3"
                   onChange={(event) => setNotes(event.target.value)}
                   value={notes}
                 />
               </label>
 
               <label className="block">
-                <span className="text-sm font-semibold text-on-surface-muted">
-                  שאלת אימות לצמח הזה
-                </span>
+                <span className="text-sm font-semibold text-on-surface-muted">שאלת אימות נוכחית</span>
                 <p className="mt-3 rounded-[1.2rem] bg-surface-plain p-4 text-sm leading-6 text-on-surface">
-                  {inspectionSteps[2]?.note}
+                  {inspectionSteps[2]?.note ?? "אם משהו חסר בצילום, כתוב כאן מה חסר או מה חדש."}
                 </p>
                 <textarea
-                  className="studio-field studio-textarea mt-4"
+                  className="studio-field studio-textarea mt-3"
                   onChange={(event) => setVerificationAnswer(event.target.value)}
-                  placeholder="כתוב כאן את תשובתך או ציין מה חסר לצילום."
+                  placeholder="כתוב כאן מה ראית, מה חדש, או איזה אזור צריך עוד צילום."
                   value={verificationAnswer}
                 />
               </label>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <label className="paper-soft flex items-center justify-between rounded-[1.4rem] p-4">
+              <div className="grid gap-3">
+                <label className="paper-soft flex items-center justify-between rounded-[1.2rem] p-4">
                   <span className="font-semibold">סמן אם בוצעה השקיה</span>
                   <input
                     checked={watered}
@@ -372,7 +503,7 @@ export function NewLogFlow({
                     type="checkbox"
                   />
                 </label>
-                <label className="paper-soft flex items-center justify-between rounded-[1.4rem] p-4">
+                <label className="paper-soft flex items-center justify-between rounded-[1.2rem] p-4">
                   <span className="font-semibold">השקיה עד נגר</span>
                   <input
                     checked={untilRunoff}
@@ -387,36 +518,59 @@ export function NewLogFlow({
               {saveError ? <p className="text-sm font-semibold text-caution">{saveError}</p> : null}
 
               {savedLog ? (
-                <div className="rounded-[1.5rem] border border-secondary/25 bg-secondary/10 p-5">
-                  <p className="font-semibold text-secondary">היומן נשמר ל-backend</p>
+                <div className="rounded-[1.4rem] border border-secondary/25 bg-secondary/10 p-4">
+                  <p className="font-semibold text-secondary">הבדיקה נשמרה לשרת</p>
                   <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-                    {savedLog.summary} · {formatHebrewDay(savedLog.date)}
+                    {savedLog.summary} · {formatHebrewDay(savedLog.date)} · {savedLog.photo_count} תמונות
                   </p>
-                  <div className="mt-4 flex flex-wrap gap-3">
-                    <Button href="/logs">
+
+                  {uploadedPhotos.length > 0 ? (
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      {uploadedPhotos.map((photo) => (
+                        <img
+                          key={photo.id}
+                          alt={`תמונה שמורה ${photo.id}`}
+                          className="aspect-[4/3] w-full rounded-[1rem] object-cover"
+                          src={photo.thumbnail_url ?? photo.image_url ?? ""}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <div className="mt-4 grid gap-3 sm:flex sm:flex-wrap">
+                    {nextPlant ? (
+                      <Button
+                        className="w-full sm:w-auto"
+                        href={`/logs/new?planter=${nextPlant.planter_id}&plant=${nextPlant.slug}`}
+                      >
+                        <Icon name="arrow_forward" />
+                        המשך לצמח הבא
+                      </Button>
+                    ) : null}
+                    <Button className="w-full sm:w-auto" href="/logs" variant="secondary">
                       <Icon name="menu_book" />
                       פתח יומן
                     </Button>
                     {plantDetail ? (
-                      <Button href={`/plants/${plantDetail.slug}`} variant="secondary">
+                      <Button className="w-full sm:w-auto" href={`/plants/${plantDetail.slug}`} variant="secondary">
                         <Icon name="potted_plant" />
-                        חזור לצמח
+                        עבור לפרטי הצמח
                       </Button>
                     ) : null}
                   </div>
                 </div>
               ) : null}
 
-              <div className="flex flex-wrap gap-3">
+              <div className="grid gap-3 sm:flex sm:flex-wrap">
                 <Button
-                  className="min-w-[12rem]"
+                  className="w-full sm:w-auto"
                   disabled={isPending}
                   onClick={handleSave}
                 >
                   <Icon name="send" />
                   {isPending ? "שומר..." : "שמור והמשך"}
                 </Button>
-                <Button href="/logs" variant="secondary">
+                <Button className="w-full sm:w-auto" href="/logs" variant="secondary">
                   <Icon name="menu_book" />
                   פתח יומן
                 </Button>
@@ -425,37 +579,19 @@ export function NewLogFlow({
           </section>
         </div>
 
-        <div className="space-y-8 lg:col-span-5">
-          <section className="assistant-wash rounded-[2rem] p-6">
-            <div className="flex items-center gap-3">
-              <Icon className="text-tertiary" filled name="auto_awesome" />
-              <h2 className="font-headline text-2xl font-extrabold text-caution">
-                איך ה-AI מתקדם
-              </h2>
-            </div>
+        <div className="space-y-5">
+          <section className="rounded-[1.7rem] bg-surface-low p-4 shadow-paper md:p-6">
+            <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
+              הקשר קיים לצמח
+            </h2>
             <div className="mt-5 space-y-4">
-              {inspectionSteps.map((step, index) => (
-                <div key={step.id} className="paper-soft rounded-[1.4rem] p-4">
-                  <p className="text-metric text-xs uppercase tracking-[0.22em] text-primary">
-                    שלב 0{index + 1}
-                  </p>
-                  <p className="mt-2 text-sm font-semibold">{step.title}</p>
-                  <p className="mt-2 text-sm leading-6 text-on-surface-muted">{step.note}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-            <h2 className="font-headline text-2xl font-extrabold">הקשר נוכחי</h2>
-            <div className="mt-5 space-y-4">
-              <div className="paper-soft rounded-[1.4rem] p-4">
+              <div className="paper-soft rounded-[1.2rem] p-4">
                 <p className="text-metric text-xs uppercase tracking-[0.22em] text-on-surface-muted">
                   אדנית
                 </p>
                 <p className="mt-2 font-semibold">{selectedPlanter?.name ?? "לא נבחר"}</p>
               </div>
-              <div className="paper-soft rounded-[1.4rem] p-4">
+              <div className="paper-soft rounded-[1.2rem] p-4">
                 <p className="text-metric text-xs uppercase tracking-[0.22em] text-on-surface-muted">
                   צמח
                 </p>
@@ -466,27 +602,49 @@ export function NewLogFlow({
                   </div>
                 ) : null}
               </div>
-              <div className="paper-soft rounded-[1.4rem] p-4">
+              <div className="paper-soft rounded-[1.2rem] p-4">
                 <p className="text-metric text-xs uppercase tracking-[0.22em] text-on-surface-muted">
-                  מה נשמר כבר לשרת
+                  היסטוריית תמונות
                 </p>
-                <ul className="mt-3 space-y-2 text-sm text-on-surface-muted">
-                  <li>יומן בדיקה עם קישור לצמח</li>
-                  <li>אירוע השקיה אם סימנת השקיה</li>
-                  <li>תשובת אימות בתוך הערות היומן</li>
-                </ul>
+                <p className="mt-2 font-semibold">{plantDetail?.gallery.length ?? 0} תמונות קודמות</p>
+                {plantDetail?.last_watered ? (
+                  <p className="mt-2 text-sm text-on-surface-muted">
+                    השקיה אחרונה: {formatHebrewDay(plantDetail.last_watered)}
+                  </p>
+                ) : null}
               </div>
             </div>
-            {savedLog ? (
-              <div className="mt-6">
-                <Link
-                  className="text-sm font-semibold text-primary"
-                  href={`/plants/${savedLog.plants[0]?.slug ?? selectedPlantSlug}`}
-                >
-                  עבור לפרטי הצמח
-                </Link>
+
+            {plantDetail?.image ? (
+              <div className="mt-5 overflow-hidden rounded-[1.3rem] bg-surface">
+                <img
+                  alt={plantDetail.name_he}
+                  className="aspect-[4/3] w-full object-cover"
+                  src={plantDetail.image}
+                />
+                <div className="p-4">
+                  <p className="text-sm font-semibold">התמונה האחרונה שנשמרה לצמח</p>
+                </div>
               </div>
             ) : null}
+          </section>
+
+          <section className="assistant-wash rounded-[1.7rem] p-4 md:p-6">
+            <div className="flex items-center gap-3">
+              <Icon className="text-tertiary" filled name="check_circle" />
+              <h2 className="font-headline text-xl font-extrabold text-caution md:text-2xl">
+                user story לבדיקת צמח
+              </h2>
+            </div>
+            <ol className="mt-5 space-y-3 text-sm leading-6 text-on-surface">
+              <li className="paper-soft rounded-[1.2rem] p-4">בחר אדנית אחת מתוך המרפסת.</li>
+              <li className="paper-soft rounded-[1.2rem] p-4">בחר את הצמח הבא שדורש בדיקה.</li>
+              <li className="paper-soft rounded-[1.2rem] p-4">צלם תמונה אחת או יותר ושמור אותן לשרת.</li>
+              <li className="paper-soft rounded-[1.2rem] p-4">
+                קבל סקירת בדיקה לפי ההיסטוריה, ההשקיה והסטטוס של הצמח.
+              </li>
+              <li className="paper-soft rounded-[1.2rem] p-4">שמור את היומן והמשך לצמח הבא.</li>
+            </ol>
           </section>
         </div>
       </div>

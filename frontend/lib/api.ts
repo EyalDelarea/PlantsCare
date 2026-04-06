@@ -38,16 +38,20 @@ function getApiBaseUrl() {
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${getApiBaseUrl()}${path}`;
   let response: Response;
+  const headers = new Headers(init?.headers ?? {});
+  const isFormData =
+    typeof FormData !== "undefined" && init?.body instanceof FormData;
+
+  headers.set("Accept", "application/json");
+  if (!isFormData && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
 
   try {
     response = await fetch(url, {
       cache: "no-store",
       ...init,
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        ...(init?.headers ?? {}),
-      },
+      headers,
     });
   } catch {
     throw new ApiError(
@@ -86,6 +90,7 @@ export const balconyApi = {
   getPlantStatusHistory: (slug: string) =>
     apiFetch<PlantStatusHistoryRead[]>(`/plants/${slug}/status-history`),
   getLogs: () => apiFetch<DailyLogRead[]>("/logs"),
+  getLog: (logId: number) => apiFetch<DailyLogRead>(`/logs/${logId}`),
   updateLog: (logId: number, payload: DailyLogUpdate) =>
     apiRequest<DailyLogRead>(`/logs/${logId}`, {
       method: "PATCH",
@@ -114,30 +119,15 @@ export const balconyApi = {
     if (payload.view_type) {
       formData.set("view_type", payload.view_type);
     }
+    if (payload.capture_date) {
+      formData.set("capture_date", payload.capture_date);
+    }
     for (const file of payload.files) {
       formData.append("files", file);
     }
-
-    const response = await fetch(`${getApiBaseUrl()}/photos`, {
+    return apiRequest<PhotoEntryRead[]>("/photos", {
       method: "POST",
       body: formData,
     });
-
-    if (!response.ok) {
-      let message = `Request failed with status ${response.status}`;
-
-      try {
-        const body = (await response.json()) as { detail?: string };
-        if (body?.detail) {
-          message = body.detail;
-        }
-      } catch {
-        // Ignore non-JSON error payloads.
-      }
-
-      throw new ApiError(message, response.status);
-    }
-
-    return response.json() as Promise<PhotoEntryRead[]>;
   },
 };
