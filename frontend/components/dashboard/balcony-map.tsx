@@ -1,10 +1,17 @@
 import Link from "next/link";
 
 import { StatusPill } from "@/components/ui/status-pill";
-import { balconyMeta, cornerTreeTarget, getPlantById, getPlantsByPlanter, planters } from "@/lib/mock-data";
+import type { BalconyRead, HealthStatus, PlanterRead } from "@/lib/types";
 
-export function BalconyMap() {
-  const cornerTree = getPlantById(cornerTreeTarget.id);
+function isCornerTreePlanter(planter: PlanterRead) {
+  return planter.name.includes("עץ") || planter.location_description?.includes("פינה") || planter.plants.length === 1;
+}
+
+export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
+  const treePlanter = balcony.planters.find(isCornerTreePlanter);
+  const planters = balcony.planters
+    .filter((planter) => !isCornerTreePlanter(planter))
+    .sort((left, right) => left.order_index - right.order_index);
 
   return (
     <section className="overflow-hidden rounded-[2rem] bg-surface-low p-5 shadow-paper md:p-8">
@@ -17,14 +24,13 @@ export function BalconyMap() {
           </p>
         </div>
         <span className="text-metric text-sm text-on-surface-muted">
-          {balconyMeta.dimensions}
+          {balcony.location} · {balcony.orientation}
         </span>
       </div>
 
       <div className="mt-7 rounded-[1.75rem] bg-surface p-4 md:p-5">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           {planters.map((planter) => {
-            const planterPlants = getPlantsByPlanter(planter.id);
             return (
               <Link
                 key={planter.id}
@@ -33,23 +39,25 @@ export function BalconyMap() {
               >
                 <div>
                   <p className="text-metric text-xs uppercase tracking-[0.24em] text-primary">
-                    {planter.title}
+                    {planter.name}
                   </p>
-                  <p className="mt-2 text-sm text-on-surface-muted">{planter.location}</p>
+                  <p className="mt-2 text-sm text-on-surface-muted">
+                    {planter.location_description ?? "אדנית פעילה"}
+                  </p>
                 </div>
 
                 <div className="space-y-3">
-                  {planterPlants.map((plant) => (
+                  {planter.plants.map((plant) => (
                     <div key={plant.id} className="flex items-center justify-between gap-2">
                       <div>
                         <p className="line-clamp-1 text-sm font-medium text-on-surface">
-                          {plant.nameHe}
+                          {plant.name_he}
                         </p>
                         <p className="mt-1 text-xs text-on-surface-muted">
-                          עמדה {plant.positionLabel}
+                          עמדה {plant.position_label}
                         </p>
                       </div>
-                      <StatusPill className="text-xs" status={plant.status} />
+                      <StatusPill className="text-xs" status={plant.status as HealthStatus} />
                     </div>
                   ))}
                 </div>
@@ -59,26 +67,32 @@ export function BalconyMap() {
             );
           })}
 
-          <Link
-            className="flex min-h-[220px] flex-col justify-between rounded-[1.55rem] bg-[#eef3e3] p-5 transition hover:-translate-y-1"
-            href={`/logs/new?plant=${cornerTreeTarget.id}`}
-          >
-            <div>
-              <p className="text-metric text-xs uppercase tracking-[0.24em] text-secondary">
-                {cornerTreeTarget.title}
-              </p>
-              <p className="mt-2 font-semibold text-secondary">{cornerTreeTarget.subtitle}</p>
-            </div>
+          {treePlanter ? (
+            <Link
+              className="flex min-h-[220px] flex-col justify-between rounded-[1.55rem] bg-[#eef3e3] p-5 transition hover:-translate-y-1"
+              href={`/plants/${treePlanter.plants[0]?.slug ?? ""}`}
+            >
+              <div>
+                <p className="text-metric text-xs uppercase tracking-[0.24em] text-secondary">
+                  {treePlanter.name}
+                </p>
+                <p className="mt-2 font-semibold text-secondary">
+                  {treePlanter.location_description ?? "פינת המרפסת"}
+                </p>
+              </div>
 
-            <div className="space-y-3">
-              <p className="text-sm leading-6 text-on-surface-muted">
-                צילום רחב של כל הכתר, ואז צילום קרוב אם יש אזור שנראה חלש או יבש.
-              </p>
-              {cornerTree ? <StatusPill status={cornerTree.status} /> : null}
-            </div>
+              <div className="space-y-3">
+                <p className="text-sm leading-6 text-on-surface-muted">
+                  צילום רחב של כל הכתר, ואז צילום קרוב אם יש אזור שנראה חלש או יבש.
+                </p>
+                {treePlanter.plants[0] ? (
+                  <StatusPill status={treePlanter.plants[0].status as HealthStatus} />
+                ) : null}
+              </div>
 
-            <div className="pt-3 text-sm font-semibold text-secondary">צלם את העץ</div>
-          </Link>
+              <div className="pt-3 text-sm font-semibold text-secondary">פתח את העץ</div>
+            </Link>
+          ) : null}
         </div>
       </div>
     </section>

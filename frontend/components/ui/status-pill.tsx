@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { HealthStatus } from "@/lib/mock-data";
+import type { HealthStatus } from "@/lib/types";
 
 const styles: Record<HealthStatus, string> = {
   חיוני: "text-secondary",
