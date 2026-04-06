@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const activeSection = routeSection(pathname);
   const now = formatMetricDateTime(new Date().toISOString());
-  const [datePart = now, timePart = ""] = now.split(", ");
+  const [, timePart = ""] = now.split(", ");
 
   return (
     <div className="min-h-screen bg-background text-on-surface">
@@ -70,48 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 hidden bg-background md:block">
-            <div className="px-6 py-4 lg:px-10">
-              <div className="paper-soft grid items-end gap-5 rounded-[2rem] px-6 py-5 lg:grid-cols-[auto_1fr_auto]">
-                <div className="text-right">
-                  <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">
-                    מצב עבודה
-                  </p>
-                  <p className="mt-2 font-headline text-2xl font-extrabold text-primary">
-                    העלאה ובדיקה
-                  </p>
-                </div>
-
-                <label className="flex items-center gap-3 text-sm text-on-surface-muted">
-                  <Icon className="text-base" name="search" />
-                  <div className="w-full">
-                    <input
-                      className="studio-field"
-                      disabled
-                      placeholder="חיפוש מקומי יתווסף בהמשך"
-                      type="text"
-                    />
-                    <p className="mt-2 text-xs text-on-surface-muted">
-                      חיפוש עדיין לא מחובר לנתונים חיים.
-                    </p>
-                  </div>
-                </label>
-
-                <div className="flex items-center gap-4">
-                  <div className="text-left">
-                    <p className="text-metric text-sm font-bold text-primary">{timePart}</p>
-                    <p className="text-xs text-on-surface-muted">{datePart}</p>
-                  </div>
-                  <Button href="/logs/new">
-                    <Icon name="upload" />
-                    העלאה חדשה
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </header>
-
-          <main className="flex-1 px-4 pb-24 pt-5 md:px-6 md:pb-10 md:pt-6 lg:px-10">
+          <main className="flex-1 px-4 pb-24 pt-5 md:px-6 md:pb-10 md:pt-5 lg:px-10">
             <div className="mx-auto max-w-7xl">{children}</div>
           </main>
         </div>
