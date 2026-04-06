@@ -749,6 +749,26 @@ export const attentionPlants = plants.filter((plant) =>
   ["צמא", "עומס חום", "דישון", "מעקב"].includes(plant.status),
 );
 
+const planterStatusPriority: Record<HealthStatus, number> = {
+  "עומס חום": 0,
+  צמא: 1,
+  "לא ודאי": 2,
+  דישון: 3,
+  מעקב: 4,
+  חיוני: 5,
+};
+
+export function getPlanterStatus(planterId: string): HealthStatus {
+  const planterPlants = getPlantsByPlanter(planterId);
+
+  return (
+    planterPlants
+      .slice()
+      .sort((left, right) => planterStatusPriority[left.status] - planterStatusPriority[right.status])[0]
+      ?.status ?? "מעקב"
+  );
+}
+
 export function getPlantInspectionSteps(plant: PlantRecord): PlantInspectionStep[] {
   const firstShot =
     plant.planterId === "tree"

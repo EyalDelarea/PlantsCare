@@ -87,9 +87,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <div className="w-full">
                     <input
                       className="studio-field"
-                      placeholder="חפש צמח או יומן"
+                      disabled
+                      placeholder="חיפוש מקומי יתווסף בהמשך"
                       type="text"
                     />
+                    <p className="mt-2 text-xs text-on-surface-muted">
+                      חיפוש עדיין לא מחובר לנתונים חיים.
+                    </p>
                   </div>
                 </label>
 

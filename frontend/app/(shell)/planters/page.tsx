@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/ui/status-pill";
-import { getPlantsByPlanter, planters } from "@/lib/mock-data";
+import { getPlantsByPlanter, getPlanterStatus, planters } from "@/lib/mock-data";
 
 export default function PlantersPage() {
   return (
@@ -25,6 +25,7 @@ export default function PlantersPage() {
       <div className="grid gap-6">
         {planters.map((planter) => {
           const planterPlants = getPlantsByPlanter(planter.id);
+          const planterStatus = getPlanterStatus(planter.id);
           return (
             <Link
               key={planter.id}
@@ -40,9 +41,9 @@ export default function PlantersPage() {
                     <h2 className="mt-2 font-headline text-3xl font-extrabold">
                       {planter.title}
                     </h2>
-                    <p className="mt-2 text-on-surface-muted">{planter.summary}</p>
-                  </div>
-                  <StatusPill status={planterPlants[0]?.status ?? "מעקב"} />
+                  <p className="mt-2 text-on-surface-muted">{planter.summary}</p>
+                </div>
+                  <StatusPill status={planterStatus} />
                 </div>
 
                 <div className="grid gap-3 md:grid-cols-3">

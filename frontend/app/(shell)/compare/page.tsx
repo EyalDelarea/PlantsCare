@@ -1,11 +1,18 @@
 import { CompareSlider } from "@/components/compare/compare-slider";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { getPlantById } from "@/lib/mock-data";
-import { formatHebrewDate } from "@/lib/utils";
+import { getPlantById, plants } from "@/lib/mock-data";
 
-export default function ComparePage() {
-  const plant = getPlantById("tree-form-myrtle") ?? getPlantById("myrtle");
+export default function ComparePage({
+  searchParams,
+}: {
+  searchParams?: { plant?: string; slug?: string };
+}) {
+  const selectedSlug = searchParams?.plant ?? searchParams?.slug;
+  const plant =
+    (selectedSlug ? getPlantById(selectedSlug) : null) ??
+    getPlantById("tree-form-myrtle") ??
+    plants[0];
 
   if (!plant) {
     return null;
@@ -13,6 +20,7 @@ export default function ComparePage() {
 
   const before = plant.gallery[1] ?? plant.image;
   const after = plant.gallery[0] ?? plant.image;
+  const planterLabel = plant.location;
 
   return (
     <div className="space-y-8">
@@ -25,7 +33,7 @@ export default function ComparePage() {
             השוואה ויזואלית
           </h1>
           <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
-            {plant.nameHe} · {plant.location}
+            {plant.nameHe} · {planterLabel}
           </p>
         </div>
         <Button href={`/plants/${plant.id}`} variant="secondary">
@@ -38,9 +46,9 @@ export default function ComparePage() {
         <div className="space-y-6 lg:col-span-8">
           <CompareSlider
             after={after}
-            afterLabel={formatHebrewDate("2026-04-06")}
+            afterLabel="הצילום הנוכחי"
             before={before}
-            beforeLabel={formatHebrewDate("2026-03-28")}
+            beforeLabel="הצילום הקודם"
           />
 
           <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
@@ -49,7 +57,7 @@ export default function ComparePage() {
                 <img alt={`${plant.nameHe} ${index + 1}`} className="aspect-square w-[144px] object-cover" src={image} />
                 <div className="p-3">
                   <p className="text-sm font-semibold">
-                    {index === 0 ? "היום" : index === 1 ? "לפני שבוע" : "לפני שבועיים"}
+                    {index === 0 ? "נוכחי" : index === 1 ? "קודם" : "עוד קודם"}
                   </p>
                 </div>
               </div>
@@ -67,21 +75,21 @@ export default function ComparePage() {
             </div>
             <div className="mt-5 space-y-4">
               <p className="leading-7 text-on-surface">
-                בשבועיים האחרונים נרשמה התעבות של כתר העלווה ושיפור בברק העלים.
-                נראית גם פתיחה קלה של מרכז הצמח בעקבות גיזום קודם.
+                ההשוואה כאן משתמשת בשתי התמונות האחרונות שהמערכת מחזיקה עבור הצמח הזה.
+                כרגע אין חיבור לניתוח חיצוני, ולכן הטקסט מסמן את המצב כטיוטת בדיקה בלבד.
               </p>
               <ul className="space-y-2 text-sm text-on-surface-muted">
                 <li className="flex gap-3">
                   <span className="mt-2 h-1.5 w-1.5 rounded-full bg-secondary" />
-                  צימוח חדש בקצוות העליונים
+                  תמונה נוכחית מוצגת מימין
                 </li>
                 <li className="flex gap-3">
                   <span className="mt-2 h-1.5 w-1.5 rounded-full bg-secondary" />
-                  פחות אזורים כהים במרכז העלווה
+                  תמונה קודמת מוצגת משמאל
                 </li>
                 <li className="flex gap-3">
                   <span className="mt-2 h-1.5 w-1.5 rounded-full bg-primary" />
-                  מוכן לגיזום קל נוסף בעוד מספר ימים
+                  מחובר כעת לצמח שנבחר במסך הקודם
                 </li>
               </ul>
             </div>
@@ -91,9 +99,9 @@ export default function ComparePage() {
             <h2 className="font-headline text-2xl font-extrabold">נקודות בדיקה</h2>
             <div className="mt-5 space-y-3">
               {[
-                "בדוק התאוששות עלווה בסוף היום",
-                "צלם שוב לאחר השקיה עמוקה",
-                "נטר האם הצבע הירוק נשאר אחיד בצד המזרחי",
+                "צלם שוב רק אם יש שינוי חדש לעומת התמונה הנוכחית",
+                "בדוק שהצילום הבא שומר על אותה זווית",
+                "השתמש בהשוואה רק עבור אותו צמח, לא בין צמחים שונים",
               ].map((item) => (
                 <div key={item} className="rounded-[1.4rem] bg-surface-plain p-4 text-sm font-semibold">
                   {item}

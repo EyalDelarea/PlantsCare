@@ -43,7 +43,7 @@ export default function PlantDetailPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button href="/compare">
+          <Button href={`/compare?plant=${plant.id}`}>
             <Icon name="compare" />
             השוואה
           </Button>
@@ -63,7 +63,7 @@ export default function PlantDetailPage({
           <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-2xl font-extrabold">היסטוריית צילום</h2>
-              <Link className="text-sm font-semibold text-primary" href="/compare">
+              <Link className="text-sm font-semibold text-primary" href={`/compare?plant=${plant.id}`}>
                 פתח השוואה
               </Link>
             </div>

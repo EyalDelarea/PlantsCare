@@ -13,7 +13,8 @@ export default function SettingsPage() {
           הגדרות מערכת
         </h1>
         <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
-          ניהול המשתמש, מצב השירותים המקומיים, והגדרות השפה והפרטיות של עוזר הטיפול.
+          מסך תצוגה בלבד בשלב הזה. המשתמש, השירותים המקומיים והפרטיות עדיין לא מחוברים
+          לפעולות אמת.
         </p>
       </section>
 
@@ -68,21 +69,21 @@ export default function SettingsPage() {
               <Icon className="text-secondary" name="smart_toy" />
               <div>
                 <p className="font-semibold">AI Backend</p>
-                <p className="mt-1 text-sm text-on-surface-muted">Active · 12ms latency</p>
+                <p className="mt-1 text-sm text-on-surface-muted">Demo only · no live backend yet</p>
               </div>
             </div>
             <div className="flex gap-4 rounded-[1.4rem] bg-surface-plain p-4">
               <Icon className="text-primary" name="database" />
               <div>
                 <p className="font-semibold">אחסון מקומי</p>
-                <p className="mt-1 text-sm text-on-surface-muted">842MB / 5GB בשימוש</p>
+                <p className="mt-1 text-sm text-on-surface-muted">Static placeholder data only</p>
               </div>
             </div>
           </div>
 
-          <Button className="mt-6 w-full" variant="secondary">
+          <Button className="mt-6 w-full" variant="secondary" disabled>
             <Icon name="refresh" />
-            הרץ דיאגנוסטיקה
+            דיאגנוסטיקה תתווסף בהמשך
           </Button>
         </section>
 
@@ -120,12 +121,16 @@ export default function SettingsPage() {
                 עוזר הטיפול האוטומטי
               </h2>
               <p className="mt-3 max-w-3xl leading-7 text-on-surface">
-                מערכת ה-AI מנתחת צילומים, בונה היסטוריה מצטברת, ושומרת על הפרדה ברורה
-                בין תצפית, הערכה והמלצה. המידע מאוחסן מקומית ומסומן לפי רמת ודאות.
+                זהו אזור מידע בלבד. ניתוחי AI, היסטוריה מצטברת ואחסון מקומי יתווספו רק
+                אחרי חיבור backend אמיתי.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Button variant="secondary">הגדרות פרטיות</Button>
-                <Button variant="secondary">ניקוי היסטוריה</Button>
+                <Button variant="secondary" disabled>
+                  הגדרות פרטיות
+                </Button>
+                <Button variant="secondary" disabled>
+                  ניקוי היסטוריה
+                </Button>
               </div>
             </div>
           </div>
