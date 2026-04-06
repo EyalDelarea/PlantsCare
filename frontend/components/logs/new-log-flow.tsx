@@ -80,7 +80,6 @@ export function NewLogFlow({
   const [optionalNote, setOptionalNote] = useState("");
   const [verificationAnswer, setVerificationAnswer] = useState("");
   const [watered, setWatered] = useState(false);
-  const [untilRunoff, setUntilRunoff] = useState(false);
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [savedPhotos, setSavedPhotos] = useState<PhotoEntryRead[]>([]);
   const [draftLog, setDraftLog] = useState<DailyLogRead | null>(null);
@@ -193,7 +192,6 @@ export function NewLogFlow({
     setVerificationAnswer("");
     setOptionalNote("");
     setWatered(false);
-    setUntilRunoff(false);
     setSavedLog(null);
     setFlowError(null);
     setFlowMessage(null);
@@ -346,7 +344,7 @@ export function NewLogFlow({
           planter_id: selectedPlanter.id,
           daily_log_id: updatedLog.id,
           watered: true,
-          until_runoff: untilRunoff,
+          until_runoff: false,
           notes:
             optionalNote.trim() || `השקיה עודכנה מתוך בדיקה עבור ${plantDetail.name_he}`,
         });
@@ -658,37 +656,34 @@ export function NewLogFlow({
             פרטים אופציונליים
           </summary>
           <div className="mt-4 space-y-5">
+            <label className="paper-soft flex items-center justify-between rounded-[1.2rem] p-4">
+              <div>
+                <span className="font-semibold">השקיתי את הצמח</span>
+                <p className="mt-1 text-sm text-on-surface-muted">
+                  סמן רק אם השקית ידנית במהלך הבדיקה הזו.
+                </p>
+              </div>
+              <input
+                checked={watered}
+                className="h-4 w-4 accent-[#c4510e]"
+                onChange={(event) => setWatered(event.target.checked)}
+                type="checkbox"
+              />
+            </label>
+
             <label className="block">
               <span className="text-sm font-semibold text-on-surface-muted">הערה לבדיקה</span>
               <textarea
                 className="studio-field studio-textarea mt-3"
                 onChange={(event) => setOptionalNote(event.target.value)}
-                placeholder="לא חובה. אפשר לציין משהו שתרצה לזכור אחר כך."
+                placeholder={
+                  watered
+                    ? "לא חובה. אפשר לציין פרטי השקיה או משהו שתרצה לזכור אחר כך."
+                    : "לא חובה. אפשר לציין משהו שתרצה לזכור אחר כך."
+                }
                 value={optionalNote}
               />
             </label>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="paper-soft flex items-center justify-between rounded-[1.2rem] p-4">
-                <span className="font-semibold">סמן אם בוצעה השקיה</span>
-                <input
-                  checked={watered}
-                  className="h-4 w-4 accent-[#c4510e]"
-                  onChange={(event) => setWatered(event.target.checked)}
-                  type="checkbox"
-                />
-              </label>
-              <label className="paper-soft flex items-center justify-between rounded-[1.2rem] p-4">
-                <span className="font-semibold">השקיה עד נגר</span>
-                <input
-                  checked={untilRunoff}
-                  className="h-4 w-4 accent-[#c4510e]"
-                  disabled={!watered}
-                  onChange={(event) => setUntilRunoff(event.target.checked)}
-                  type="checkbox"
-                />
-              </label>
-            </div>
           </div>
         </details>
 
