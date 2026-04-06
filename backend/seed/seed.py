@@ -5,7 +5,7 @@ from datetime import date, datetime
 from pathlib import Path
 import sys
 
-from sqlalchemy import delete
+from sqlalchemy import delete, text
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 if str(BASE_DIR) not in sys.path:
@@ -93,6 +93,32 @@ def clear_existing_data(session) -> None:
     session.execute(delete(Notification))
     session.execute(delete(User))
     session.commit()
+
+
+def sync_postgres_sequences(session) -> None:
+    if session.bind is None or session.bind.dialect.name != "postgresql":
+        return
+
+    for table_name in [
+        "users",
+        "balconies",
+        "care_profiles",
+        "planters",
+        "plants",
+        "daily_logs",
+        "photo_entries",
+        "watering_events",
+        "ai_analyses",
+        "followup_answers",
+        "plant_status_history",
+        "notifications",
+    ]:
+        session.execute(
+            text(
+                f"SELECT setval(pg_get_serial_sequence('{table_name}', 'id'), "
+                f"COALESCE((SELECT MAX(id) FROM {table_name}), 1), true)"
+            )
+        )
 
 
 def seed_data(session) -> None:
@@ -288,6 +314,7 @@ def seed_data(session) -> None:
         ],
     )
 
+    sync_postgres_sequences(session)
     session.commit()
 
 

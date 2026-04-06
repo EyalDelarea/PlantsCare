@@ -96,3 +96,72 @@ export interface BalconyRead {
   orientation: string;
   planters: PlanterRead[];
 }
+
+export interface LogPlantRead {
+  id: number;
+  slug: string;
+  name_he: string;
+  name_en: string;
+  planter_id: number;
+  planter_name: string | null;
+  position_index: number;
+  position_label: string;
+}
+
+export interface WateringEventRead {
+  id: number;
+  user_id: number;
+  date: string;
+  plant_id: number | null;
+  planter_id: number | null;
+  daily_log_id: number | null;
+  watered: boolean;
+  until_runoff: boolean;
+  notes: string | null;
+  plant_slug: string | null;
+  plant_name_he: string | null;
+  planter_name: string | null;
+}
+
+export interface DailyLogRead {
+  id: number;
+  user_id: number;
+  date: string;
+  summary: string | null;
+  user_notes: string | null;
+  temperature_c: number | null;
+  completion_status: string;
+  created_at: string;
+  plants: LogPlantRead[];
+  watering_events: WateringEventRead[];
+  photo_urls: string[];
+  photo_count: number;
+}
+
+export interface DailyLogCreate {
+  date: string;
+  summary?: string | null;
+  user_notes?: string | null;
+  temperature_c?: number | null;
+  completion_status?: string;
+  plant_ids: number[];
+}
+
+export interface DailyLogUpdate {
+  date?: string;
+  summary?: string | null;
+  user_notes?: string | null;
+  temperature_c?: number | null;
+  completion_status?: string;
+  plant_ids?: number[];
+}
+
+export interface WateringEventCreate {
+  date: string;
+  plant_id?: number | null;
+  planter_id?: number | null;
+  daily_log_id?: number | null;
+  watered?: boolean;
+  until_runoff?: boolean;
+  notes?: string | null;
+}

@@ -1,9 +1,14 @@
 import type {
   BalconyRead,
+  DailyLogCreate,
+  DailyLogRead,
+  DailyLogUpdate,
   PlantDetailRead,
   PlantRead,
   PlantStatusHistoryRead,
   PlanterRead,
+  WateringEventCreate,
+  WateringEventRead,
 } from "@/lib/types";
 
 export class ApiError extends Error {
@@ -17,23 +22,34 @@ export class ApiError extends Error {
 }
 
 function getApiBaseUrl() {
-  return (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+  if (typeof window !== "undefined") {
+    return "/api/backend";
+  }
+
+  return (
+    process.env.BACKEND_URL ??
+    process.env.NEXT_PUBLIC_API_URL ??
+    "http://127.0.0.1:8000"
+  ).replace(/\/$/, "") + "/api";
 }
 
-async function apiFetch<T>(path: string): Promise<T> {
-  const url = `${getApiBaseUrl()}/api${path}`;
+async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const url = `${getApiBaseUrl()}${path}`;
   let response: Response;
 
   try {
     response = await fetch(url, {
       cache: "no-store",
+      ...init,
       headers: {
         Accept: "application/json",
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
       },
     });
   } catch {
     throw new ApiError(
-      `לא הצלחנו להתחבר לשרת הנתונים ב-${getApiBaseUrl()}. ודא שה-backend רץ ושבוצעו migrate ו-seed.`,
+      "לא הצלחנו להתחבר לשרת הנתונים. ודא שה-backend רץ ושבוצעו migrate ו-seed.",
       503,
     );
   }
@@ -56,6 +72,10 @@ async function apiFetch<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+async function apiFetch<T>(path: string): Promise<T> {
+  return apiRequest<T>(path);
+}
+
 export const balconyApi = {
   getBalcony: () => apiFetch<BalconyRead>("/balcony"),
   getPlanters: () => apiFetch<PlanterRead[]>("/planters"),
@@ -63,4 +83,21 @@ export const balconyApi = {
   getPlant: (slug: string) => apiFetch<PlantDetailRead>(`/plants/${slug}`),
   getPlantStatusHistory: (slug: string) =>
     apiFetch<PlantStatusHistoryRead[]>(`/plants/${slug}/status-history`),
+  getLogs: () => apiFetch<DailyLogRead[]>("/logs"),
+  updateLog: (logId: number, payload: DailyLogUpdate) =>
+    apiRequest<DailyLogRead>(`/logs/${logId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  createLog: (payload: DailyLogCreate) =>
+    apiRequest<DailyLogRead>("/logs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getWateringEvents: () => apiFetch<WateringEventRead[]>("/watering-events"),
+  createWateringEvent: (payload: WateringEventCreate) =>
+    apiRequest<WateringEventRead>("/watering-events", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
