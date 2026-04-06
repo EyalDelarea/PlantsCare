@@ -15,24 +15,42 @@ async function forwardRequest(
   const path = context.params.path.join("/");
   const url = `${getBackendBaseUrl()}/api/${path}${request.nextUrl.search}`;
   const method = request.method;
+  const headers = new Headers();
+  const accept = request.headers.get("accept");
+  const authorization = request.headers.get("authorization");
+  const contentType = request.headers.get("content-type");
+  const cookie = request.headers.get("cookie");
+
+  if (accept) headers.set("accept", accept);
+  if (authorization) headers.set("authorization", authorization);
+  if (contentType) headers.set("content-type", contentType);
+  if (cookie) headers.set("cookie", cookie);
 
   try {
+    const requestBody =
+      method === "GET" || method === "HEAD"
+        ? undefined
+        : Buffer.from(await request.arrayBuffer());
     const response = await fetch(url, {
       method,
-      headers: {
-        Accept: "application/json",
-        "Content-Type": request.headers.get("content-type") ?? "application/json",
-      },
-      body: method === "GET" || method === "HEAD" ? undefined : await request.text(),
+      headers,
+      body: requestBody,
       cache: "no-store",
     });
 
-    const text = await response.text();
-    return new NextResponse(text, {
+    const payload = await response.arrayBuffer();
+    const responseHeaders = new Headers();
+    const responseContentType = response.headers.get("content-type");
+    const responseDisposition = response.headers.get("content-disposition");
+    const responseCacheControl = response.headers.get("cache-control");
+
+    if (responseContentType) responseHeaders.set("content-type", responseContentType);
+    if (responseDisposition) responseHeaders.set("content-disposition", responseDisposition);
+    if (responseCacheControl) responseHeaders.set("cache-control", responseCacheControl);
+
+    return new NextResponse(payload, {
       status: response.status,
-      headers: {
-        "content-type": response.headers.get("content-type") ?? "application/json; charset=utf-8",
-      },
+      headers: responseHeaders,
     });
   } catch {
     return NextResponse.json(

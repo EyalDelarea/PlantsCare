@@ -138,6 +138,20 @@ export interface DailyLogRead {
   photo_count: number;
 }
 
+export interface PhotoEntryRead {
+  id: number;
+  daily_log_id: number | null;
+  plant_id: number | null;
+  planter_id: number | null;
+  storage_key: string;
+  image_url: string | null;
+  thumbnail_url: string | null;
+  mime_type: string;
+  capture_date: string | null;
+  view_type: string | null;
+  uploaded_at: string;
+}
+
 export interface DailyLogCreate {
   date: string;
   summary?: string | null;
@@ -164,4 +178,12 @@ export interface WateringEventCreate {
   watered?: boolean;
   until_runoff?: boolean;
   notes?: string | null;
+}
+
+export interface PhotoUploadCreate {
+  daily_log_id: number;
+  plant_id?: number | null;
+  planter_id?: number | null;
+  view_type?: string | null;
+  files: File[];
 }

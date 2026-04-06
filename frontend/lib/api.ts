@@ -7,6 +7,8 @@ import type {
   PlantRead,
   PlantStatusHistoryRead,
   PlanterRead,
+  PhotoEntryRead,
+  PhotoUploadCreate,
   WateringEventCreate,
   WateringEventRead,
 } from "@/lib/types";
@@ -100,4 +102,42 @@ export const balconyApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  uploadPhotos: async (payload: PhotoUploadCreate) => {
+    const formData = new FormData();
+    formData.set("daily_log_id", String(payload.daily_log_id));
+    if (payload.plant_id != null) {
+      formData.set("plant_id", String(payload.plant_id));
+    }
+    if (payload.planter_id != null) {
+      formData.set("planter_id", String(payload.planter_id));
+    }
+    if (payload.view_type) {
+      formData.set("view_type", payload.view_type);
+    }
+    for (const file of payload.files) {
+      formData.append("files", file);
+    }
+
+    const response = await fetch(`${getApiBaseUrl()}/photos`, {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      let message = `Request failed with status ${response.status}`;
+
+      try {
+        const body = (await response.json()) as { detail?: string };
+        if (body?.detail) {
+          message = body.detail;
+        }
+      } catch {
+        // Ignore non-JSON error payloads.
+      }
+
+      throw new ApiError(message, response.status);
+    }
+
+    return response.json() as Promise<PhotoEntryRead[]>;
+  },
 };

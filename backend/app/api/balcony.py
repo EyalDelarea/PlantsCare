@@ -29,6 +29,12 @@ STATUS_PRIORITY = {
 }
 
 
+def _photo_display_url(photo: PhotoEntry | None) -> str | None:
+    if photo is None:
+        return None
+    return photo.thumbnail_url or photo.image_url
+
+
 def _normalize_list(values: object) -> list[str]:
     if isinstance(values, list):
         return [str(value) for value in values if value is not None]
@@ -124,7 +130,7 @@ def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
         name_he=plant.name_he,
         species=plant.species,
         status=status.status if status else "לא ודאי",
-        image=photo.image_url if photo else None,
+        image=_photo_display_url(photo),
         last_watered=_latest_watering_date(db, plant.id),
         ai_summary=analysis.ai_summary if analysis else None,
         location=location,
@@ -203,7 +209,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
             "timeline": timeline,
             "status": status_entry.status if status_entry else "לא ודאי",
             "last_watered": _latest_watering_date(db, plant.id),
-            "image": photo_entries[0].image_url if photo_entries and photo_entries[0].image_url else None,
+            "image": _photo_display_url(photo_entries[0]) if photo_entries else None,
             "ai_summary": analysis.ai_summary if analysis else None,
         }
     )
