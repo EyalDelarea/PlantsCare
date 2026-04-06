@@ -80,6 +80,8 @@ export function NewLogFlow({
   const [optionalNote, setOptionalNote] = useState("");
   const [verificationAnswer, setVerificationAnswer] = useState("");
   const [watered, setWatered] = useState(false);
+  const [recordTemperature, setRecordTemperature] = useState(false);
+  const [temperatureValue, setTemperatureValue] = useState("");
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [savedPhotos, setSavedPhotos] = useState<PhotoEntryRead[]>([]);
   const [draftLog, setDraftLog] = useState<DailyLogRead | null>(null);
@@ -192,6 +194,8 @@ export function NewLogFlow({
     setVerificationAnswer("");
     setOptionalNote("");
     setWatered(false);
+    setRecordTemperature(false);
+    setTemperatureValue("");
     setSavedLog(null);
     setFlowError(null);
     setFlowMessage(null);
@@ -324,15 +328,36 @@ export function NewLogFlow({
     setIsFinalizing(true);
 
     try {
+      const normalizedTemperature = temperatureValue.trim();
+      const parsedTemperature = normalizedTemperature
+        ? Number.parseInt(normalizedTemperature, 10)
+        : Number.NaN;
+      const temperatureToSave =
+        recordTemperature && !Number.isNaN(parsedTemperature) ? parsedTemperature : null;
+
+      if (recordTemperature) {
+        if (!normalizedTemperature) {
+          throw new Error("אם מדדת טמפרטורה, צריך להזין את הערך לפני השליחה.");
+        }
+
+        if (Number.isNaN(parsedTemperature) || parsedTemperature < -10 || parsedTemperature > 70) {
+          throw new Error("ערך הטמפרטורה צריך להיות מספר סביר בין ‎-10 ל-70.");
+        }
+      }
+
       const noteLines = [
         optionalNote.trim() || null,
         verificationAnswer.trim() ? `אימות: ${verificationAnswer.trim()}` : null,
+        temperatureToSave !== null
+          ? `טמפרטורה שנמדדה: ${temperatureToSave}°C`
+          : null,
       ].filter(Boolean);
 
       const updatedLog = await balconyApi.updateLog(draftLog.id, {
         date: todayIsoDate(),
         summary: `בדיקה חדשה עבור ${plantDetail.name_he}`,
         user_notes: noteLines.length ? noteLines.join("\n") : null,
+        temperature_c: temperatureToSave,
         completion_status: "done",
         plant_ids: [selectedPlant.id],
       });
@@ -620,7 +645,125 @@ export function NewLogFlow({
       </section>
 
       <section className="rounded-[1.5rem] bg-surface-low p-4 shadow-paper md:p-5">
-        <p className="text-sm font-semibold text-on-surface-muted">5. שלח ועבור הלאה</p>
+        <p className="text-sm font-semibold text-on-surface-muted">5. סיום ושליחה</p>
+
+        <div className="mt-4 rounded-[1.35rem] bg-surface-plain p-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-semibold text-on-surface">מה עוד עודכן עכשיו?</p>
+              <p className="mt-1 text-sm leading-6 text-on-surface-muted">
+                אפשר לסמן פעולות שביצעת תוך כדי הבדיקה. רק מה שסימנת יישמר.
+              </p>
+            </div>
+            {nextPlant ? (
+              <p className="text-sm font-semibold text-primary">
+                אחרי השליחה נעבור אוטומטית אל {nextPlant.name_he}
+              </p>
+            ) : (
+              <p className="text-sm font-semibold text-primary">אחרי השליחה נסיים את האדנית הזו</p>
+            )}
+          </div>
+
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <button
+              className={cn(
+                "rounded-[1.2rem] p-4 text-right transition",
+                watered
+                  ? "bg-tertiary/12 text-primary shadow-[inset_0_0_0_1px_rgba(196,81,14,0.22)]"
+                  : "paper-soft text-on-surface",
+              )}
+              onClick={() => setWatered((current) => !current)}
+              type="button"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold">השקיתי את הצמח</p>
+                  <p className="mt-1 text-sm leading-6 text-on-surface-muted">
+                    סמן רק אם ביצעת עכשיו השקיה ידנית בפועל.
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-full",
+                    watered ? "bg-terracotta text-white" : "bg-surface text-on-surface-muted",
+                  )}
+                >
+                  <Icon name={watered ? "check" : "water_drop"} />
+                </span>
+              </div>
+            </button>
+
+            <button
+              className={cn(
+                "rounded-[1.2rem] p-4 text-right transition",
+                recordTemperature
+                  ? "bg-tertiary/12 text-primary shadow-[inset_0_0_0_1px_rgba(196,81,14,0.22)]"
+                  : "paper-soft text-on-surface",
+              )}
+              onClick={() =>
+                setRecordTemperature((current) => {
+                  if (current) {
+                    setTemperatureValue("");
+                  }
+                  return !current;
+                })
+              }
+              type="button"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold">מדדתי טמפרטורה</p>
+                  <p className="mt-1 text-sm leading-6 text-on-surface-muted">
+                    אם מדדת עכשיו ערך אמיתי, אפשר לשמור אותו יחד עם הבדיקה.
+                  </p>
+                </div>
+                <span
+                  className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-full",
+                    recordTemperature
+                      ? "bg-terracotta text-white"
+                      : "bg-surface text-on-surface-muted",
+                  )}
+                >
+                  <Icon name={recordTemperature ? "check" : "device_thermostat"} />
+                </span>
+              </div>
+            </button>
+          </div>
+
+          {recordTemperature ? (
+            <label className="mt-4 block">
+              <span className="text-sm font-semibold text-on-surface-muted">
+                טמפרטורה שנמדדה
+              </span>
+              <div className="mt-3 flex items-end gap-3">
+                <input
+                  className="studio-field"
+                  inputMode="numeric"
+                  onChange={(event) => setTemperatureValue(event.target.value)}
+                  placeholder="למשל 29"
+                  type="number"
+                  value={temperatureValue}
+                />
+                <span className="pb-3 text-sm font-semibold text-on-surface-muted">°C</span>
+              </div>
+            </label>
+          ) : null}
+
+          <label className="mt-4 block">
+            <span className="text-sm font-semibold text-on-surface-muted">הערה לבדיקה</span>
+            <textarea
+              className="studio-field studio-textarea mt-3"
+              onChange={(event) => setOptionalNote(event.target.value)}
+              placeholder={
+                watered || recordTemperature
+                  ? "לא חובה. אפשר לציין פרטי השקיה, מדידה, או משהו שתרצה לזכור אחר כך."
+                  : "לא חובה. אפשר לציין משהו שתרצה לזכור אחר כך."
+              }
+              value={optionalNote}
+            />
+          </label>
+        </div>
 
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <Button
@@ -628,12 +771,8 @@ export function NewLogFlow({
             disabled={isFinalizing || !draftLog || !review?.readyToContinue}
             onClick={handleContinue}
           >
-            <Icon name="arrow_forward" />
-            {isFinalizing
-              ? "שולח..."
-              : nextPlant
-                ? `שלח ועבור אל ${nextPlant.name_he}`
-                : "שלח וסיים"}
+            <Icon name={nextPlant ? "send" : "check_circle"} />
+            {isFinalizing ? "שולח..." : nextPlant ? "שלח" : "סיום"}
           </Button>
           <Button className="w-full sm:w-auto" href="/logs" variant="secondary">
             <Icon name="menu_book" />
@@ -650,42 +789,6 @@ export function NewLogFlow({
                 : "קודם צריך לשמור לפחות תמונה אחת."}
           </p>
         ) : null}
-
-        <details className="mt-5 rounded-[1.35rem] bg-surface-plain p-4">
-          <summary className="cursor-pointer list-none font-semibold text-on-surface">
-            פרטים אופציונליים
-          </summary>
-          <div className="mt-4 space-y-5">
-            <label className="paper-soft flex items-center justify-between rounded-[1.2rem] p-4">
-              <div>
-                <span className="font-semibold">השקיתי את הצמח</span>
-                <p className="mt-1 text-sm text-on-surface-muted">
-                  סמן רק אם השקית ידנית במהלך הבדיקה הזו.
-                </p>
-              </div>
-              <input
-                checked={watered}
-                className="h-4 w-4 accent-[#c4510e]"
-                onChange={(event) => setWatered(event.target.checked)}
-                type="checkbox"
-              />
-            </label>
-
-            <label className="block">
-              <span className="text-sm font-semibold text-on-surface-muted">הערה לבדיקה</span>
-              <textarea
-                className="studio-field studio-textarea mt-3"
-                onChange={(event) => setOptionalNote(event.target.value)}
-                placeholder={
-                  watered
-                    ? "לא חובה. אפשר לציין פרטי השקיה או משהו שתרצה לזכור אחר כך."
-                    : "לא חובה. אפשר לציין משהו שתרצה לזכור אחר כך."
-                }
-                value={optionalNote}
-              />
-            </label>
-          </div>
-        </details>
 
         {savedLog ? (
           <div className="mt-5 rounded-[1.35rem] border border-secondary/25 bg-secondary/10 p-4">
