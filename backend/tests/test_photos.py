@@ -3,7 +3,7 @@ from __future__ import annotations
 from app.api import photos as photos_api
 from app.api.photos import get_storage
 from app.main import app
-from app.models import PhotoEntry
+from app.models import AIAnalysis, PhotoEntry, PlantStatusHistory
 
 from .test_api_read import seed_contract_data
 
@@ -66,6 +66,27 @@ def test_upload_photos_persists_entries_and_streams_assets(client, db, monkeypat
         assert photos[-1].daily_log_id == 1
         assert photos[-1].plant_id == 1
         assert photos[-1].thumbnail_key is not None
+
+        latest_analysis = (
+            db.query(AIAnalysis)
+            .filter(AIAnalysis.plant_id == 1, AIAnalysis.daily_log_id == 1)
+            .order_by(AIAnalysis.id.desc())
+            .first()
+        )
+        assert latest_analysis is not None
+        assert latest_analysis.ai_summary is not None
+        assert "סקירה" in latest_analysis.ai_summary
+        assert latest_analysis.follow_up_questions == []
+
+        latest_status = (
+            db.query(PlantStatusHistory)
+            .filter(PlantStatusHistory.plant_id == 1, PlantStatusHistory.source == "upload")
+            .order_by(PlantStatusHistory.id.desc())
+            .first()
+        )
+        assert latest_status is not None
+        assert latest_status.status == "מעקב"
+        assert latest_status.label == "סקירה ראשונית"
 
         image_response = client.get("/api/photos/5/image")
         assert image_response.status_code == 200

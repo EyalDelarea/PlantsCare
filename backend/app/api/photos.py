@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.deps import get_db
-from app.models import DailyLog, PhotoEntry, Plant
+from app.models import AIAnalysis, DailyLog, PhotoEntry, Plant, PlantStatusHistory
 from app.schemas.photo import PhotoEntryRead
 from app.services.storage import StorageError, StorageService, get_storage_service
 
@@ -110,6 +110,90 @@ def _build_storage_key(plant_slug: str, filename: str | None, mime_type: str) ->
     return f"photos/{plant_slug}/{stamp}/{uuid4().hex}{extension}"
 
 
+def _build_initial_review_summary(plant: Plant, photo_count: int) -> str:
+    if photo_count <= 1:
+        return (
+            f"נשמר צילום ראשון של {plant.name_he}. הוכנה סקירה ראשונית מהתיעוד החדש, "
+            "ואפשר להמשיך גם עם צילום יחיד כרגע."
+        )
+
+    return (
+        f"נשמרו {photo_count} תמונות של {plant.name_he}. הסקירה הראשונית עודכנה, "
+        "ועכשיו יש יותר חומר להשוואה עתידית."
+    )
+
+
+def _upsert_initial_review(
+    db: Session,
+    *,
+    log: DailyLog,
+    plant: Plant,
+    planter_id: int,
+    capture_date: date | None,
+    photo_count: int,
+) -> None:
+    review_date = capture_date or log.date
+    summary = _build_initial_review_summary(plant, photo_count)
+    observations = [
+        "התמונה נשמרה בשרת ונקשרה לצמח הנבחר.",
+        "הסקירה הראשונית זמינה מיד גם מתוך צילום יחיד.",
+    ]
+    if photo_count > 1:
+        observations.append("נשמרו כמה זוויות, כך שנוצר בסיס טוב יותר להשוואה עתידית.")
+
+    analysis = db.execute(
+        select(AIAnalysis)
+        .where(AIAnalysis.daily_log_id == log.id, AIAnalysis.plant_id == plant.id)
+        .order_by(AIAnalysis.id.desc())
+    ).scalars().first()
+
+    if analysis is None:
+        analysis = AIAnalysis(
+          daily_log_id=log.id,
+          plant_id=plant.id,
+          planter_id=planter_id,
+        )
+        db.add(analysis)
+
+    analysis.ai_summary = summary
+    analysis.observations = observations
+    analysis.issues = []
+    analysis.confidence_score = 0.42 if photo_count == 1 else 0.58
+    analysis.recommended_action = (
+        "אפשר להמשיך ולשלוח. אם תרצה לדייק השוואות בעתיד, צלם שוב מאותה זווית גם בבדיקה הבאה."
+    )
+    analysis.uncertainty = "זו סקירה ראשונית שנגזרת מהעלאה מיידית, לפני חיבור ניתוח חזותי מלא."
+    analysis.follow_up_questions = []
+    analysis.requires_followup = False
+    analysis.status = "done"
+    analysis.raw_response = None
+
+    status_entry = db.execute(
+        select(PlantStatusHistory)
+        .where(
+            PlantStatusHistory.plant_id == plant.id,
+            PlantStatusHistory.date == review_date,
+            PlantStatusHistory.source == "upload",
+        )
+        .order_by(PlantStatusHistory.id.desc())
+    ).scalars().first()
+
+    if status_entry is None:
+        status_entry = PlantStatusHistory(
+            plant_id=plant.id,
+            date=review_date,
+            source="upload",
+        )
+        db.add(status_entry)
+
+    status_entry.status = "מעקב"
+    status_entry.label = "סקירה ראשונית"
+    status_entry.note = (
+        "נשמר תיעוד חדש לצמח והסקירה הראשונית זמינה מיד מתוך ההעלאה האחרונה."
+    )
+    status_entry.tone = "primary"
+
+
 @router.post("", response_model=list[PhotoEntryRead], status_code=status.HTTP_201_CREATED)
 async def upload_photos(
     daily_log_id: int = Form(...),
@@ -204,6 +288,21 @@ async def upload_photos(
             photo.thumbnail_url = photo.image_url
 
         stored_entries.append(photo)
+
+    existing_photo_count = db.execute(
+        select(PhotoEntry)
+        .where(PhotoEntry.daily_log_id == log.id, PhotoEntry.plant_id == plant.id)
+        .order_by(PhotoEntry.id.desc())
+    ).scalars().all()
+
+    _upsert_initial_review(
+        db,
+        log=log,
+        plant=plant,
+        planter_id=resolved_planter_id,
+        capture_date=capture_date,
+        photo_count=len(existing_photo_count),
+    )
 
     db.commit()
     for photo in stored_entries:
