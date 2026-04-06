@@ -70,28 +70,49 @@ balcony/
 
 **balconies** — id, name, location, orientation, user_id
 
-**planters** — id, balcony_id, name, order_index, location_description, notes
+**planters** — id, balcony_id, name, order_index, location_description, notes, ai_notes (JSONB string array)
 
-**plants** — id, planter_id, position_index, name_en, name_he, species, care_profile_id, sun_tolerance, heat_sensitivity, watering_style, toxicity_warning, active, ai_monitoring_rules
+**plants** — id, slug (VARCHAR UNIQUE — e.g. "white-chrysanthemum"), planter_id, position_index, position_label (Hebrew: ימין/מרכז/שמאל/פינה), name_en, name_he, species, care_profile_id, toxicity_warning, active, ai_monitoring_rules, soil_moisture_pct (INT nullable), sun_hours (FLOAT nullable)
+_`slug` is used as the route param in `/api/plants/:slug` and must exactly match the FE mock-data IDs._
 
-**care_profiles** — id, species, light_notes, watering_notes, heat_notes, risk_notes, followup_question_templates (JSONB), source_version
+**care_profiles** — id, species, light (short string, e.g. "שמש מלאה"), watering (short string), heat (short string), toxicity (short string), notes (JSONB string array), followup_question_templates (JSONB), source_version
 
 **daily_logs** — id, user_id, date, summary, user_notes, temperature_c (integer, manual), completion_status, created_at
+_Many-to-many with plants via `daily_log_plants` join table (for ActivityLogRecord.plantIds)._
+
+**daily_log_plants** — daily_log_id (FK), plant_id (FK) — join table
 
 **photo_entries** — id, daily_log_id (nullable FK), plant_id (nullable FK), planter_id (nullable FK), storage_key, image_url, thumbnail_url, mime_type, capture_date, view_type, uploaded_at
 
 **watering_events** — id, user_id, date, plant_id (nullable FK), planter_id (nullable FK), daily_log_id (nullable FK), watered, until_runoff, notes
 
-**ai_analyses** — id, daily_log_id (nullable FK), plant_id (nullable FK), planter_id (nullable FK), observed_signs, suspected_issues, confidence_score, final_assessment, recommended_actions, uncertainty_note, requires_followup, raw_response, status (pending/processing/done/failed), created_at
+**ai_analyses** — id, daily_log_id (nullable FK), plant_id (nullable FK), planter_id (nullable FK), ai_summary (TEXT), observations (JSONB string array), issues (JSONB string array), confidence_score (FLOAT), recommended_action (TEXT), uncertainty (TEXT), requires_followup, raw_response, status (pending/processing/pending_followup/done/failed), created_at
 
 **analysis_photos** — analysis_id (FK), photo_entry_id (FK) — many-to-many join table
 
 **followup_answers** — id, analysis_id (FK), question_text, answer_text, answered_at
 
-**plant_status_history** — id, plant_id (FK), status, date, source (ai/manual), notes
-_Created automatically after each completed AI analysis, or manually when user sets status from plant detail page._
+**plant_status_history** — id, plant_id (FK), status (Hebrew string e.g. "חיוני"), label (short Hebrew label e.g. "איזון טוב"), note (longer text), tone (primary/secondary/tertiary), date, source (ai/manual)
+_Created automatically after each completed AI analysis, or manually when user sets status._
 
 **notifications** — id, user_id, type, message, read, created_at
+
+### API Response Aggregation
+
+`GET /api/plants/:slug` returns a rich aggregate:
+- `id` = plant slug (string)
+- `status` = latest PlantStatusHistory.status (Hebrew)
+- `lastWatered` = latest WateringEvent.date for this plant
+- `aiSummary`, `observations`, `issues`, `recommendedAction`, `confidence`, `uncertainty` = from latest completed AIAnalysis
+- `image` = latest PhotoEntry.image_url, `gallery` = last 3 PhotoEntry.image_url (ordered by capture_date desc)
+- `timeline` = PlantStatusHistory records (date, label, note, tone), ordered by date desc
+- `metrics` = { temperatureC: from latest DailyLog.temperature_c, soilMoisture: plant.soil_moisture_pct, sunHours: plant.sun_hours }
+- `careProfile` = { light, watering, heat, toxicity, notes } from CareProfile
+- `location` = computed: `"{planter.title} · עמדה {plant.position_label}"`
+
+`GET /api/planters/:id` computes:
+- `moistureLabel` = Hebrew string computed from average soil_moisture_pct of plants in planter
+- `nextWatering` = Hebrew string (e.g. "היום בערב") computed from watering schedule
 
 ---
 
@@ -141,7 +162,7 @@ Selected via `LLM_PROVIDER` env var (`claude` / `openai` / `gemini`). API key pa
 - `GET /api/balcony`
 - `GET /api/planters`
 - `GET /api/plants`
-- `GET /api/plants/:id`
+- `GET /api/plants/:slug` — slug is string (e.g. "white-chrysanthemum"), not integer id
 
 ### Daily logs
 - `GET /api/logs` — paginated
@@ -163,7 +184,7 @@ Selected via `LLM_PROVIDER` env var (`claude` / `openai` / `gemini`). API key pa
 - `POST /api/analyses/:id/followup` — submit follow-up answers
 
 ### Plant status
-- `GET /api/plants/:id/status-history`
+- `GET /api/plants/:slug/status-history`
 
 ---
 
@@ -206,10 +227,27 @@ Selected via `LLM_PROVIDER` env var (`claude` / `openai` / `gemini`). API key pa
 A `backend/seed/seed.py` script populates:
 - 1 user (configurable via env)
 - 1 balcony (Tel Aviv, south-facing)
-- 4 planters (correct order)
-- 13 plants (exact species, positions, Hebrew names)
+- 4 planters (correct order, ids "1"–"4") + corner tree special case (planter_id "tree")
+- 13 plants with exact slugs matching FE mock-data (see below)
 - 8 care profiles (one per species)
 - Chrysanthemum toxicity warnings pre-set
+
+### Exact plant slugs (must match FE mock-data IDs):
+| Slug | Hebrew | Planter | Position |
+|---|---|---|---|
+| `white-chrysanthemum` | חרצית לבנה | 1 | ימין |
+| `nasturtium` | כובע הנזיר | 1 | מרכז |
+| `spider-plant-1` | ירקה | 1 | שמאל |
+| `spider-plant-2` | ירקה | 2 | ימין |
+| `myrtle` | הדס | 2 | מרכז |
+| `black-eyed-susan-1` | סוזי שחורת העין | 2 | שמאל |
+| `silver-dichondra` | דיכונדרה כסופה | 3 | ימין |
+| `tree-form-myrtle` | הדס מעוצב | 3 | מרכז |
+| `green-dichondra` | דיכונדרה ירוקה | 3 | שמאל |
+| `silver-dichondra-2` | דיכונדרה כסופה | 4 | ימין |
+| `colorful-chrysanthemum-myrtle` | הדס + חרצית צבעונית | 4 | מרכז |
+| `black-eyed-susan-2` | סוזי שחורת העין | 4 | שמאל |
+| `corner-tree` | ברכיקיטון | tree | פינה |
 
 ---
 
