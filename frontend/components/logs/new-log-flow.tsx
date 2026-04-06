@@ -36,6 +36,21 @@ interface PendingPhoto {
   source: "camera" | "gallery";
 }
 
+interface UploadReceipt {
+  photoCount: number;
+  plantName: string;
+  uploadedAt: string;
+}
+
+interface SubmissionReceipt {
+  photoCount: number;
+  plantName: string;
+  sentAt: string;
+  nextPlantName: string | null;
+  temperatureC: number | null;
+  watered: boolean;
+}
+
 function todayIsoDate() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -90,6 +105,9 @@ export function NewLogFlow({
   const [flowError, setFlowError] = useState<string | null>(null);
   const [flowMessage, setFlowMessage] = useState<string | null>(null);
   const [savedLog, setSavedLog] = useState<DailyLogRead | null>(null);
+  const [lastUploadReceipt, setLastUploadReceipt] = useState<UploadReceipt | null>(null);
+  const [lastSubmissionReceipt, setLastSubmissionReceipt] =
+    useState<SubmissionReceipt | null>(null);
   const [isReviewing, setIsReviewing] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const pendingPhotosRef = useRef<PendingPhoto[]>([]);
@@ -198,6 +216,7 @@ export function NewLogFlow({
     setSavedLog(null);
     setFlowError(null);
     setFlowMessage(null);
+    setLastUploadReceipt(null);
     setPendingPhotos((current) => {
       releasePendingPhotos(current);
       return [];
@@ -274,6 +293,11 @@ export function NewLogFlow({
       setSavedPhotos(mergedPhotos);
       savedPhotosRef.current = mergedPhotos;
       setPlantLogCount(logsForPlant);
+      setLastUploadReceipt({
+        photoCount: mergedPhotos.length,
+        plantName: freshPlant.name_he,
+        uploadedAt: new Date().toISOString(),
+      });
       clearPendingBatch(batch.map((photo) => photo.id));
       setFlowMessage(
         uploaded.length > 1
@@ -376,6 +400,15 @@ export function NewLogFlow({
 
       setSavedLog(updatedLog);
       setDraftLog(updatedLog);
+      setLastSubmissionReceipt({
+        photoCount: updatedLog.photo_count,
+        plantName: plantDetail.name_he,
+        sentAt: new Date().toISOString(),
+        nextPlantName: nextPlant?.name_he ?? null,
+        temperatureC: temperatureToSave,
+        watered,
+      });
+      setLastUploadReceipt(null);
 
       if (nextPlant) {
         setFlowMessage(`נשלח. עוברים עכשיו אל ${nextPlant.name_he}.`);
@@ -404,6 +437,64 @@ export function NewLogFlow({
           נדרשת.
         </p>
       </section>
+
+      {lastSubmissionReceipt ? (
+        <section className="rounded-[1.5rem] border border-secondary/30 bg-secondary/12 p-4 shadow-paper sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-secondary">הדוח נשלח ונשמר</p>
+              <h2 className="font-headline text-2xl font-extrabold text-on-surface sm:text-3xl">
+                {lastSubmissionReceipt.plantName}
+              </h2>
+              <p className="text-sm leading-6 text-on-surface-muted">
+                {lastSubmissionReceipt.photoCount === 1
+                  ? "צילום אחד נשמר ונשלח כחלק מהבדיקה."
+                  : `${lastSubmissionReceipt.photoCount} צילומים נשמרו ונשלחו כחלק מהבדיקה.`}
+              </p>
+            </div>
+
+            <div className="rounded-[1.2rem] bg-white/75 px-4 py-3 text-sm shadow-[inset_0_0_0_1px_rgba(225,191,180,0.45)]">
+              <p className="font-semibold text-on-surface">
+                {lastSubmissionReceipt.nextPlantName
+                  ? `ממשיכים אל ${lastSubmissionReceipt.nextPlantName}`
+                  : "האדנית הזו הושלמה"}
+              </p>
+              <p className="mt-1 text-on-surface-muted">
+                {formatHebrewDay(todayIsoDate())} ·{" "}
+                {new Date(lastSubmissionReceipt.sentAt).toLocaleTimeString("he-IL", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2 text-sm">
+            <span className="rounded-full bg-white/80 px-3 py-1.5 font-semibold text-on-surface shadow-[inset_0_0_0_1px_rgba(225,191,180,0.42)]">
+              <Icon className="ml-1 inline text-base" name="check_circle" />
+              דוח נשמר
+            </span>
+            <span className="rounded-full bg-white/80 px-3 py-1.5 font-semibold text-on-surface shadow-[inset_0_0_0_1px_rgba(225,191,180,0.42)]">
+              <Icon className="ml-1 inline text-base" name="photo_camera" />
+              {lastSubmissionReceipt.photoCount === 1
+                ? "צילום אחד"
+                : `${lastSubmissionReceipt.photoCount} צילומים`}
+            </span>
+            {lastSubmissionReceipt.watered ? (
+              <span className="rounded-full bg-white/80 px-3 py-1.5 font-semibold text-on-surface shadow-[inset_0_0_0_1px_rgba(225,191,180,0.42)]">
+                <Icon className="ml-1 inline text-base" name="water_drop" />
+                סומנה השקיה
+              </span>
+            ) : null}
+            {lastSubmissionReceipt.temperatureC !== null ? (
+              <span className="rounded-full bg-white/80 px-3 py-1.5 font-semibold text-on-surface shadow-[inset_0_0_0_1px_rgba(225,191,180,0.42)]">
+                <Icon className="ml-1 inline text-base" name="device_thermostat" />
+                {lastSubmissionReceipt.temperatureC}°C
+              </span>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       {flowMessage ? (
         <section className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 px-4 py-3 text-sm font-semibold text-secondary">
@@ -537,6 +628,33 @@ export function NewLogFlow({
 
         {savedPhotos.length > 0 ? (
           <div className="mt-4 space-y-3">
+            {lastUploadReceipt ? (
+              <div className="rounded-[1.35rem] border border-secondary/25 bg-secondary/10 p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-semibold text-secondary">הצילום נשמר לשרת</p>
+                    <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                      {lastUploadReceipt.plantName} עודכן מיד, והסקירה הראשונית כבר מוכנה
+                      להמשך.
+                    </p>
+                  </div>
+                  <div className="rounded-[1.15rem] bg-white/75 px-4 py-3 text-sm shadow-[inset_0_0_0_1px_rgba(225,191,180,0.45)]">
+                    <p className="font-semibold text-on-surface">
+                      {lastUploadReceipt.photoCount === 1
+                        ? "צילום אחד נשמר"
+                        : `${lastUploadReceipt.photoCount} צילומים נשמרו`}
+                    </p>
+                    <p className="mt-1 text-on-surface-muted">
+                      {new Date(lastUploadReceipt.uploadedAt).toLocaleTimeString("he-IL", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
             <div className="flex items-center justify-between gap-3">
               <p className="font-semibold">נשמר כבר לשרת</p>
               <span className="text-sm text-on-surface-muted">{savedPhotos.length} תמונות</span>
@@ -644,7 +762,7 @@ export function NewLogFlow({
       </section>
 
       <section className="rounded-[1.5rem] bg-surface-low p-4 shadow-paper md:p-5">
-        <p className="text-sm font-semibold text-on-surface-muted">5. סיום ושליחה</p>
+        <p className="text-sm font-semibold text-on-surface-muted">5. שליחה וסיום</p>
 
         <div className="mt-4 rounded-[1.35rem] bg-surface-plain p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -764,6 +882,23 @@ export function NewLogFlow({
           </label>
         </div>
 
+        {review?.readyToContinue ? (
+          <div className="mt-4 rounded-[1.35rem] border border-secondary/25 bg-secondary/10 p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-semibold text-secondary">הדוח מוכן לשליחה</p>
+                <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                  הצילום נשמר, הסקירה הושלמה, וכל מה שסימנת כאן יצורף לדוח הזה.
+                </p>
+              </div>
+              <span className="rounded-full bg-white/80 px-3 py-1.5 text-sm font-semibold text-on-surface shadow-[inset_0_0_0_1px_rgba(225,191,180,0.42)]">
+                <Icon className="ml-1 inline text-base" name="check_circle" />
+                מוכן לשליחה
+              </span>
+            </div>
+          </div>
+        ) : null}
+
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <Button
             className="w-full sm:w-auto"
@@ -771,7 +906,7 @@ export function NewLogFlow({
             onClick={handleContinue}
           >
             <Icon name={nextPlant ? "send" : "check_circle"} />
-            {isFinalizing ? "שולח..." : nextPlant ? "שלח" : "סיום"}
+            {isFinalizing ? "שולח..." : nextPlant ? "שלח את הדוח" : "סיום ושליחה"}
           </Button>
           <Button className="w-full sm:w-auto" href="/logs" variant="secondary">
             <Icon name="menu_book" />
@@ -787,7 +922,7 @@ export function NewLogFlow({
 
         {savedLog ? (
           <div className="mt-5 rounded-[1.35rem] border border-secondary/25 bg-secondary/10 p-4">
-            <p className="font-semibold text-secondary">הבדיקה נשמרה</p>
+            <p className="font-semibold text-secondary">הבדיקה נשלחה ונשמרה</p>
             <p className="mt-2 text-sm leading-6 text-on-surface-muted">
               {savedLog.summary} · {formatHebrewDay(savedLog.date)}
             </p>
