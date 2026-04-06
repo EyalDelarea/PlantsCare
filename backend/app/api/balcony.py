@@ -1,0 +1,300 @@
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.deps import get_db
+from app.models import AIAnalysis, Balcony, DailyLog, PhotoEntry, Plant, PlantStatusHistory, Planter, WateringEvent
+from app.schemas import (
+    BalconyRead,
+    CareProfileRead,
+    MetricsRead,
+    PlantDetailRead,
+    PlantRead,
+    PlantStatusHistoryRead,
+    PlanterRead,
+    PlanterRefRead,
+)
+
+router = APIRouter()
+
+STATUS_PRIORITY = {
+    "חיוני": 0,
+    "לא ודאי": 1,
+    "מעקב": 2,
+    "דישון": 3,
+    "צמא": 4,
+    "עומס חום": 5,
+}
+
+
+def _normalize_list(values: object) -> list[str]:
+    if isinstance(values, list):
+        return [str(value) for value in values if value is not None]
+    return []
+
+
+def _status_rank(status: str) -> int:
+    return STATUS_PRIORITY.get(status, -1)
+
+
+def _latest_status(db: Session, plant_id: int) -> PlantStatusHistory | None:
+    return (
+        db.execute(
+            select(PlantStatusHistory)
+            .where(PlantStatusHistory.plant_id == plant_id)
+            .order_by(PlantStatusHistory.date.desc(), PlantStatusHistory.id.desc())
+        )
+        .scalars()
+        .first()
+    )
+
+
+def _latest_watering_date(db: Session, plant_id: int) -> date | None:
+    event = (
+        db.execute(
+            select(WateringEvent)
+            .where(WateringEvent.plant_id == plant_id)
+            .order_by(WateringEvent.date.desc(), WateringEvent.id.desc())
+        )
+        .scalars()
+        .first()
+    )
+    return event.date if event else None
+
+
+def _latest_photo_entries(db: Session, plant_id: int, limit: int = 3) -> list[PhotoEntry]:
+    return list(
+        db.execute(
+            select(PhotoEntry)
+            .where(PhotoEntry.plant_id == plant_id)
+            .order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc())
+            .limit(limit)
+        )
+        .scalars()
+        .all()
+    )
+
+
+def _latest_photo(db: Session, plant_id: int) -> PhotoEntry | None:
+    photos = _latest_photo_entries(db, plant_id, limit=1)
+    return photos[0] if photos else None
+
+
+def _latest_analysis(db: Session, plant_id: int) -> AIAnalysis | None:
+    return (
+        db.execute(
+            select(AIAnalysis)
+            .where(AIAnalysis.plant_id == plant_id)
+            .order_by(AIAnalysis.created_at.desc(), AIAnalysis.id.desc())
+        )
+        .scalars()
+        .first()
+    )
+
+
+def _latest_daily_log(db: Session, plant_id: int) -> DailyLog | None:
+    return (
+        db.execute(
+            select(DailyLog)
+            .join(DailyLog.plants)
+            .where(Plant.id == plant_id)
+            .order_by(DailyLog.date.desc(), DailyLog.id.desc())
+        )
+        .scalars()
+        .first()
+    )
+
+
+def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
+    status = _latest_status(db, plant.id)
+    photo = _latest_photo(db, plant.id)
+    planter_name = plant.planter.name if plant.planter else None
+    location = f"{planter_name} · עמדה {plant.position_label}" if planter_name else f"עמדה {plant.position_label}"
+    analysis = _latest_analysis(db, plant.id)
+    return PlantRead(
+        id=plant.id,
+        slug=plant.slug,
+        planter_id=plant.planter_id,
+        planter_name=planter_name,
+        position_index=plant.position_index,
+        position_label=plant.position_label,
+        name_en=plant.name_en,
+        name_he=plant.name_he,
+        species=plant.species,
+        status=status.status if status else "לא ודאי",
+        image=photo.image_url if photo else None,
+        last_watered=_latest_watering_date(db, plant.id),
+        ai_summary=analysis.ai_summary if analysis else None,
+        location=location,
+    )
+
+
+def _build_planter_read(db: Session, planter: Planter) -> PlanterRead:
+    plants = [_build_plant_read(db, plant) for plant in planter.plants]
+    status = max(plants, key=lambda item: _status_rank(item.status)).status if plants else "לא ודאי"
+    summary = planter.notes or ", ".join(plant.name_he for plant in plants) or None
+    return PlanterRead(
+        id=planter.id,
+        balcony_id=planter.balcony_id,
+        name=planter.name,
+        order_index=planter.order_index,
+        location_description=planter.location_description,
+        notes=planter.notes,
+        ai_notes=_normalize_list(planter.ai_notes),
+        status=status,
+        summary=summary,
+        plants=plants,
+    )
+
+
+def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
+    base = _build_plant_read(db, plant).model_dump()
+    planter = plant.planter
+    analysis = _latest_analysis(db, plant.id)
+    latest_daily_log = _latest_daily_log(db, plant.id)
+    status_entry = _latest_status(db, plant.id)
+    photo_entries = _latest_photo_entries(db, plant.id, limit=3)
+    timeline = [
+        PlantStatusHistoryRead.model_validate(entry)
+        for entry in db.execute(
+            select(PlantStatusHistory)
+            .where(PlantStatusHistory.plant_id == plant.id)
+            .order_by(PlantStatusHistory.date.desc(), PlantStatusHistory.id.desc())
+        )
+        .scalars()
+        .all()
+    ]
+
+    base.update(
+        {
+            "planter": PlanterRefRead.model_validate(planter) if planter else None,
+            "active": plant.active,
+            "toxicity_warning": plant.toxicity_warning,
+            "ai_monitoring_rules": plant.ai_monitoring_rules,
+            "gallery": [entry.image_url for entry in photo_entries if entry.image_url],
+            "observations": _normalize_list(analysis.observations if analysis else None),
+            "issues": _normalize_list(analysis.issues if analysis else None),
+            "recommended_action": analysis.recommended_action if analysis else None,
+            "confidence": analysis.confidence_score if analysis else None,
+            "uncertainty": analysis.uncertainty if analysis else None,
+            "follow_up_questions": _normalize_list(analysis.follow_up_questions if analysis else None),
+            "care_profile": (
+                CareProfileRead(
+                    id=plant.care_profile.id,
+                    species=plant.care_profile.species,
+                    light=plant.care_profile.light,
+                    watering=plant.care_profile.watering,
+                    heat=plant.care_profile.heat,
+                    toxicity=plant.care_profile.toxicity,
+                    notes=_normalize_list(plant.care_profile.notes),
+                    followup_question_templates=plant.care_profile.followup_question_templates,
+                    source_version=plant.care_profile.source_version,
+                )
+                if plant.care_profile
+                else None
+            ),
+            "metrics": MetricsRead(
+                temperature_c=latest_daily_log.temperature_c if latest_daily_log else None,
+                soil_moisture_pct=plant.soil_moisture_pct,
+                sun_hours=plant.sun_hours,
+            ),
+            "timeline": timeline,
+            "status": status_entry.status if status_entry else "לא ודאי",
+            "last_watered": _latest_watering_date(db, plant.id),
+            "image": photo_entries[0].image_url if photo_entries and photo_entries[0].image_url else None,
+            "ai_summary": analysis.ai_summary if analysis else None,
+        }
+    )
+    return PlantDetailRead(**base)
+
+
+@router.get("/balcony", response_model=BalconyRead)
+def read_balcony(db: Session = Depends(get_db)) -> BalconyRead:
+    balcony = (
+        db.execute(
+            select(Balcony)
+            .options(
+                selectinload(Balcony.planters).selectinload(Planter.plants).selectinload(Plant.planter),
+                selectinload(Balcony.planters).selectinload(Planter.plants).selectinload(Plant.care_profile),
+            )
+            .order_by(Balcony.id)
+        )
+        .scalars()
+        .first()
+    )
+    if balcony is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Balcony not found")
+    return BalconyRead(
+        id=balcony.id,
+        name=balcony.name,
+        location=balcony.location,
+        orientation=balcony.orientation,
+        planters=[_build_planter_read(db, planter) for planter in balcony.planters],
+    )
+
+
+@router.get("/planters", response_model=list[PlanterRead])
+def read_planters(db: Session = Depends(get_db)) -> list[PlanterRead]:
+    planters = (
+        db.execute(
+            select(Planter)
+            .options(
+                selectinload(Planter.plants).selectinload(Plant.planter),
+                selectinload(Planter.plants).selectinload(Plant.care_profile),
+            )
+            .order_by(Planter.order_index.asc(), Planter.id.asc())
+        )
+        .scalars()
+        .all()
+    )
+    return [_build_planter_read(db, planter) for planter in planters]
+
+
+@router.get("/plants", response_model=list[PlantRead])
+def read_plants(db: Session = Depends(get_db)) -> list[PlantRead]:
+    plants = (
+        db.execute(
+            select(Plant)
+            .options(selectinload(Plant.planter), selectinload(Plant.care_profile))
+            .join(Planter)
+            .order_by(Planter.order_index.asc(), Plant.position_index.asc(), Plant.id.asc())
+        )
+        .scalars()
+        .all()
+    )
+    return [_build_plant_read(db, plant) for plant in plants]
+
+
+@router.get("/plants/{slug}", response_model=PlantDetailRead)
+def read_plant(slug: str, db: Session = Depends(get_db)) -> PlantDetailRead:
+    plant = (
+        db.execute(
+            select(Plant)
+            .options(selectinload(Plant.planter), selectinload(Plant.care_profile))
+            .where(Plant.slug == slug)
+        )
+        .scalars()
+        .first()
+    )
+    if plant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+    return _build_plant_detail(db, plant)
+
+
+@router.get("/plants/{slug}/status-history", response_model=list[PlantStatusHistoryRead])
+def read_plant_status_history(slug: str, db: Session = Depends(get_db)) -> list[PlantStatusHistoryRead]:
+    plant = db.execute(select(Plant).where(Plant.slug == slug)).scalars().first()
+    if plant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+    history = (
+        db.execute(
+            select(PlantStatusHistory)
+            .where(PlantStatusHistory.plant_id == plant.id)
+            .order_by(PlantStatusHistory.date.desc(), PlantStatusHistory.id.desc())
+        )
+        .scalars()
+        .all()
+    )
+    return [PlantStatusHistoryRead.model_validate(entry) for entry in history]
