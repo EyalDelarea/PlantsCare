@@ -42,6 +42,21 @@ def _normalize_list(values: object) -> list[str]:
     return []
 
 
+def _normalize_follow_up_questions(values: object) -> list[str]:
+    if not isinstance(values, list):
+        return []
+
+    items: list[str] = []
+    for value in values:
+        if isinstance(value, dict):
+            question = value.get("question")
+            if question:
+                items.append(str(question))
+        elif value is not None:
+            items.append(str(value))
+    return items
+
+
 def _status_rank(status: str) -> int:
     return STATUS_PRIORITY.get(status, -1)
 
@@ -176,6 +191,8 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
 
     base.update(
         {
+            "analysis_id": analysis.id if analysis else None,
+            "analysis_status": analysis.status if analysis else None,
             "planter": PlanterRefRead.model_validate(planter) if planter else None,
             "active": plant.active,
             "toxicity_warning": plant.toxicity_warning,
@@ -186,7 +203,9 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
             "recommended_action": analysis.recommended_action if analysis else None,
             "confidence": analysis.confidence_score if analysis else None,
             "uncertainty": analysis.uncertainty if analysis else None,
-            "follow_up_questions": _normalize_list(analysis.follow_up_questions if analysis else None),
+            "follow_up_questions": _normalize_follow_up_questions(
+                analysis.follow_up_questions if analysis else None
+            ),
             "care_profile": (
                 CareProfileRead(
                     id=plant.care_profile.id,

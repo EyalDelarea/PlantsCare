@@ -4,6 +4,7 @@ from app.api import photos as photos_api
 from app.api.photos import get_storage
 from app.main import app
 from app.models import AIAnalysis, PhotoEntry, PlantStatusHistory
+from app.tasks import analysis as analysis_tasks
 
 from .test_api_read import seed_contract_data
 
@@ -36,8 +37,10 @@ def sample_png_bytes() -> bytes:
 def test_upload_photos_persists_entries_and_streams_assets(client, db, monkeypatch):
     seed_contract_data(db)
     fake_storage = FakeStorage()
+    dispatched: list[int] = []
     app.dependency_overrides[get_storage] = lambda: fake_storage
     monkeypatch.setattr(photos_api, "_thumbnail_bytes", lambda data: b"fake-thumbnail")
+    monkeypatch.setattr(analysis_tasks.run_analysis, "delay", lambda analysis_id: dispatched.append(analysis_id))
 
     try:
         response = client.post(
@@ -77,6 +80,8 @@ def test_upload_photos_persists_entries_and_streams_assets(client, db, monkeypat
         assert latest_analysis.ai_summary is not None
         assert "סקירה" in latest_analysis.ai_summary
         assert latest_analysis.follow_up_questions == []
+        assert latest_analysis.status == "pending"
+        assert dispatched == [latest_analysis.id]
 
         latest_status = (
             db.query(PlantStatusHistory)

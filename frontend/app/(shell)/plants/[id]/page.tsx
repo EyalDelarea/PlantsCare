@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AICardHeader } from "@/components/plants/ai-card-header";
 import { ReadState } from "@/components/read-state";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -178,6 +179,10 @@ export default async function PlantDetailPage({
               <div className="flex items-center gap-3">
                 <Icon className="text-tertiary" filled name="auto_awesome" />
                 <h2 className="font-headline text-2xl font-extrabold text-caution">כרטיס בריאות AI</h2>
+                <AICardHeader
+                  analysisId={plant.analysis_id ?? null}
+                  initialStatus={plant.analysis_status ?? null}
+                />
               </div>
 
               <div className="mt-5 space-y-5">

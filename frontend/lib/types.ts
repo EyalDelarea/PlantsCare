@@ -60,7 +60,22 @@ export interface PlantRead {
   location: string;
 }
 
+export interface AIAnalysisRead {
+  id: number;
+  status: "pending" | "running" | "done" | "error";
+  ai_summary: string | null;
+  observations: string[];
+  issues: string[];
+  recommended_action: string | null;
+  uncertainty: string | null;
+  confidence: number | null;
+  follow_up_questions: unknown[];
+  created_at: string;
+}
+
 export interface PlantDetailRead extends PlantRead {
+  analysis_id: number | null;
+  analysis_status: string | null;
   planter: PlanterRefRead | null;
   active: boolean;
   toxicity_warning: string | null;

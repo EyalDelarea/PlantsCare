@@ -76,43 +76,57 @@ def test_build_system_prompt_includes_plant_name():
         plant_slug="white-chrysanthemum",
         plant_name_he="חרצית לבנה",
         plant_name_en="White Chrysanthemum",
-        planter_name="אדנית 1",
+        planter_name="Planter 1",
     )
 
     prompt = build_system_prompt(request)
 
-    assert "חרצית לבנה" in prompt
     assert "White Chrysanthemum" in prompt
-    assert "אדנית 1" in prompt
+    assert "חרצית לבנה" in prompt
+    assert "Planter 1" in prompt
 
 
-def test_build_system_prompt_omits_null_metrics():
+def test_build_system_prompt_includes_care_profile_from_extra_context():
     request = AnalysisRequest(
         plant_slug="test",
-        temperature_c=None,
-        soil_moisture_pct=None,
-        sun_hours=None,
+        extra_context={
+            "care_watering": "Keep moist",
+            "care_heat": "Heat sensitive",
+            "care_light": "Full sun",
+            "recent_history": "2026-04-01: healthy",
+            "last_watered": "2026-04-03",
+        },
     )
 
     prompt = build_system_prompt(request)
 
-    assert "לא ידוע" in prompt
+    assert "Keep moist" in prompt
+    assert "Heat sensitive" in prompt
+    assert "2026-04-01: healthy" in prompt
+
+
+def test_build_system_prompt_uses_no_history_placeholder():
+    request = AnalysisRequest(plant_slug="test", extra_context={})
+
+    prompt = build_system_prompt(request)
+
+    assert "No history yet" in prompt
 
 
 def test_build_system_prompt_includes_notes_when_present():
-    request = AnalysisRequest(plant_slug="test", notes="עלים צהובים בקצוות")
+    request = AnalysisRequest(plant_slug="test", notes="Yellow edges")
 
     prompt = build_system_prompt(request)
 
-    assert "עלים צהובים בקצוות" in prompt
+    assert "Yellow edges" in prompt
 
 
-def test_build_system_prompt_omits_notes_block_when_empty():
-    request = AnalysisRequest(plant_slug="test", notes=None)
+def test_build_system_prompt_requests_hebrew_output():
+    request = AnalysisRequest(plant_slug="test")
 
     prompt = build_system_prompt(request)
 
-    assert "הערות משתמש" not in prompt
+    assert "Hebrew" in prompt
 
 
 def test_parse_analysis_response_valid_json():
@@ -147,6 +161,36 @@ Some trailing text."""
 
     assert result.status == "caution"
     assert result.issues == ["יובש"]
+
+
+def test_parse_analysis_response_allows_trailing_commas():
+    raw = """```json
+{
+  "status": "healthy",
+  "summary": "הצמח נראה בריא",
+  "observations": [
+    "עלים ירוקים",
+  ],
+  "issues": [],
+  "recommended_action": "להמשיך כרגיל",
+  "uncertainty": "אין",
+  "confidence": 0.95,
+  "follow_up_questions": [
+    {
+      "question": "האם הקרקע לחה?",
+      "reason": "אימות השקיה",
+      "options": ["כן", "לא"],
+    },
+  ],
+}
+```"""
+
+    result = parse_analysis_response(raw, provider="ollama")
+
+    assert result.status == "healthy"
+    assert result.summary == "הצמח נראה בריא"
+    assert result.observations == ["עלים ירוקים"]
+    assert result.follow_up_questions[0].question == "האם הקרקע לחה?"
 
 
 def test_parse_analysis_response_returns_error_on_invalid():

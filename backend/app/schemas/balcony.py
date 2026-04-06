@@ -62,6 +62,8 @@ class PlantRead(APIModel):
 
 
 class PlantDetailRead(PlantRead):
+    analysis_id: Optional[int] = None
+    analysis_status: Optional[str] = None
     planter: Optional[PlanterRefRead] = None
     active: bool
     toxicity_warning: Optional[str] = None

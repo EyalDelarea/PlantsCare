@@ -1,4 +1,5 @@
 import type {
+  AIAnalysisRead,
   BalconyRead,
   DailyLogCreate,
   DailyLogRead,
@@ -89,6 +90,12 @@ export const balconyApi = {
   getPlant: (slug: string) => apiFetch<PlantDetailRead>(`/plants/${slug}`),
   getPlantStatusHistory: (slug: string) =>
     apiFetch<PlantStatusHistoryRead[]>(`/plants/${slug}/status-history`),
+  getAnalysis: (analysisId: number) =>
+    apiFetch<AIAnalysisRead>(`/analyses/${analysisId}`),
+  retryAnalysis: (analysisId: number) =>
+    apiRequest<AIAnalysisRead>(`/analyses/${analysisId}/retry`, {
+      method: "POST",
+    }),
   getLogs: () => apiFetch<DailyLogRead[]>("/logs"),
   getLog: (logId: number) => apiFetch<DailyLogRead>(`/logs/${logId}`),
   updateLog: (logId: number, payload: DailyLogUpdate) =>

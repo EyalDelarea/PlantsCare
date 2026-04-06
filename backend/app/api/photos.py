@@ -165,7 +165,7 @@ def _upsert_initial_review(
     analysis.uncertainty = "זו סקירה ראשונית שנגזרת מהעלאה מיידית, לפני חיבור ניתוח חזותי מלא."
     analysis.follow_up_questions = []
     analysis.requires_followup = False
-    analysis.status = "done"
+    analysis.status = "pending"
     analysis.raw_response = None
 
     status_entry = db.execute(
@@ -305,6 +305,21 @@ async def upload_photos(
     )
 
     db.commit()
+
+    from app.tasks.analysis import run_analysis as _run_analysis
+
+    pending_analysis = (
+        db.execute(
+            select(AIAnalysis)
+            .where(AIAnalysis.daily_log_id == log.id, AIAnalysis.plant_id == plant.id)
+            .order_by(AIAnalysis.id.desc())
+        )
+        .scalars()
+        .first()
+    )
+    if pending_analysis is not None:
+        _run_analysis.delay(pending_analysis.id)
+
     for photo in stored_entries:
         db.refresh(photo)
 

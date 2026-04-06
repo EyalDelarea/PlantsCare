@@ -348,6 +348,8 @@ def test_get_plant_returns_detail_payload(client, db):
         "https://example.com/chrysanthemum-1.jpg",
     ]
     assert body["metrics"]["temperature_c"] == 29
+    assert body["analysis_id"] is not None
+    assert body["analysis_status"] == "done"
     assert body["timeline"][0]["label"] == "נפילת בוקר"
     assert body["recommended_action"] == "להשקות לעומק ולבדוק שוב בערב."
 

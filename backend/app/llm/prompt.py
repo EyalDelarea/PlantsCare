@@ -9,40 +9,47 @@ from app.llm.base import AnalysisRequest, AnalysisResult, FollowupQuestion
 
 def build_system_prompt(request: AnalysisRequest) -> str:
     def fmt(value: Any, suffix: str = "") -> str:
-        return f"{value}{suffix}" if value is not None else "לא ידוע"
+        return f"{value}{suffix}" if value is not None else "unknown"
 
-    location = request.extra_context.get("location")
-    last_watered = request.extra_context.get("last_watered")
+    ctx = request.extra_context or {}
     name_he = request.plant_name_he or request.plant_slug
     name_en = request.plant_name_en or ""
-    location_parts = [part for part in (request.planter_name, location) if part]
-    location_text = ", ".join(location_parts) if location_parts else "לא ידוע"
-    notes_block = f"\n- הערות משתמש: {request.notes}" if request.notes else ""
+    last_watered = ctx.get("last_watered", "unknown")
+    care_watering = ctx.get("care_watering", "unknown")
+    care_heat = ctx.get("care_heat", "unknown")
+    care_light = ctx.get("care_light", "unknown")
+    recent_history = ctx.get("recent_history") or "No history yet."
+    notes_block = f"\n- User notes: {request.notes}" if request.notes else ""
 
-    return f"""אתה מומחה לגידול צמחים עם ניסיון בגינון עירוני ובלקונות בישראל.
-תפקידך לנתח תמונות של צמחים ולספק הערכת בריאות מובנית.
+    return f"""You are an expert plant care specialist for urban balcony gardens in Israel.
 
-הקשר הצמח:
-- שם: {name_he} ({name_en})
-- מיקום: {location_text}
-- השקיה אחרונה: {fmt(last_watered)}
-- טמפרטורה: {fmt(request.temperature_c, "°C")}
-- לחות קרקע: {fmt(request.soil_moisture_pct, "%")}
-- שעות אור: {fmt(request.sun_hours)}{notes_block}
+PLANT CONTEXT:
+- Name: {name_he} ({name_en})
+- Location: {request.planter_name or "unknown"}
+- Last watered: {last_watered}
+- Temperature: {fmt(request.temperature_c, "°C")} | Soil moisture: {fmt(request.soil_moisture_pct, "%")} | Sun hours: {fmt(request.sun_hours, "h")}
+- Care profile: Watering={care_watering} | Heat={care_heat} | Light={care_light}{notes_block}
 
-נתח את התמונה/ות ועיין בהקשר למעלה. החזר JSON תקין בלבד (ללא תוכן אחר) בפורמט הבא:
-{{
-  "status": "healthy|caution|stress|critical",
-  "summary": "סיכום קצר במשפט אחד",
-  "observations": ["תצפית 1", "תצפית 2"],
-  "issues": ["בעיה 1"],
-  "recommended_action": "פעולה אחת מומלצת",
-  "uncertainty": "מה לא בטוח בהערכה זו (אם יש)",
-  "confidence": 0.0,
-  "follow_up_questions": [
-    {{"question": "...", "reason": "...", "options": ["...", "..."]}}
-  ]
-}}"""
+RECENT HISTORY:
+{recent_history}
+
+Reason through the following stages before answering:
+
+STAGE 1 - Visual observation:
+Describe exactly what you see in the photo(s). Focus on leaves, color, texture, growth pattern, and any unusual signs.
+
+STAGE 2 - Compare against care profile:
+Does the visual state match the plant's known requirements? Identify any mismatches.
+
+STAGE 3 - Historical context:
+Is there a trend - improvement, decline, or stable? Does the history explain what you see?
+
+STAGE 4 - Conclusion:
+Based on the above reasoning, return ONLY valid JSON (no other text).
+Write all user-facing string fields (summary, observations, issues, recommended_action, uncertainty) in Hebrew.
+
+Return this exact JSON shape:
+{{"status":"healthy|caution|stress|critical","summary":"...","observations":["..."],"issues":["..."],"recommended_action":"...","uncertainty":"...","confidence":0.0,"follow_up_questions":[{{"question":"...","reason":"...","options":["..."]}}]}}"""
 
 
 def parse_analysis_response(raw: str, *, provider: str) -> AnalysisResult:
@@ -111,5 +118,11 @@ def _try_parse_json(text: str) -> dict[str, Any] | None:
     try:
         result = json.loads(text)
     except (json.JSONDecodeError, TypeError, ValueError):
-        return None
+        sanitized = re.sub(r",(\s*[}\]])", r"\1", text)
+        if sanitized == text:
+            return None
+        try:
+            result = json.loads(sanitized)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return None
     return result if isinstance(result, dict) else None
