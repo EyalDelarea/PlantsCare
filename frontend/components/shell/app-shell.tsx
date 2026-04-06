@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { balconyMeta, userProfile } from "@/lib/mock-data";
+import { balconyMeta } from "@/lib/mock-data";
 import { cn, formatMetricDateTime, routeSection } from "@/lib/utils";
 
 const navItems = [
@@ -56,17 +55,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-
-          <div className="space-y-4 p-6">
-            <div className="paper-soft rounded-[1.6rem] p-4">
-              <p className="text-sm font-bold">{userProfile.name}</p>
-              <p className="mt-1 text-xs text-on-surface-muted">{userProfile.role}</p>
-            </div>
-            <Button className="w-full" href="/logs/new">
-              <Icon name="upload" />
-              העלה תמונה
-            </Button>
-          </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
