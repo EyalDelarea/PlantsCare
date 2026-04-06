@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Assistant, Heebo, IBM_Plex_Mono } from "next/font/google";
+
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 import "./globals.css";
 
 const headline = Heebo({
@@ -27,8 +29,33 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "גינת המרפסת",
   title: "גינת המרפסת",
   description: "לוח ניטור צמחי מרפסת בעברית וב-RTL",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "גינת המרפסת",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    apple: "/apple-touch-icon.png",
+    icon: [
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#c4510e",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -42,6 +69,7 @@ export default function RootLayout({
         className={`${headline.variable} ${body.variable} ${hebrew.variable} ${mono.variable} bg-background font-body text-on-surface antialiased`}
       >
         {children}
+        <InstallPrompt />
       </body>
     </html>
   );
