@@ -27,8 +27,11 @@ The implemented visual system follows the approved Mediterranean horticulture di
 - terracotta primary actions
 - olive / sage healthy states
 - editorial RTL layout with a right-side desktop rail and bottom mobile navigation
-- persistent toxicity warning
-- AI insight panels visually separated from operational data
+- visible UI terminology uses `אדנית` / `אדניות`
+- simplified target -> plant -> upload -> verify flow
+- camera-first capture flow on mobile
+- tonal paper layers instead of hard section borders
+- AI verification panels visually separated from operational data
 
 ## What Is Still Mocked
 
@@ -99,6 +102,20 @@ The frontend assumes these data shapes exist:
 Verified locally:
 
 - `npm run build` succeeds in `frontend/`
+
+## Stitch Alignment Decisions
+
+The current frontend was tightened against the Stitch project design system and screen direction with these rules:
+
+- no-line layout treatment: section separation is done with tonal surface shifts instead of visible borders
+- primary actions use terracotta gradient buttons with tighter, more architectural corners
+- status remains lightweight: dot + text, not heavy filled chips
+- input fields follow a studio-ledger pattern with bottom-border emphasis
+- the main dashboard avoids a generic analytics grid and starts directly from the operational flow
+- the dashboard was later realigned back into an actual overview workspace instead of a step-by-step launcher
+- planter detail was reduced to a direct choose-plant action surface
+- upload flow now defaults to live camera capture and makes the AI stop conditions explicit: verify a detail, request a clearer photo, then continue
+- plant and planter surfaces now preview the likely follow-up question for each selected plant
 
 ## Practical Next Step
 

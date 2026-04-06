@@ -105,6 +105,51 @@ img {
   backdrop-filter: blur(10px);
 }
 
+.paper-soft {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(245, 243, 238, 0.9));
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(89, 65, 57, 0.06);
+}
+
+.assistant-wash {
+  background: linear-gradient(135deg, rgba(135, 103, 0, 0.16), rgba(255, 236, 199, 0.72));
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(106, 80, 0, 0.08);
+}
+
+.soft-dock {
+  background: rgba(245, 243, 238, 0.94);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 34px rgba(89, 65, 57, 0.1);
+}
+
+.studio-field {
+  width: 100%;
+  border: 0;
+  border-bottom: 2px solid var(--outline-soft);
+  background: transparent;
+  padding-bottom: 0.8rem;
+  color: var(--on-surface);
+  font-size: 0.95rem;
+  outline: none;
+  transition:
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.studio-field::placeholder {
+  color: var(--on-surface-muted);
+}
+
+.studio-field:focus {
+  border-bottom-color: var(--primary);
+}
+
+.studio-textarea {
+  min-height: 8rem;
+  resize: none;
+}
+
 .text-metric {
   font-family: var(--font-mono), ui-monospace, monospace;
   letter-spacing: -0.03em;

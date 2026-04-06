@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { StatusPill } from "@/components/ui/status-pill";
-import { getPlantById, getPlanterById } from "@/lib/mock-data";
+import { getPlantById, getPlantInspectionSteps, getPlanterById } from "@/lib/mock-data";
 import { formatHebrewDate, percent, relativeDays } from "@/lib/utils";
 
 export default function PlantDetailPage({
@@ -19,6 +19,10 @@ export default function PlantDetailPage({
   }
 
   const planter = getPlanterById(plant.planterId);
+  const inspectionSteps = getPlantInspectionSteps(plant);
+  const captureHref = planter
+    ? `/logs/new?planter=${planter.id}&plant=${plant.id}`
+    : `/logs/new?plant=${plant.id}`;
 
   return (
     <div className="space-y-10">
@@ -43,9 +47,9 @@ export default function PlantDetailPage({
             <Icon name="compare" />
             השוואה
           </Button>
-          <Button href="/logs/new" variant="secondary">
-            <Icon name="edit" />
-            הוסף תיעוד
+          <Button href={captureHref} variant="secondary">
+            <Icon name="photo_camera" />
+            צלם עכשיו
           </Button>
         </div>
       </section>
@@ -103,6 +107,34 @@ export default function PlantDetailPage({
         </div>
 
         <div className="space-y-8 lg:col-span-5">
+          <section className="assistant-wash rounded-[2rem] p-6">
+            <div className="flex items-center gap-3">
+              <Icon className="text-tertiary" filled name="auto_awesome" />
+              <h2 className="font-headline text-2xl font-extrabold text-caution">
+                מסלול בדיקה לצמח הזה
+              </h2>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              {inspectionSteps.map((step, index) => (
+                <div key={step.id} className="paper-soft rounded-[1.4rem] p-4">
+                  <p className="text-metric text-xs uppercase tracking-[0.24em] text-primary">
+                    שלב 0{index + 1}
+                  </p>
+                  <p className="mt-2 font-semibold">{step.title}</p>
+                  <p className="mt-2 text-sm leading-6 text-on-surface-muted">{step.note}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5">
+              <Button href={captureHref}>
+                <Icon name="photo_camera" />
+                פתח צילום חי
+              </Button>
+            </div>
+          </section>
+
           <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
             <h2 className="font-headline text-2xl font-extrabold">פרופיל טיפול</h2>
             <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6">

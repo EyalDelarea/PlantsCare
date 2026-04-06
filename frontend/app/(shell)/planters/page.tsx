@@ -10,13 +10,13 @@ export default function PlantersPage() {
       <section className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.28em] text-primary">
-            Planter Index
+            Balcony Planters
           </p>
           <h1 className="mt-3 font-headline text-4xl font-extrabold tracking-tight md:text-5xl">
-            מיכלים
+            אדניות
           </h1>
           <p className="mt-3 max-w-3xl text-lg text-on-surface-muted">
-            מבט מרוכז על ארבעת המיכלים, מצב הלחות, והצמחים שיושבים בכל חזית.
+            מבט מרוכז על ארבע האדניות, מצב הלחות, והצמחים שיושבים בכל חזית.
           </p>
         </div>
         <Button href="/logs/new">דווח השקיה חדשה</Button>

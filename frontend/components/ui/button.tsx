@@ -16,15 +16,15 @@ type ButtonProps =
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-terracotta text-white shadow-paper hover:opacity-95 active:translate-y-px",
+    "bg-terracotta text-white shadow-paper hover:shadow-mellow hover:brightness-[1.02] active:translate-y-px",
   secondary:
-    "bg-surface-low text-primary ring-1 ring-outline-soft/40 hover:bg-surface-high",
+    "bg-surface-plain text-primary shadow-[inset_0_0_0_1px_rgba(225,191,180,0.45)] hover:bg-surface-low",
   ghost: "bg-transparent text-on-surface hover:bg-surface-low",
 };
 
 export function Button(props: ButtonProps) {
   const className = cn(
-    "inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition",
+    "inline-flex items-center justify-center gap-2 rounded-[0.45rem] px-4 py-2.5 text-sm font-semibold transition",
     variants[props.variant ?? "primary"],
     props.className,
   );

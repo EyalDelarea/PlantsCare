@@ -76,6 +76,12 @@ export interface WateringEventRecord {
   details: string;
 }
 
+export interface PlantInspectionStep {
+  id: string;
+  title: string;
+  note: string;
+}
+
 const photoA =
   "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=1200&q=80";
 const photoB =
@@ -90,18 +96,27 @@ const photoF =
   "https://images.unsplash.com/photo-1483794344563-d27a8d18014e?auto=format&fit=crop&w=1200&q=80";
 const photoG =
   "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=1200&q=80";
+const photoH =
+  "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80";
 
 export const balconyMeta = {
   title: "גינת המרפסת",
-  subtitle: "תל אביב · חזית דרום · 4 מיכלים + עץ פינתי",
+  subtitle: "תל אביב · חזית דרום · 4 אדניות + עץ פינתי",
   dimensions: "4.2m x 1.8m",
   cornerTree: "ברכיקיטון צפצפתי",
+};
+
+export const cornerTreeTarget = {
+  id: "corner-tree",
+  title: "עץ פינתי",
+  subtitle: "ברכיקיטון צפצפתי",
+  location: "פינת המרפסת",
 };
 
 export const planters: PlanterRecord[] = [
   {
     id: "1",
-    title: "מיכל 1",
+    title: "אדנית 1",
     location: "מעקה שמאלי",
     exposure: "שמש ישירה רוב היום",
     summary: "חרצית לבנה, כובע הנזיר, ירקה",
@@ -115,7 +130,7 @@ export const planters: PlanterRecord[] = [
   },
   {
     id: "2",
-    title: "מיכל 2",
+    title: "אדנית 2",
     location: "שני משמאל",
     exposure: "שמש דרומית עם זרימת אוויר פתוחה",
     summary: "ירקה, הדס, מטפס סוזן שחורת עין",
@@ -128,7 +143,7 @@ export const planters: PlanterRecord[] = [
   },
   {
     id: "3",
-    title: "מיכל 3",
+    title: "אדנית 3",
     location: "שני מימין",
     exposure: "חום מוחזר מהקיר בשעות אחה\"צ",
     summary: "דיכונדרה כסופה, הדס עצי, דיכונדרה ירוקה",
@@ -141,7 +156,7 @@ export const planters: PlanterRecord[] = [
   },
   {
     id: "4",
-    title: "מיכל 4",
+    title: "אדנית 4",
     location: "מעקה ימני צמוד קיר",
     exposure: "שמש חזקה וחום כלוא",
     summary: "דיכונדרה כסופה, הדס + חרצית צבעונית, מטפס סוזן",
@@ -176,7 +191,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "השקיה עמוקה הערב ובדיקה חוזרת מחר בבוקר.",
     confidence: 0.78,
     uncertainty: "לא ברור אם הדעיכה קשורה רק לחום או גם לתדירות השקיה נמוכה.",
-    location: "מיכל 1 · עמדה ימנית",
+    location: "אדנית 1 · עמדה ימנית",
     careProfile: {
       light: "אוהבת אור חזק אך עדיף סינון קל בשיא החום",
       watering: "לשמור על מצע לח באופן עקבי",
@@ -225,7 +240,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "להימנע מדישון עודף ולבדוק צל חלקי בשעות אחה\"צ.",
     confidence: 0.64,
     uncertainty: "ייתכן שהשינוי נובע גם ממחזור פריחה טבעי.",
-    location: "מיכל 1 · עמדה מרכזית",
+    location: "אדנית 1 · עמדה מרכזית",
     careProfile: {
       light: "שמש עד חצי צל",
       watering: "מצע מאוורר עם השקיה סדירה",
@@ -261,7 +276,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "להמשיך תדירות השקיה זהה ולשטוף מצע אחת לשבועיים.",
     confidence: 0.86,
     uncertainty: "קצוות חומים יכולים לנבוע גם ממליחות מים, לא רק מחום.",
-    location: "מיכל 1 · עמדה שמאלית",
+    location: "אדנית 1 · עמדה שמאלית",
     careProfile: {
       light: "אור חזק לא ישיר",
       watering: "להשקות עד נגר כשהשכבה העליונה מתייבשת",
@@ -297,7 +312,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "לשמור על סבב השקיה עמוק כל יומיים-שלושה.",
     confidence: 0.84,
     uncertainty: "אין כרגע סימן ברור לבעיה.",
-    location: "מיכל 2 · עמדה ימנית",
+    location: "אדנית 2 · עמדה ימנית",
     careProfile: {
       light: "אור מפוזר",
       watering: "כש-2 ס\"מ עליונים יבשים",
@@ -333,7 +348,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "גיזום קל של שלוחות חדשות ושמירה על לחות יציבה.",
     confidence: 0.89,
     uncertainty: "אין חוסר ודאות משמעותי כרגע.",
-    location: "מיכל 2 · עמדה מרכזית",
+    location: "אדנית 2 · עמדה מרכזית",
     careProfile: {
       light: "שמש מלאה עד חצי צל",
       watering: "מצע לח אך לא בוצי",
@@ -369,7 +384,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "להוסיף תמיכה וקומפוסט נוזלי מדולל.",
     confidence: 0.72,
     uncertainty: "לא בטוח אם האטת הפריחה זמנית או קשורה רק להזנה.",
-    location: "מיכל 2 · עמדה שמאלית",
+    location: "אדנית 2 · עמדה שמאלית",
     careProfile: {
       light: "שמש מלאה",
       watering: "לשמור על לחות יציבה בקיץ",
@@ -382,7 +397,7 @@ export const plants: PlantRecord[] = [
       {
         date: "2026-04-05",
         label: "צימוח מואץ",
-        note: "הצמח מתחיל להשתלט על חזית המיכל.",
+        note: "הצמח מתחיל להשתלט על חזית האדנית.",
         tone: "primary",
       },
     ],
@@ -405,7 +420,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "לשמור על השקיה עמוקה אך לא יומית.",
     confidence: 0.9,
     uncertainty: "אין כרגע.",
-    location: "מיכל 3 · עמדה ימנית",
+    location: "אדנית 3 · עמדה ימנית",
     careProfile: {
       light: "שמש מלאה",
       watering: "מרווחים בינוניים",
@@ -418,7 +433,7 @@ export const plants: PlantRecord[] = [
       {
         date: "2026-04-03",
         label: "בריאות יציבה",
-        note: "נשפך יפה מעל שפת המיכל.",
+        note: "נשפך יפה מעל שפת האדנית.",
         tone: "secondary",
       },
     ],
@@ -441,7 +456,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "גיזום עיצובי עדין לקראת סוף השבוע.",
     confidence: 0.91,
     uncertainty: "אין כרגע.",
-    location: "מיכל 3 · עמדה מרכזית",
+    location: "אדנית 3 · עמדה מרכזית",
     careProfile: {
       light: "שמש מלאה",
       watering: "לחות יציבה עד בינונית",
@@ -483,7 +498,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "לפתוח קלות את המרכז ולהשאיר זרימה חופשית של אוויר.",
     confidence: 0.7,
     uncertainty: "ייתכן שאין צורך בפעולה מיידית אם החום ירד.",
-    location: "מיכל 3 · עמדה שמאלית",
+    location: "אדנית 3 · עמדה שמאלית",
     careProfile: {
       light: "שמש עד חצי צל",
       watering: "להימנע מהצפה ממושכת",
@@ -513,13 +528,13 @@ export const plants: PlantRecord[] = [
     image: photoF,
     gallery: [photoF, photoB, photoE],
     lastWatered: "2026-04-04T06:10:00.000Z",
-    aiSummary: "חזית המיכל הימנית מתייבשת מהר יותר מבשאר המרפסת.",
+    aiSummary: "חזית האדנית הימנית מתייבשת מהר יותר מבשאר המרפסת.",
     observations: ["כמה קצוות דקים התייבשו", "צבע כסוף עדיין יציב"],
     issues: ["בדיקת טפטוף", "חום כלוא"],
     recommendedAction: "להגדיל מעט משך השקיה בקו הימני.",
     confidence: 0.74,
     uncertainty: "ייתכן שחלק מהשינוי נובע מרוח חמה ולא רק ממחסור מים.",
-    location: "מיכל 4 · עמדה ימנית",
+    location: "אדנית 4 · עמדה ימנית",
     careProfile: {
       light: "שמש מלאה",
       watering: "בינונית",
@@ -532,7 +547,7 @@ export const plants: PlantRecord[] = [
       {
         date: "2026-04-05",
         label: "ירידת לחות",
-        note: "החזית הימנית מתייבשת לפני כל שאר המיכלים.",
+        note: "החזית הימנית מתייבשת לפני כל שאר האדניות.",
         tone: "primary",
       },
     ],
@@ -555,7 +570,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "השקיה מוקדמת בבוקר וצילום נוסף לקראת ערב להשוואה.",
     confidence: 0.76,
     uncertainty: "צריך לוודא התאוששות מלאה עד הערב לפני הסקת מסקנה חזקה יותר.",
-    location: "מיכל 4 · עמדה מרכזית",
+    location: "אדנית 4 · עמדה מרכזית",
     careProfile: {
       light: "שמש מלאה",
       watering: "לח עקבי",
@@ -591,7 +606,7 @@ export const plants: PlantRecord[] = [
     recommendedAction: "להמשיך הדרכה על התמיכה ולגזום רק שלוחות מפריעות.",
     confidence: 0.83,
     uncertainty: "אין כרגע.",
-    location: "מיכל 4 · עמדה שמאלית",
+    location: "אדנית 4 · עמדה שמאלית",
     careProfile: {
       light: "שמש מלאה",
       watering: "סדירה",
@@ -605,6 +620,42 @@ export const plants: PlantRecord[] = [
         date: "2026-04-04",
         label: "המשך טיפוס",
         note: "נראה קליטה טובה לתמיכה החדשה.",
+        tone: "secondary",
+      },
+    ],
+  },
+  {
+    id: "corner-tree",
+    planterId: "tree",
+    positionIndex: 1,
+    positionLabel: "פינה",
+    nameHe: "ברכיקיטון",
+    nameEn: "Brachychiton",
+    species: "Brachychiton populneus",
+    status: "חיוני",
+    image: photoH,
+    gallery: [photoH, photoD, photoA],
+    lastWatered: "2026-04-03T06:00:00.000Z",
+    aiSummary: "העץ הפינתי יציב, עם עלווה אחידה וללא סימני עקה משמעותיים.",
+    observations: ["כתר פתוח ומאוורר", "ללא נשירת עלים חריגה"],
+    issues: [],
+    recommendedAction: "להמשיך צילום רחב אחת לכמה ימים ולבדוק שינויים בגובה העלווה.",
+    confidence: 0.88,
+    uncertainty: "כרגע אין צורך בשאלות המשך אם הצילום כולל את כל הכתר.",
+    location: "עץ פינתי · פינת המרפסת",
+    careProfile: {
+      light: "שמש מלאה",
+      watering: "השקיה עמוקה אך פחות תכופה מצמחי האדניות",
+      heat: "עמיד יחסית לחום",
+      toxicity: "לא ידוע כבעייתי",
+      notes: ["עדיף צילום רחב שכולל את כל הכתר", "לבדוק גזע ואזורים מוצלים אם יש שינוי צבע"],
+    },
+    metrics: { temperatureC: 30, soilMoisture: 46, sunHours: 8.9 },
+    timeline: [
+      {
+        date: "2026-04-03",
+        label: "מעקב כללי",
+        note: "גובה הכתר נשמר ואזור הגזע נראה נקי.",
         tone: "secondary",
       },
     ],
@@ -625,7 +676,7 @@ export const logs: ActivityLogRecord[] = [
     id: "log-2026-04-05",
     date: "2026-04-05T18:10:00.000Z",
     title: "השקיה עמוקה לכל המרפסת",
-    summary: "השקיה ידנית עד נגר לכל ארבעת המיכלים.",
+    summary: "השקיה ידנית עד נגר לכל ארבע האדניות.",
     image: photoA,
     status: "הושלם",
     plantIds: ["white-chrysanthemum", "tree-form-myrtle"],
@@ -633,7 +684,7 @@ export const logs: ActivityLogRecord[] = [
   {
     id: "log-2026-04-03",
     date: "2026-04-03T06:45:00.000Z",
-    title: "צילום השוואתי למיכל 3",
+    title: "צילום השוואתי לאדנית 3",
     summary: "תיעוד צימוח חדש בהדס המעוצב ובדיכונדרה הירוקה.",
     image: photoD,
     status: "הושלם",
@@ -646,7 +697,7 @@ export const wateringEvents: WateringEventRecord[] = [
     id: "water-1",
     date: "2026-04-05T18:00:00.000Z",
     title: "השקיה ידנית - כל המרפסת",
-    details: "עד נגר, עם דגש על מיכל 4",
+    details: "עד נגר, עם דגש על אדנית 4",
   },
   {
     id: "water-2",
@@ -657,20 +708,20 @@ export const wateringEvents: WateringEventRecord[] = [
   {
     id: "water-3",
     date: "2026-04-02T18:15:00.000Z",
-    title: "השקיה משלימה למיכל 1",
+    title: "השקיה משלימה לאדנית 1",
     details: "תוספת חצי ליטר לחרצית ולכובע הנזיר",
   },
 ];
 
 export const aiHighlights = [
-  "זוהתה צמיחה מואצת במטפס סוזן במיכל 2. מומלץ להוסיף תמיכה או לגזום שלוחות שמצלות על ההדס.",
-  "מיכל 4 יבש מהממוצע ביחס לשאר המערכת. כדאי לבדוק ספיקת טפטוף ולהוסיף צילום ערב.",
-  "ההדס המעוצב במיכל 3 יציב ומוכן לגיזום עיצובי קל לקראת סוף השבוע.",
+  "זוהתה צמיחה מואצת במטפס סוזן באדנית 2. מומלץ להוסיף תמיכה או לגזום שלוחות שמצלות על ההדס.",
+  "אדנית 4 יבשה מהממוצע ביחס לשאר המערכת. כדאי לבדוק ספיקת טפטוף ולהוסיף צילום ערב.",
+  "ההדס המעוצב באדנית 3 יציב ומוכן לגיזום עיצובי קל לקראת סוף השבוע.",
 ];
 
 export const galleryHighlights = [
   { id: "gallery-1", title: "חרצית לבנה", image: photoC },
-  { id: "gallery-2", title: "סוזן במיכל 2", image: photoA },
+  { id: "gallery-2", title: "סוזן באדנית 2", image: photoA },
   { id: "gallery-3", title: "הדס מעוצב", image: photoD },
 ];
 
@@ -697,3 +748,29 @@ export function getPlantsByPlanter(planterId: string) {
 export const attentionPlants = plants.filter((plant) =>
   ["צמא", "עומס חום", "דישון", "מעקב"].includes(plant.status),
 );
+
+export function getPlantInspectionSteps(plant: PlantRecord): PlantInspectionStep[] {
+  const firstShot =
+    plant.planterId === "tree"
+      ? "צלם עכשיו את כל הכתר והגזע במסגרת אחת."
+      : `צלם עכשיו את כל ${plant.nameHe} וגם את בסיס האדנית.`;
+
+  const detailShot = plant.issues.length > 0
+    ? `אם רואים סימן של ${plant.issues[0]}, הוסף גם צילום קרוב של האזור עצמו.`
+    : "אם יש אזור שנראה שונה מהרגיל, הוסף גם צילום קרוב ונקי של אותו אזור.";
+
+  const questionByStatus: Record<HealthStatus, string> = {
+    חיוני: "האם זה צילום מעקב שגרתי או שיש אזור מסוים שתרצה שאבדוק?",
+    מעקב: "האם המראה הזה חדש ביחס לצילום הקודם או שזה נראה כך כבר כמה ימים?",
+    צמא: "האם הצמח מתאושש בערב או שהנפילה נשארת גם אחרי שהחום יורד?",
+    "עומס חום": "האם הסימן מופיע רק בשעות הצהריים או נשאר קבוע גם בבוקר ובערב?",
+    דישון: "האם היה דישון, החלפת מים, או שינוי מצע בימים האחרונים?",
+    "לא ודאי": "איזה חלק בצמח נראה לך חריג במיוחד כדי שאדע על מה להתמקד?",
+  };
+
+  return [
+    { id: "photo", title: "בקשת צילום", note: firstShot },
+    { id: "detail", title: "צילום נוסף אם חסר", note: detailShot },
+    { id: "question", title: "שאלת אימות אפשרית", note: questionByStatus[plant.status] },
+  ];
+}
