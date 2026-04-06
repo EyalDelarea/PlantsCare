@@ -1,42 +1,23 @@
-# User Story: Phone Plant Check Flow
+# User Story: Photo Review Flow
 
-## Goal
-As the balcony owner on my phone, I want to choose an אדנית, choose a plant, upload one or more photos, get an immediate review of whether the evidence is good enough or whether I need more photos or context, and then continue to the next plant without losing any uploaded data.
+## Story
+As the balcony owner, I want to move plant by plant through the balcony, save real photos to the backend, get a contextual review about whether another angle is needed, and then continue to the next plant without losing data.
 
-## Primary Flow
-1. Open the phone flow from the dashboard or a plant.
-2. Choose an אדנית.
-3. Choose a plant in that אדנית.
-4. Take a live photo or select one from the gallery.
-5. The app uploads the photo to the backend immediately and persists it.
-6. The app reviews the current photo set using:
-   - the plant's current status
-   - previous logs and saved photos
-   - latest watering state
-7. If the current evidence is not enough, the app asks for:
-   - an additional photo, or
-   - one short verification answer
-8. After the review says the check is ready, save the plant check and continue to the next plant in the same אדנית.
-
-## Required Behaviors
-- Uploaded photos must be saved in backend storage and linked to the plant and log.
-- Uploaded photos must be visible immediately in the UI after upload.
-- If the user leaves and returns later, saved photos must still be available for future analysis and comparison.
-- The review step must not be a fake placeholder. It must return a concrete result from the backend.
-- The flow must work on a narrow phone viewport without clipped text, oversized sections, or controls falling off screen.
+## Happy Path
+1. Open the new check flow.
+2. Choose an `אדנית`.
+3. Choose a specific plant inside that `אדנית`.
+4. Capture one or more photos from the phone or pick them from the gallery.
+5. See a contextual review based on current plant status, previous images, and watering context.
+6. Add another photo if the review suggests more coverage.
+7. Save the check.
+8. Persist the log, the watering event if marked, and all uploaded photos.
+9. Show the saved images back in the UI.
+10. Continue directly to the next plant.
 
 ## Acceptance Criteria
-- A saved photo appears on the plant detail and in the log timeline after upload.
-- A review can return one of these states:
-  - `needs_more_photos`
-  - `needs_context`
-  - `ready`
-- The user can add more photos after a `needs_more_photos` review and re-run the review.
-- The user can answer one follow-up question after a `needs_context` review and re-run the review.
-- The UI offers a clear "next plant" action after a successful save.
-- The phone layout fits a 390px-wide screen without horizontal overflow.
-
-## Out Of Scope For This Slice
-- External provider-based vision analysis
-- Final thumbnail background jobs
-- Full auth/session UI
+- Every selected photo is uploaded to backend storage and represented by a `photo_entries` row.
+- Saved photos appear in the success state immediately after save.
+- The plant detail page and logs page can render the newly saved image URLs.
+- The review step can suggest another photo when the plant context indicates it would help.
+- The flow remains usable on a phone-width viewport without clipped actions or oversized spacing.
