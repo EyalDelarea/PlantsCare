@@ -5,6 +5,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
+compose_service_running() {
+  local service="$1"
+  docker compose ps --status running --services 2>/dev/null | grep -qx "$service"
+}
+
 stop_repo_process_on_port() {
   local port="$1"
   local label="$2"
@@ -31,7 +36,11 @@ stop_repo_process_on_port() {
   done
 }
 
-stop_repo_process_on_port 3000 "frontend server"
+if compose_service_running frontend; then
+  echo "Frontend container already running on port 3000. Reusing it."
+else
+  stop_repo_process_on_port 3000 "frontend server"
+fi
 
 echo "[1/5] Starting frontend, backend, and local services..."
 docker compose up -d postgres redis minio backend frontend
