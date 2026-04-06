@@ -5,6 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { balconyApi } from "@/lib/api";
 import { formatHebrewDay } from "@/lib/utils";
+import type { DailyLogRead } from "@/lib/types";
+
+function readSearchParam(
+  value: string | string[] | undefined,
+) {
+  if (Array.isArray(value)) {
+    return value[0] ?? "";
+  }
+  return value ?? "";
+}
 
 function getLogStatusLabel(status: string, wateringCount: number) {
   if (wateringCount > 0) {
@@ -19,12 +29,99 @@ function getLogStatusLabel(status: string, wateringCount: number) {
   return status;
 }
 
-export default async function LogsPage() {
+function matchesActivityKind(log: DailyLogRead, kind: string) {
+  if (!kind || kind === "all") {
+    return true;
+  }
+
+  if (kind === "watering") {
+    return log.watering_events.length > 0;
+  }
+
+  if (kind === "photos") {
+    return log.photo_count > 0;
+  }
+
+  if (kind === "done") {
+    return log.completion_status === "done";
+  }
+
+  if (kind === "draft") {
+    return log.completion_status === "draft";
+  }
+
+  if (kind === "notes") {
+    return Boolean(log.user_notes?.trim());
+  }
+
+  return true;
+}
+
+export default async function LogsPage({
+  searchParams,
+}: {
+  searchParams?: Record<string, string | string[] | undefined>;
+}) {
   try {
-    const [logs, wateringEvents] = await Promise.all([
-      balconyApi.getLogs(),
-      balconyApi.getWateringEvents(),
-    ]);
+    const logs = await balconyApi.getLogs();
+
+    const planterFilter = readSearchParam(searchParams?.planter);
+    const plantFilter = readSearchParam(searchParams?.plant);
+    const kindFilter = readSearchParam(searchParams?.kind);
+
+    const planterOptions = Array.from(
+      new Map(
+        logs
+          .flatMap((log) => log.plants)
+          .map((plant) => [
+            String(plant.planter_id),
+            {
+              id: String(plant.planter_id),
+              name: plant.planter_name ?? `אדנית ${plant.planter_id}`,
+            },
+          ]),
+      ).values(),
+    ).sort((left, right) => left.id.localeCompare(right.id, "he"));
+
+    const plantOptions = Array.from(
+      new Map(
+        logs
+          .flatMap((log) => log.plants)
+          .map((plant) => [
+            plant.slug,
+            { slug: plant.slug, name: plant.name_he, planterId: String(plant.planter_id) },
+          ]),
+      ).values(),
+    ).sort((left, right) => left.name.localeCompare(right.name, "he"));
+
+    const filteredLogs = logs.filter((log) => {
+      const matchesPlanter = !planterFilter
+        ? true
+        : log.plants.some((plant) => String(plant.planter_id) === planterFilter);
+      const matchesPlant = !plantFilter
+        ? true
+        : log.plants.some((plant) => plant.slug === plantFilter);
+
+      return matchesPlanter && matchesPlant && matchesActivityKind(log, kindFilter);
+    });
+
+    const filteredWateringCount = filteredLogs.reduce(
+      (total, log) => total + log.watering_events.length,
+      0,
+    );
+    const hasActiveFilters = Boolean(planterFilter || plantFilter || kindFilter);
+    const selectedPlanterName =
+      planterOptions.find((option) => option.id === planterFilter)?.name ?? null;
+    const selectedPlantName =
+      plantOptions.find((option) => option.slug === plantFilter)?.name ?? null;
+    const selectedKindLabel =
+      {
+        watering: "רק השקיה",
+        photos: "רק עם תמונות",
+        done: "הושלמו",
+        draft: "טיוטות",
+        notes: "עם הערות",
+      }[kindFilter] ?? null;
 
     return (
       <div className="space-y-6">
@@ -49,31 +146,131 @@ export default async function LogsPage() {
 
         <section className="flex flex-wrap gap-3">
           <div className="rounded-full bg-surface-low px-4 py-2 text-sm font-semibold shadow-paper">
-            {logs.length} יומנים
+            {filteredLogs.length} יומנים
           </div>
           <div className="rounded-full bg-surface-low px-4 py-2 text-sm font-semibold shadow-paper">
-            {wateringEvents.length} אירועי השקיה
+            {filteredWateringCount} אירועי השקיה
           </div>
           <div className="rounded-full bg-surface-low px-4 py-2 text-sm font-semibold shadow-paper">
-            {logs[0] ? `עדכון אחרון: ${formatHebrewDay(logs[0].date)}` : "אין עדיין יומנים"}
+            {filteredLogs[0]
+              ? `עדכון אחרון: ${formatHebrewDay(filteredLogs[0].date)}`
+              : "אין תוצאות למסננים"}
           </div>
+          {hasActiveFilters ? (
+            <div className="rounded-full bg-tertiary/10 px-4 py-2 text-sm font-semibold text-caution shadow-paper">
+              סינון פעיל
+            </div>
+          ) : null}
         </section>
 
-        {logs.length === 0 ? (
+        <section className="rounded-[1.6rem] bg-surface-low p-4 shadow-paper">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-on-surface-muted">סינון היומן</p>
+              <p className="mt-1 text-sm leading-6 text-on-surface-muted">
+                בחר אדנית, צמח או סוג פעילות כדי לראות את הרצף הרלוונטי בלבד.
+              </p>
+            </div>
+            {hasActiveFilters ? (
+              <Link
+                className="rounded-full bg-surface-plain px-4 py-2 text-sm font-semibold text-primary shadow-[inset_0_0_0_1px_rgba(225,191,180,0.45)]"
+                href="/logs"
+              >
+                נקה מסננים
+              </Link>
+            ) : null}
+          </div>
+
+          <form action="/logs" className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto]">
+            <label className="block">
+              <span className="text-sm font-semibold text-on-surface-muted">אדנית</span>
+              <select className="studio-field mt-3" defaultValue={planterFilter} name="planter">
+                <option value="">כל האדניות</option>
+                {planterOptions.map((planter) => (
+                  <option key={planter.id} value={planter.id}>
+                    {planter.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-semibold text-on-surface-muted">צמח</span>
+              <select className="studio-field mt-3" defaultValue={plantFilter} name="plant">
+                <option value="">כל הצמחים</option>
+                {plantOptions.map((plant) => (
+                  <option key={plant.slug} value={plant.slug}>
+                    {plant.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-semibold text-on-surface-muted">סוג פעילות</span>
+              <select className="studio-field mt-3" defaultValue={kindFilter} name="kind">
+                <option value="">כל הפעילויות</option>
+                <option value="watering">רק השקיה</option>
+                <option value="photos">רק עם תמונות</option>
+                <option value="done">רק הושלמו</option>
+                <option value="draft">רק טיוטות</option>
+                <option value="notes">רק עם הערות</option>
+              </select>
+            </label>
+
+            <Button className="w-full self-end md:w-auto" type="submit" variant="secondary">
+              <Icon name="filter_alt" />
+              סנן
+            </Button>
+          </form>
+
+          {hasActiveFilters ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {selectedPlanterName ? (
+                <span className="rounded-full bg-surface-plain px-3 py-1 text-xs font-semibold text-primary">
+                  {selectedPlanterName}
+                </span>
+              ) : null}
+              {selectedPlantName ? (
+                <span className="rounded-full bg-surface-plain px-3 py-1 text-xs font-semibold text-primary">
+                  {selectedPlantName}
+                </span>
+              ) : null}
+              {selectedKindLabel ? (
+                <span className="rounded-full bg-surface-plain px-3 py-1 text-xs font-semibold text-primary">
+                  {selectedKindLabel}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+
+        {filteredLogs.length === 0 ? (
           <ReadState
-            title="אין עדיין יומנים"
-            description="אפשר להתחיל בבדיקה חדשה ולשמור צילום ראשון מול השרת."
+            title={logs.length === 0 ? "אין עדיין יומנים" : "אין תוצאות למסננים"}
+            description={
+              logs.length === 0
+                ? "אפשר להתחיל בבדיקה חדשה ולשמור צילום ראשון מול השרת."
+                : "נסה לנקות או לשנות את המסננים כדי לראות עוד רשומות."
+            }
             actions={
-              <Button href="/logs/new">
-                <Icon name="add_photo_alternate" />
-                פתח בדיקה חדשה
-              </Button>
+              logs.length === 0 ? (
+                <Button href="/logs/new">
+                  <Icon name="add_photo_alternate" />
+                  פתח בדיקה חדשה
+                </Button>
+              ) : (
+                <Button href="/logs" variant="secondary">
+                  <Icon name="filter_alt_off" />
+                  נקה מסננים
+                </Button>
+              )
             }
           />
         ) : (
           <section className="rounded-[1.6rem] bg-surface-low p-2 shadow-paper sm:p-3">
             <div className="divide-y divide-[rgba(141,109,95,0.12)]">
-              {logs.map((log, index) => {
+              {filteredLogs.map((log, index) => {
                 const photo = log.photo_urls[0] ?? null;
 
                 return (
@@ -83,7 +280,7 @@ export default async function LogsPage() {
                   >
                     <div className="relative flex justify-center">
                       <span className="mt-2 h-2.5 w-2.5 rounded-full bg-terracotta" />
-                      {index < logs.length - 1 ? (
+                      {index < filteredLogs.length - 1 ? (
                         <span className="absolute bottom-[-22px] top-5 w-px bg-[rgba(141,109,95,0.2)]" />
                       ) : null}
                     </div>
