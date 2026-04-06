@@ -9,10 +9,12 @@ export interface PhotoReviewItem {
 }
 
 export interface PlantPhotoReview {
+  followUpQuestion: string | null;
   contextNotes: string[];
   headline: string;
   readyToContinue: boolean;
   requestedPhotos: string[];
+  state: "needs_more_photos" | "needs_context" | "ready";
   summary: string;
 }
 
@@ -20,6 +22,7 @@ interface BuildPlantPhotoReviewInput {
   plant: PlantDetailRead;
   savedPhotoCount: number;
   plantLogCount: number;
+  verificationAnswer?: string;
 }
 
 export function buildPhotoReview(
@@ -97,6 +100,7 @@ export function buildPlantPhotoReview({
   plant,
   savedPhotoCount,
   plantLogCount,
+  verificationAnswer,
 }: BuildPlantPhotoReviewInput): PlantPhotoReview {
   const contextNotes = [
     plant.last_watered
@@ -115,6 +119,11 @@ export function buildPlantPhotoReview({
   }
 
   const requestedPhotos: string[] = [];
+  const answerProvided = verificationAnswer?.trim().length ? true : false;
+  const needsCloseup =
+    savedPhotoCount < 2 &&
+    (plant.status === "צמא" || plant.status === "עומס חום" || Boolean(plant.issues[0]));
+
   if (savedPhotoCount === 1) {
     requestedPhotos.push(
       plant.planter?.name === "עץ פינתי"
@@ -123,10 +132,7 @@ export function buildPlantPhotoReview({
     );
   }
 
-  if (
-    (plant.status === "צמא" || plant.status === "עומס חום") &&
-    savedPhotoCount < 2
-  ) {
+  if ((plant.status === "צמא" || plant.status === "עומס חום") && savedPhotoCount < 2) {
     requestedPhotos.push("כדאי לצרף גם צילום של המצע ובסיס האדנית לפני שממשיכים.");
   }
 
@@ -134,15 +140,56 @@ export function buildPlantPhotoReview({
     requestedPhotos.push(`כדאי צילום נוסף שמבודד את ${plant.issues[0]}.`);
   }
 
-  const readyToContinue = requestedPhotos.length === 0;
+  const followUpQuestion =
+    plant.follow_up_questions[0] &&
+    (plant.status === "לא ודאי" || Boolean(plant.uncertainty)) &&
+    !answerProvided
+      ? plant.follow_up_questions[0]
+      : null;
+
+  if (savedPhotoCount === 0) {
+    return {
+      state: "needs_more_photos",
+      headline: "צריך צילום ראשון כדי להתחיל",
+      summary: `צלם עכשיו את ${plant.name_he} כדי שנוכל לבדוק אם צריך עוד זווית או שאפשר לסיים.`,
+      requestedPhotos: [],
+      contextNotes,
+      followUpQuestion: null,
+      readyToContinue: false,
+    };
+  }
+
+  if (needsCloseup) {
+    return {
+      state: "needs_more_photos",
+      headline: "כדאי להוסיף עוד צילום אחד",
+      summary: `יש כבר חומר ראשוני עבור ${plant.name_he}, אבל עדיף עוד זווית אחת לפני שליחה.`,
+      requestedPhotos,
+      contextNotes,
+      followUpQuestion: null,
+      readyToContinue: false,
+    };
+  }
+
+  if (followUpQuestion) {
+    return {
+      state: "needs_context",
+      headline: "צריך תשובה קצרה אחת לפני שליחה",
+      summary: `התמונות כבר מספיק טובות, אבל חסר פרט אחד קטן כדי לסגור את הבדיקה של ${plant.name_he}.`,
+      requestedPhotos: [],
+      contextNotes,
+      followUpQuestion,
+      readyToContinue: false,
+    };
+  }
 
   return {
-    headline: readyToContinue ? "יש מספיק חומר כדי להמשיך" : "כדאי להוסיף עוד צילום אחד",
-    summary: readyToContinue
-      ? `התמונות נשמרו עבור ${plant.name_he}, ויש עכשיו מספיק חומר להשוואה ולהמשך לצמח הבא.`
-      : `התמונות נשמרו עבור ${plant.name_he}, אבל לפני שממשיכים עדיף להשלים עוד זווית אחת כדי לשפר את ההמשך.`,
-    requestedPhotos,
+    state: "ready",
+    headline: "יש מספיק חומר כדי להמשיך",
+    summary: `התמונות נשמרו עבור ${plant.name_he}, ואין כרגע עוד משימות לפני השליחה.`,
+    requestedPhotos: [],
     contextNotes,
-    readyToContinue,
+    followUpQuestion: null,
+    readyToContinue: true,
   };
 }
