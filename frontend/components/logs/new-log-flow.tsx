@@ -781,11 +781,7 @@ export function NewLogFlow({
 
         {!review?.readyToContinue ? (
           <p className="mt-3 text-sm text-on-surface-muted">
-            {review?.state === "needs_more_photos"
-              ? "לפני השליחה צריך לצלם עוד זווית אחת לפחות."
-              : review?.state === "needs_context"
-                ? "לפני השליחה צריך לענות על השאלה שמופיעה למעלה."
-                : "קודם צריך לשמור לפחות תמונה אחת."}
+            קודם צריך לשמור צילום אחד כדי לשלוח.
           </p>
         ) : null}
 

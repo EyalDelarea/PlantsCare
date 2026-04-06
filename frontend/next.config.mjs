@@ -1,5 +1,14 @@
+const allowedDevOrigins = (
+  process.env.ALLOWED_DEV_ORIGINS ??
+  "localhost,127.0.0.1,127.0.0.1"
+)
+  .split(",")
+  .map((value) => value.trim())
+  .filter(Boolean);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins,
   async headers() {
     return [
       {
