@@ -118,35 +118,6 @@ export function buildPlantPhotoReview({
     contextNotes.push(`שאלת אימות פתוחה: ${plant.follow_up_questions[0]}`);
   }
 
-  const requestedPhotos: string[] = [];
-  const answerProvided = verificationAnswer?.trim().length ? true : false;
-  const needsCloseup =
-    savedPhotoCount < 2 &&
-    (plant.status === "צמא" || plant.status === "עומס חום" || Boolean(plant.issues[0]));
-
-  if (savedPhotoCount === 1) {
-    requestedPhotos.push(
-      plant.planter?.name === "עץ פינתי"
-        ? "הוסף גם צילום קרוב של אזור חלש או יבש בכתר."
-        : "הוסף גם צילום קרוב של האזור שנראה חריג או של בסיס הצמח.",
-    );
-  }
-
-  if ((plant.status === "צמא" || plant.status === "עומס חום") && savedPhotoCount < 2) {
-    requestedPhotos.push("כדאי לצרף גם צילום של המצע ובסיס האדנית לפני שממשיכים.");
-  }
-
-  if (plant.issues[0] && savedPhotoCount < 2) {
-    requestedPhotos.push(`כדאי צילום נוסף שמבודד את ${plant.issues[0]}.`);
-  }
-
-  const followUpQuestion =
-    plant.follow_up_questions[0] &&
-    (plant.status === "לא ודאי" || Boolean(plant.uncertainty)) &&
-    !answerProvided
-      ? plant.follow_up_questions[0]
-      : null;
-
   if (savedPhotoCount === 0) {
     return {
       state: "needs_more_photos",
@@ -159,34 +130,24 @@ export function buildPlantPhotoReview({
     };
   }
 
-  if (needsCloseup) {
-    return {
-      state: "needs_more_photos",
-      headline: "כדאי להוסיף עוד צילום אחד",
-      summary: `יש כבר חומר ראשוני עבור ${plant.name_he}, אבל עדיף עוד זווית אחת לפני שליחה.`,
-      requestedPhotos,
-      contextNotes,
-      followUpQuestion: null,
-      readyToContinue: false,
-    };
-  }
+  const hasKnownIssue = Boolean(plant.issues[0]);
+  const answerProvided = verificationAnswer?.trim().length ? true : false;
+  const reviewSummary =
+    plant.ai_summary ??
+    (plant.status === "ללא נתונים"
+      ? `זו בדיקה ראשונה של ${plant.name_he}. התמונה נשמרה וכרגע אפשר להמשיך גם עם צילום אחד בלבד.`
+      : hasKnownIssue
+        ? `בתמונה של ${plant.name_he} עדיין שווה לעקוב אחרי ${plant.issues[0]}, אבל אין צורך לחייב עכשיו עוד צילום לפני השליחה.`
+        : `התמונה של ${plant.name_he} נשמרה ונראית מספיקה לבדיקה הראשונית כרגע.`);
 
-  if (followUpQuestion) {
-    return {
-      state: "needs_context",
-      headline: "צריך תשובה קצרה אחת לפני שליחה",
-      summary: `התמונות כבר מספיק טובות, אבל חסר פרט אחד קטן כדי לסגור את הבדיקה של ${plant.name_he}.`,
-      requestedPhotos: [],
-      contextNotes,
-      followUpQuestion,
-      readyToContinue: false,
-    };
+  if (plant.follow_up_questions[0] && !answerProvided) {
+    contextNotes.push(`אפשר להוסיף אחר כך: ${plant.follow_up_questions[0]}`);
   }
 
   return {
     state: "ready",
-    headline: "יש מספיק חומר כדי להמשיך",
-    summary: `התמונות נשמרו עבור ${plant.name_he}, ואין כרגע עוד משימות לפני השליחה.`,
+    headline: "סקירה ראשונית מוכנה",
+    summary: reviewSummary,
     requestedPhotos: [],
     contextNotes,
     followUpQuestion: null,

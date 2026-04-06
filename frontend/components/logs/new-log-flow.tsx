@@ -92,6 +92,8 @@ export function NewLogFlow({
   const [isReviewing, setIsReviewing] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const pendingPhotosRef = useRef<PendingPhoto[]>([]);
+  const draftLogRef = useRef<DailyLogRead | null>(null);
+  const savedPhotosRef = useRef<PhotoEntryRead[]>([]);
 
   const planterPlants = getPlanterPlants(plants, selectedPlanterId);
   const selectedPlanter =
@@ -116,6 +118,14 @@ export function NewLogFlow({
   useEffect(() => {
     pendingPhotosRef.current = pendingPhotos;
   }, [pendingPhotos]);
+
+  useEffect(() => {
+    draftLogRef.current = draftLog;
+  }, [draftLog]);
+
+  useEffect(() => {
+    savedPhotosRef.current = savedPhotos;
+  }, [savedPhotos]);
 
   useEffect(() => {
     return () => {
@@ -207,8 +217,8 @@ export function NewLogFlow({
       throw new Error("צריך לבחור צמח לפני יצירת טיוטה.");
     }
 
-    if (draftLog) {
-      return draftLog;
+    if (draftLogRef.current) {
+      return draftLogRef.current;
     }
 
     const created = await balconyApi.createLog({
@@ -219,6 +229,7 @@ export function NewLogFlow({
       plant_ids: [selectedPlant.id],
     });
     setDraftLog(created);
+    draftLogRef.current = created;
     return created;
   }
 
@@ -251,14 +262,16 @@ export function NewLogFlow({
         balconyApi.getLog(log.id),
       ]);
 
-      const mergedPhotos = mergePhotos(savedPhotos, uploaded);
+      const mergedPhotos = mergePhotos(savedPhotosRef.current, uploaded);
       const logsForPlant = logs.filter((item) =>
         item.plants.some((plant) => plant.slug === selectedPlant.slug),
       ).length;
 
       setPlantDetail(freshPlant);
       setDraftLog(freshLog);
+      draftLogRef.current = freshLog;
       setSavedPhotos(mergedPhotos);
+      savedPhotosRef.current = mergedPhotos;
       setPlantLogCount(logsForPlant);
       clearPendingBatch(batch.map((photo) => photo.id));
       setFlowMessage(
@@ -449,8 +462,8 @@ export function NewLogFlow({
               התמונה נשמרת ונבדקת מיד
             </h2>
             <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-              כל צילום נשמר בשרת, חוזר מיד למסך, ומפעיל בדיקה שמחליטה אם צריך עוד זווית
-              או שאפשר כבר לשלוח.
+              כל צילום נשמר בשרת, חוזר מיד למסך, ומפעיל סקירה ראשונית. צילום נוסף, אם תרצה
+              לצלם שוב, מצטרף לבדיקה ולא מוחק את הצילום הקודם.
             </p>
           </div>
           {selectedPlant ? (
@@ -534,9 +547,9 @@ export function NewLogFlow({
       <section className="rounded-[1.5rem] bg-surface-low p-4 shadow-paper md:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-on-surface-muted">4. מה צריך עכשיו</p>
+            <p className="text-sm font-semibold text-on-surface-muted">4. סקירה ראשונית</p>
             <h2 className="mt-2 font-headline text-xl font-extrabold md:text-2xl">
-              בדיקה מיידית לפי הצילום האחרון
+              סקירת AI מיידית לפי הצילום האחרון
             </h2>
           </div>
           {selectedPlant ? (
@@ -586,9 +599,10 @@ export function NewLogFlow({
 
           {review?.state === "ready" ? (
             <div className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 p-4">
-              <p className="font-semibold text-secondary">אין עוד משימות לפני שליחה</p>
+              <p className="font-semibold text-secondary">צילום אחד מספיק כרגע</p>
               <p className="mt-2 text-sm leading-6 text-on-surface-muted">
-                התמונות וההקשר מספיקים. אפשר פשוט לשלוח ולעבור לצמח הבא.
+                הסקירה הראשונית הושלמה על סמך מה שצילמת עכשיו. אפשר לשלוח מיד, או להוסיף עוד
+                צילום אם תרצה עוד הקשר.
               </p>
             </div>
           ) : null}
