@@ -14,10 +14,12 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
     .sort((left, right) => left.order_index - right.order_index);
 
   return (
-    <section className="overflow-hidden rounded-[2rem] bg-surface-low p-5 shadow-paper md:p-8">
+    <section className="overflow-hidden rounded-[1.7rem] bg-surface-low p-4 shadow-paper md:rounded-[2rem] md:p-8">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <h2 className="font-headline text-2xl font-extrabold text-primary">פריסת האדניות</h2>
+          <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
+            פריסת האדניות
+          </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-on-surface-muted">
             כל אדנית מוצגת בנפרד לפי הסדר במרפסת. לחץ על אדנית או על העץ, ואז נעבור לצמח שאתה
             רוצה לבדוק.
@@ -28,13 +30,13 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
         </span>
       </div>
 
-      <div className="mt-7 rounded-[1.75rem] bg-surface p-4 md:p-5">
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="mt-5 rounded-[1.45rem] bg-surface p-3 md:mt-7 md:rounded-[1.75rem] md:p-5">
+        <div className="grid gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-5">
           {planters.map((planter) => {
             return (
               <Link
                 key={planter.id}
-                className="paper-soft group flex min-h-[220px] flex-col justify-between rounded-[1.55rem] p-5 transition hover:-translate-y-1"
+                className="paper-soft group flex flex-col justify-between rounded-[1.3rem] p-4 transition hover:-translate-y-1 md:min-h-[220px] md:rounded-[1.55rem] md:p-5"
                 href={`/planters/${planter.id}`}
               >
                 <div>
@@ -46,7 +48,7 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
                   </p>
                 </div>
 
-                <div className="space-y-3">
+                <div className="mt-4 space-y-3">
                   {planter.plants.map((plant) => (
                     <div key={plant.id} className="flex items-center justify-between gap-2">
                       <div>
@@ -62,14 +64,14 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
                   ))}
                 </div>
 
-                <div className="pt-3 text-sm font-semibold text-primary">פתח אדנית</div>
+                <div className="pt-4 text-sm font-semibold text-primary">פתח אדנית</div>
               </Link>
             );
           })}
 
           {treePlanter ? (
             <Link
-              className="flex min-h-[220px] flex-col justify-between rounded-[1.55rem] bg-[#eef3e3] p-5 transition hover:-translate-y-1"
+              className="flex flex-col justify-between rounded-[1.3rem] bg-[#eef3e3] p-4 transition hover:-translate-y-1 md:min-h-[220px] md:rounded-[1.55rem] md:p-5"
               href={`/plants/${treePlanter.plants[0]?.slug ?? ""}`}
             >
               <div>
@@ -81,7 +83,7 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
                 </p>
               </div>
 
-              <div className="space-y-3">
+              <div className="mt-4 space-y-3">
                 <p className="text-sm leading-6 text-on-surface-muted">
                   צילום רחב של כל הכתר, ואז צילום קרוב אם יש אזור שנראה חלש או יבש.
                 </p>
@@ -90,7 +92,7 @@ export function BalconyMap({ balcony }: { balcony: BalconyRead }) {
                 ) : null}
               </div>
 
-              <div className="pt-3 text-sm font-semibold text-secondary">פתח את העץ</div>
+              <div className="pt-4 text-sm font-semibold text-secondary">פתח את העץ</div>
             </Link>
           ) : null}
         </div>

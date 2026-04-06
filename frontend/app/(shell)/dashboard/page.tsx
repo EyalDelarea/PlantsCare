@@ -56,56 +56,66 @@ export default async function DashboardPage() {
     }
 
     return (
-      <div className="space-y-8 md:space-y-10">
-        <section className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-4">
+      <div className="space-y-6 md:space-y-10">
+        <section className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-3">
             <p className="text-metric text-sm font-semibold uppercase tracking-[0.24em] text-primary">
               {balcony.location} · {balcony.orientation}
             </p>
-            <h1 className="font-headline text-4xl font-extrabold tracking-tight md:text-6xl">
+            <h1 className="font-headline text-3xl font-extrabold tracking-tight sm:text-4xl md:text-6xl">
               {balcony.name}
             </h1>
-            <p className="max-w-3xl text-lg leading-8 text-on-surface-muted">
+            <p className="max-w-3xl text-base leading-7 text-on-surface-muted sm:text-lg sm:leading-8">
               לוח מצב שקט למרפסת: מה דורש צילום, איפה ה-AI ממתין לשאלה, ומה מצב האדניות היום.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <Button href="/logs/new">
+          <div className="grid gap-3 sm:flex sm:flex-wrap">
+            <Button className="w-full sm:w-auto" href="/logs/new">
               <Icon name="photo_camera" />
               צילום חדש
             </Button>
-            <Button href="/planters" variant="secondary">
+            <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
               <Icon name="table_bar" />
               פתח אדניות
             </Button>
           </div>
         </section>
 
-        <section className="grid gap-4 md:grid-cols-3">
-          <div className="paper-soft rounded-[1.7rem] p-5">
-            <p className="text-sm text-on-surface-muted">צמחים הדורשים בדיקה</p>
-            <p className="mt-3 font-headline text-4xl font-extrabold text-primary">{attentionCount}</p>
+        <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+          <div className="paper-soft rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
+            <div className="flex items-end justify-between gap-3 md:block">
+              <p className="text-sm leading-6 text-on-surface-muted">צמחים הדורשים בדיקה</p>
+              <p className="font-headline text-3xl font-extrabold text-primary md:mt-3 md:text-4xl">
+                {attentionCount}
+              </p>
+            </div>
           </div>
-          <div className="paper-soft rounded-[1.7rem] p-5">
-            <p className="text-sm text-on-surface-muted">אדניות פעילות</p>
-            <p className="mt-3 font-headline text-4xl font-extrabold text-primary">
-              {mainPlanters.length}
-            </p>
+          <div className="paper-soft rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
+            <div className="flex items-end justify-between gap-3 md:block">
+              <p className="text-sm leading-6 text-on-surface-muted">אדניות פעילות</p>
+              <p className="font-headline text-3xl font-extrabold text-primary md:mt-3 md:text-4xl">
+                {mainPlanters.length}
+              </p>
+            </div>
           </div>
-          <div className="paper-soft rounded-[1.7rem] p-5">
-            <p className="text-sm text-on-surface-muted">השקיה אחרונה</p>
-            <p className="mt-3 font-headline text-3xl font-extrabold text-primary">
-              {formatWateredAt(recentPlants[0]?.last_watered ?? null)}
-            </p>
+          <div className="paper-soft col-span-2 rounded-[1.45rem] p-4 md:col-span-1 md:rounded-[1.7rem] md:p-5">
+            <div className="flex items-end justify-between gap-3 md:block">
+              <p className="text-sm leading-6 text-on-surface-muted">השקיה אחרונה</p>
+              <p className="font-headline text-2xl font-extrabold text-primary md:mt-3 md:text-3xl">
+                {formatWateredAt(recentPlants[0]?.last_watered ?? null)}
+              </p>
+            </div>
           </div>
         </section>
 
-        <section className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+        <section className="grid gap-5 lg:grid-cols-[1.15fr_0.85fr] lg:gap-8">
           <BalconyMap balcony={balcony} />
-          <section className="space-y-6 rounded-[2rem] bg-surface-low p-6 shadow-paper">
+          <section className="space-y-5 rounded-[1.7rem] bg-surface-low p-5 shadow-paper md:rounded-[2rem] md:p-6">
             <div>
-              <h2 className="font-headline text-2xl font-extrabold text-primary">דורש טיפול היום</h2>
+              <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
+                דורש טיפול היום
+              </h2>
               <p className="mt-2 text-sm leading-6 text-on-surface-muted">
                 צמחים שבהם כדאי לצלם, לבדוק, או לענות לשאלת אימות.
               </p>
@@ -118,7 +128,7 @@ export default async function DashboardPage() {
                 .map((plant) => (
                   <Link
                     key={plant.slug}
-                    className="paper-soft flex items-center justify-between rounded-[1.5rem] px-4 py-4 transition hover:-translate-y-0.5"
+                    className="paper-soft flex items-center justify-between rounded-[1.35rem] px-4 py-3 transition hover:-translate-y-0.5 md:rounded-[1.5rem] md:py-4"
                     href={`/plants/${plant.slug}`}
                   >
                     <div>
@@ -132,7 +142,7 @@ export default async function DashboardPage() {
 
               {treePlanter?.plants[0] ? (
                 <Link
-                  className="paper-soft flex items-center justify-between rounded-[1.5rem] px-4 py-4 transition hover:-translate-y-0.5"
+                  className="paper-soft flex items-center justify-between rounded-[1.35rem] px-4 py-3 transition hover:-translate-y-0.5 md:rounded-[1.5rem] md:py-4"
                   href={`/plants/${treePlanter.plants[0].slug}`}
                 >
                   <div>
@@ -146,7 +156,7 @@ export default async function DashboardPage() {
               ) : null}
             </div>
 
-            <div className="assistant-wash rounded-[1.7rem] p-5">
+            <div className="assistant-wash rounded-[1.45rem] p-4 md:rounded-[1.7rem] md:p-5">
               <div className="flex items-center gap-3">
                 <Icon className="text-tertiary" filled name="auto_awesome" />
                 <p className="font-semibold text-caution">סיכום AI</p>
@@ -160,16 +170,18 @@ export default async function DashboardPage() {
           </section>
         </section>
 
-        <section className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr]">
-          <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-            <div className="flex items-center justify-between gap-4">
+        <section className="grid gap-5 lg:grid-cols-[0.95fr_1.05fr] lg:gap-8">
+          <section className="rounded-[1.7rem] bg-surface-low p-5 shadow-paper md:rounded-[2rem] md:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="font-headline text-2xl font-extrabold text-primary">פעילות אחרונה</h2>
+                <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
+                  פעילות אחרונה
+                </h2>
                 <p className="mt-2 text-sm leading-6 text-on-surface-muted">
                   צמחים שנבדקו לאחרונה לפי זמן השקיה.
                 </p>
               </div>
-              <Button href="/planters" variant="secondary">
+              <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
                 <Icon name="table_bar" />
                 כל האדניות
               </Button>
@@ -177,7 +189,7 @@ export default async function DashboardPage() {
 
             <div className="mt-6 space-y-4">
               {recentPlants.slice(0, 3).map((plant) => (
-                <div key={plant.slug} className="paper-soft rounded-[1.6rem] p-4">
+                <div key={plant.slug} className="paper-soft rounded-[1.35rem] p-4 md:rounded-[1.6rem]">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <p className="font-semibold">{plant.name_he}</p>
@@ -198,15 +210,17 @@ export default async function DashboardPage() {
             </div>
           </section>
 
-          <section className="rounded-[2rem] bg-surface-low p-6 shadow-paper">
-            <div className="flex items-center justify-between gap-4">
+          <section className="rounded-[1.7rem] bg-surface-low p-5 shadow-paper md:rounded-[2rem] md:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="font-headline text-2xl font-extrabold text-primary">מצב האדניות</h2>
+                <h2 className="font-headline text-xl font-extrabold text-primary md:text-2xl">
+                  מצב האדניות
+                </h2>
                 <p className="mt-2 text-sm leading-6 text-on-surface-muted">
                   מבט מהיר על הסטטוס והצמחים בכל אדנית.
                 </p>
               </div>
-              <Button href="/planters" variant="secondary">
+              <Button className="w-full sm:w-auto" href="/planters" variant="secondary">
                 <Icon name="table_bar" />
                 כל האדניות
               </Button>
@@ -222,7 +236,7 @@ export default async function DashboardPage() {
                 return (
                   <Link
                     key={planter.id}
-                    className="paper-soft rounded-[1.6rem] p-4 transition hover:-translate-y-0.5"
+                    className="paper-soft rounded-[1.35rem] p-4 transition hover:-translate-y-0.5 md:rounded-[1.6rem]"
                     href={`/planters/${planter.id}`}
                   >
                     <div className="flex items-start justify-between gap-4">

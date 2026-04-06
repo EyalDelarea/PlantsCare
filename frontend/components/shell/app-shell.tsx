@@ -111,26 +111,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="flex-1 px-4 pb-28 pt-6 md:px-6 md:pb-10 lg:px-10">
+          <main className="flex-1 px-4 pb-24 pt-5 md:px-6 md:pb-10 md:pt-6 lg:px-10">
             <div className="mx-auto max-w-7xl">{children}</div>
           </main>
         </div>
       </div>
 
-      <nav className="safe-pb fixed bottom-0 left-0 right-0 z-50 px-3 pt-2 lg:hidden">
-        <div className="soft-dock mx-auto grid max-w-xl grid-cols-5 gap-1 rounded-[1.8rem] p-2">
+      <nav className="safe-pb fixed bottom-0 left-0 right-0 z-50 px-2 pb-1 pt-2 lg:hidden">
+        <div className="soft-dock mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[1.45rem] border border-white/40 p-1.5">
           {navItems.map((item) => {
             const active = activeSection === item.key;
             return (
               <Link
                 key={item.href}
                 className={cn(
-                  "flex flex-col items-center gap-1 rounded-[1.2rem] px-2 py-2 text-[11px] font-medium transition",
+                  "flex flex-col items-center gap-1 rounded-[1rem] px-1 py-2 text-[10px] font-medium transition",
                   active ? "bg-surface-plain text-primary shadow-paper" : "text-on-surface-muted",
                 )}
                 href={item.href}
               >
-                <Icon className={cn("text-[1.35rem]", active && "fill")} name={item.icon} />
+                <Icon className={cn("text-[1.2rem]", active && "fill")} name={item.icon} />
                 <span>{item.label}</span>
               </Link>
             );
