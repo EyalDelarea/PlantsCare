@@ -92,25 +92,22 @@ else:
 )"
 archive_name="${download_url##*/}"
 
-# If it already exists, we might still want to update it if the version changed.
-# The simplest "always updated" logic is to re-download if the version (filename) is different or just always re-apply if forced.
-# For now, we'll check if the directory exists and has the config.
-if [[ -d "$runner_dir" ]]; then
-  echo "Runner directory exists. Checking for updates..."
-  # If we want to be truly "always updated", we can check the current version vs latest.
-  # But the user said "it should always be updated", implying the current script was too lazy.
-  
-  # Check if we should re-install (e.g. if the binary is old)
-  # To keep it simple and robust, if the archive name is different from what might be there, we can update.
-  # Or we just always refresh the binaries if they don't match the expected SHA.
-fi
-
 if [[ ! -f "$runner_dir/config.sh" ]] || [[ "${FORCE_UPDATE:-false}" == "true" ]]; then
   echo "Installing/Updating runner in $runner_dir..."
   # Stop service if running
   uid="$(id -u)"
   launchctl bootout "gui/${uid}" "$launch_agent_path" >/dev/null 2>&1 || true
 
+  # If it exists, unregister it first
+  if [[ -f "$runner_dir/config.sh" ]] && [[ -f "$runner_dir/.runner" ]]; then
+    echo "Removing existing runner configuration..."
+    cd "$runner_dir"
+    remove_token="$(gh api "repos/$owner/$repo/actions/runners/remove-token" -X POST --jq .token)"
+    ./config.sh remove --token "$remove_token" || echo "Warning: Could not remove old runner configuration (might be already gone)."
+    cd "$ROOT_DIR"
+  fi
+
+  rm -rf "$runner_dir"
   mkdir -p "$runner_dir"
   cd "$runner_dir"
 
