@@ -113,6 +113,12 @@ GitHub Actions now covers:
 
 The workflows are now configured for a repository-level self-hosted runner on this Mac. Setup details live in [docs/self-hosted-runner.md](docs/self-hosted-runner.md).
 
+Important self-hosted notes:
+
+- install `python3.12` locally on the runner Mac with `brew install python@3.12`
+- Node 20 is still provisioned by `actions/setup-node`
+- if you want parallel job execution, add a second runner instance on the same Mac with `RUNNER_SUFFIX=2 bash scripts/setup-self-hosted-runner.sh`
+
 ## Local Quality Commands
 
 ```bash

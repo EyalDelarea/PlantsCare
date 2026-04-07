@@ -25,16 +25,36 @@ case "$arch" in
 esac
 
 runner_root="${RUNNER_ROOT:-$HOME/.local/share/github-runners}"
-runner_dir="${RUNNER_DIR:-$runner_root/${repo}-macos-${runner_arch}}"
-runner_name="${RUNNER_NAME:-$(hostname -s)-${repo}}"
+runner_suffix="${RUNNER_SUFFIX:-}"
+suffix_segment=""
+if [[ -n "$runner_suffix" ]]; then
+  suffix_segment="-$runner_suffix"
+fi
+runner_dir="${RUNNER_DIR:-$runner_root/${repo}-macos-${runner_arch}${suffix_segment}}"
+runner_name="${RUNNER_NAME:-$(hostname -s)-${repo}${suffix_segment}}"
 runner_labels="${RUNNER_LABELS:-balcony}"
 owner_lc="$(printf '%s' "$owner" | tr '[:upper:]' '[:lower:]')"
 repo_lc="$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')"
-service_label="com.github.actions.${owner_lc}.${repo_lc}.runner"
+service_suffix=""
+if [[ -n "$runner_suffix" ]]; then
+  service_suffix=".$(printf '%s' "$runner_suffix" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-')"
+fi
+service_label="com.github.actions.${owner_lc}.${repo_lc}.runner${service_suffix}"
 launch_agent_path="${LAUNCH_AGENT_PATH:-$HOME/Library/LaunchAgents/${service_label}.plist}"
 
 mkdir -p "$runner_root"
 mkdir -p "$(dirname "$launch_agent_path")"
+
+if ! command -v gh >/dev/null 2>&1; then
+  echo "GitHub CLI is required. Install it first and run 'gh auth login'." >&2
+  exit 1
+fi
+
+if ! command -v python3.12 >/dev/null 2>&1; then
+  echo "python3.12 is required for this repo's self-hosted workflows." >&2
+  echo "Install it with: brew install python@3.12" >&2
+  exit 1
+fi
 
 download_json="$(gh api "repos/$owner/$repo/actions/runners/downloads")"
 download_url="$(
