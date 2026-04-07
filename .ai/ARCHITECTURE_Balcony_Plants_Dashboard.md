@@ -158,7 +158,8 @@ Responsibilities:
 - `GET /api/balcony`
 - `GET /api/planters`
 - `GET /api/plants`
-- `GET /api/plants/:id`
+- `GET /api/plants/:slug`
+- `GET /api/plants/:slug/status-history`
 
 ## Daily logs
 - `GET /api/logs`
@@ -287,18 +288,22 @@ Do not allow freeform “confident sounding” output without structure.
 
 ---
 
-## 12. MVP Implementation Order
-1. Project setup
-2. Auth
-3. Balcony config seed data
-4. Dashboard and balcony map
-5. Photo upload + storage
-6. Daily logs and watering events
-7. AI analysis queue
-8. Follow-up question flow
-9. Plant detail pages
-10. Compare view
-11. Hebrew + RTL polish
+## 12. What Has Been Built
+
+All of the following are implemented in the current codebase:
+
+- Auth (JWT, bcrypt, seed user)
+- Balcony config seed data (4 planters + corner tree + 13 plants)
+- Dashboard and balcony map (live data)
+- Photo upload + MinIO storage + thumbnail generation
+- Daily logs and watering events
+- Async AI analysis queue (Redis worker, ollama/gemma4/claude/gemini adapters)
+- Plant detail pages with gallery, status history, and analysis state
+- Compare view
+- Hebrew RTL UI
+
+For what remains to be built, see the roadmap:
+`docs/superpowers/specs/2026-04-07-product-roadmap-design.md`
 
 ---
 

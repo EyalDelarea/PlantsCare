@@ -480,6 +480,7 @@ This product should be built as a real web app with frontend, backend, database,
 - heat_sensitivity
 - watering_style
 - ai_monitoring_rules
+- planted_at (nullable date — when the plant was bought/planted; used for AI age context and timeline start)
 
 ### Planter
 - id
@@ -548,26 +549,34 @@ This product should be built as a real web app with frontend, backend, database,
 
 ---
 
-## 15. MVP Scope Recommendation
-Include in MVP:
-- auth
-- dashboard
+## 15. Build Status
+
+The following features have been built and are in the current codebase:
+
+- auth (JWT backend — frontend login UX still in progress, see M0)
+- dashboard (live balcony data)
 - balcony map
 - plant / planter pages
-- photo upload
+- photo upload + storage (MinIO)
 - photo history
 - daily logs
 - watering logs
-- AI analysis with follow-up questions
-- Hebrew + RTL support
-- photo storage
+- async AI analysis (ollama/gemma4, claude, gemini adapters)
+- Hebrew + RTL UI
 
-Defer:
+Still in progress — see `docs/superpowers/specs/2026-04-07-product-roadmap-design.md` for the full roadmap:
+
+- M0: frontend auth UX, backdating, historical entry, settings wiring
+- M1: smooth daily check-in loop, AI follow-up wiring, plant progress tracking
+- M2: photo comparison, plant-specific prompts, health scores, alerts
+- M3: per-plant chat, rich knowledge base, persistent plant notes
+
+Permanently out of scope:
 - advanced weather automation
 - push notifications
-- treatment protocols
 - multi-user collaboration
-- advanced disease library
+- social/community features
+- plant marketplace or e-commerce
 
 ---
 

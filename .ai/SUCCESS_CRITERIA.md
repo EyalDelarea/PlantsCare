@@ -24,7 +24,7 @@ It is the validation checklist that should be used before calling the local stac
 | 2.1 | Root redirects to `/dashboard` | `curl -s -o /dev/null -w "%{redirect_url}" http://localhost:3000` contains `/dashboard` |
 | 2.2 | Backend auth API returns a JWT for the seed user | `POST /api/auth/login` with `SEED_USERNAME` / `SEED_PASSWORD` returns `access_token` |
 | 2.3 | Invalid credentials return `401` | `POST /api/auth/login` with a wrong password returns `401` |
-| 2.4 | Frontend auth is not yet enforced | Verify there is no `/login` route and that main navigation is accessible without a UI login flow |
+| 2.4 | **Known gap:** Frontend auth UX is not yet implemented | There is no `/login` route — the frontend is accessible without login. This is a known M0 gap (issue #1). Do not treat this as a passing criterion; treat it as a reminder that auth wiring is incomplete. |
 
 ---
 

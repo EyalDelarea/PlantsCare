@@ -3,9 +3,15 @@
 This folder contains the core planning documents for the balcony plant dashboard.
 
 ## Files
-- `PRD_Balcony_Plants_Dashboard.md` — product requirements, balcony mapping, plant-care logic, AI behavior, and MVP scope
-- `ARCHITECTURE_Balcony_Plants_Dashboard.md` — recommended technical architecture, module breakdown, storage model, and implementation order
+- `PRD_Balcony_Plants_Dashboard.md` — product requirements, balcony mapping, plant-care logic, AI behavior, and build status
+- `ARCHITECTURE_Balcony_Plants_Dashboard.md` — technical architecture, module breakdown, storage model, and what has been built
 - `SUCCESS_CRITERIA.md` — machine-verifiable done criteria; agent must validate all sections before declaring work complete
+
+## Roadmap and planned work
+The living roadmap with GitHub milestones M0–M3 and all user stories lives here:
+`docs/superpowers/specs/2026-04-07-product-roadmap-design.md`
+
+Each GitHub issue in https://github.com/EyalDelarea/PlantsCare/issues maps to a user story in that roadmap. Read the roadmap before picking up any issue.
 
 ## Intended use by coding agents
 A coding agent should:
