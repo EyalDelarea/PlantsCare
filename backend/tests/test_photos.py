@@ -61,8 +61,8 @@ def test_upload_photos_persists_entries_and_streams_assets(client, db, monkeypat
         assert response.status_code == 201
         body = response.json()
         assert len(body) == 2
-        assert body[0]["image_url"] == "/api/backend/photos/5/image"
-        assert body[0]["thumbnail_url"] == "/api/backend/photos/5/thumbnail"
+        assert body[0]["image_url"].startswith("/api/backend/photos/5/image?v=")
+        assert body[0]["thumbnail_url"].startswith("/api/backend/photos/5/thumbnail?v=")
 
         photos = db.query(PhotoEntry).order_by(PhotoEntry.id.asc()).all()
         assert len(photos) == 6
@@ -95,6 +95,7 @@ def test_upload_photos_persists_entries_and_streams_assets(client, db, monkeypat
 
         image_response = client.get("/api/photos/5/image")
         assert image_response.status_code == 200
+        assert image_response.headers["cache-control"] == "private, no-store, max-age=0"
         assert image_response.headers["content-type"] == "image/png"
 
         thumbnail_response = client.get("/api/photos/5/thumbnail")

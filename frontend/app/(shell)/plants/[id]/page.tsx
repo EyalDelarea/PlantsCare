@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { StatusPill } from "@/components/ui/status-pill";
 import { balconyApi } from "@/lib/api";
 import type { HealthStatus } from "@/lib/types";
-import { cn, formatHebrewDate, percent, relativeDays } from "@/lib/utils";
+import { cn, formatHebrewDate, formatPhotoDateLabel, percent, relativeDays } from "@/lib/utils";
 
 function formatMetric(value: number | null | undefined, suffix = "") {
   return value === null || value === undefined ? "לא זמין" : `${value}${suffix}`;
@@ -51,7 +51,21 @@ export default async function PlantDetailPage({
       ? `/logs/new?planter=${planter.id}&plant=${plant.slug}`
       : `/logs/new?plant=${plant.slug}`;
     const timeline = statusHistory.length > 0 ? statusHistory : plant.timeline;
-    const gallery = plant.gallery.length > 0 ? plant.gallery : plant.image ? [plant.image] : [];
+    const gallery =
+      plant.gallery.length > 0
+        ? plant.gallery
+        : plant.image
+          ? [
+              {
+                id: -1,
+                image_url: plant.image,
+                thumbnail_url: plant.image,
+                capture_date: null,
+                view_type: null,
+                uploaded_at: null,
+              },
+            ]
+          : [];
     const lastInspectionHint = plant.last_watered
       ? `מסלול בדיקה · בדיקה אחרונה ${relativeDays(plant.last_watered)}`
       : "מסלול בדיקה · לא בוצעה בדיקה עדיין";
@@ -107,20 +121,18 @@ export default async function PlantDetailPage({
                 </Link>
               </div>
               <div className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-1">
-                {gallery.map((image, index) => (
+                {gallery.map((photo, index) => (
                   <div
-                    key={`${plant.slug}-${image}`}
+                    key={`${plant.slug}-${photo.id}-${index}`}
                     className="min-w-[148px] overflow-hidden rounded-[1.4rem] bg-surface-plain"
                   >
                     <img
                       alt={`${plant.name_he} ${index + 1}`}
                       className="aspect-square w-[148px] object-cover"
-                      src={image}
+                      src={photo.thumbnail_url ?? photo.image_url}
                     />
                     <div className="p-3">
-                      <p className="text-sm font-semibold">
-                        {index === 0 ? "היום" : index === 1 ? "לפני שבוע" : "לפני שבועיים"}
-                      </p>
+                      <p className="text-sm font-semibold">{formatPhotoDateLabel(photo)}</p>
                     </div>
                   </div>
                 ))}

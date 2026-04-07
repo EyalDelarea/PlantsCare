@@ -28,6 +28,14 @@ export function formatMetricDateTime(input: string) {
   }).format(new Date(input));
 }
 
+export function formatPhotoDateLabel(photo: {
+  capture_date?: string | null;
+  uploaded_at?: string | null;
+}) {
+  const value = photo.capture_date ?? photo.uploaded_at;
+  return value ? formatHebrewDate(value) : "ללא תאריך";
+}
+
 export function percent(value: number) {
   return `${Math.round(value * 100)}%`;
 }

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.deps import get_db
 from app.models import AIAnalysis, DailyLog, PhotoEntry, Plant, PlantStatusHistory
 from app.schemas.photo import PhotoEntryRead
+from app.services.photo_urls import versioned_photo_url
 from app.services.storage import StorageError, StorageService, get_storage_service
 
 router = APIRouter(prefix="/api/photos", tags=["photos"])
@@ -27,8 +28,8 @@ def _proxy_asset_path(photo_id: int, variant: str) -> str:
 
 
 def _serialize_photo(photo: PhotoEntry) -> PhotoEntryRead:
-    image_url = photo.image_url or _proxy_asset_path(photo.id, "image")
-    thumbnail_url = photo.thumbnail_url or image_url
+    image_url = versioned_photo_url(photo.image_url or _proxy_asset_path(photo.id, "image"), photo.uploaded_at)
+    thumbnail_url = versioned_photo_url(photo.thumbnail_url or photo.image_url or _proxy_asset_path(photo.id, "image"), photo.uploaded_at)
     return PhotoEntryRead(
         id=photo.id,
         daily_log_id=photo.daily_log_id,
@@ -352,7 +353,7 @@ def _stream_photo_bytes(
     return Response(
         content=payload,
         media_type=media_type,
-        headers={"Cache-Control": "public, max-age=86400"},
+        headers={"Cache-Control": "private, no-store, max-age=0"},
     )
 
 

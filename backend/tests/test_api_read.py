@@ -343,10 +343,12 @@ def test_get_plant_returns_detail_payload(client, db):
     assert body["slug"] == "white-chrysanthemum"
     assert body["status"] == "צמא"
     assert body["planter"]["name"] == "אדנית 1"
-    assert body["gallery"] == [
+    assert [item["image_url"] for item in body["gallery"]] == [
         "https://example.com/chrysanthemum-2.jpg",
         "https://example.com/chrysanthemum-1.jpg",
     ]
+    assert body["gallery"][0]["capture_date"] == "2026-04-06"
+    assert body["gallery"][0]["view_type"] == "close"
     assert body["metrics"]["temperature_c"] == 29
     assert body["analysis_id"] is not None
     assert body["analysis_status"] == "done"

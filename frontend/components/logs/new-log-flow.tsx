@@ -37,8 +37,9 @@ interface PendingPhoto {
 }
 
 interface UploadReceipt {
-  photoCount: number;
+  batchPhotoCount: number;
   plantName: string;
+  totalPhotoCount: number;
   uploadedAt: string;
 }
 
@@ -99,6 +100,7 @@ export function NewLogFlow({
   const [temperatureValue, setTemperatureValue] = useState("");
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [savedPhotos, setSavedPhotos] = useState<PhotoEntryRead[]>([]);
+  const [latestUploadedPhotos, setLatestUploadedPhotos] = useState<PhotoEntryRead[]>([]);
   const [draftLog, setDraftLog] = useState<DailyLogRead | null>(null);
   const [plantLogCount, setPlantLogCount] = useState(0);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -207,6 +209,7 @@ export function NewLogFlow({
   useEffect(() => {
     setDraftLog(null);
     setSavedPhotos([]);
+    setLatestUploadedPhotos([]);
     setPlantLogCount(0);
     setVerificationAnswer("");
     setOptionalNote("");
@@ -291,11 +294,13 @@ export function NewLogFlow({
       setDraftLog(freshLog);
       draftLogRef.current = freshLog;
       setSavedPhotos(mergedPhotos);
+      setLatestUploadedPhotos(uploaded);
       savedPhotosRef.current = mergedPhotos;
       setPlantLogCount(logsForPlant);
       setLastUploadReceipt({
-        photoCount: mergedPhotos.length,
+        batchPhotoCount: uploaded.length,
         plantName: freshPlant.name_he,
+        totalPhotoCount: mergedPhotos.length,
         uploadedAt: new Date().toISOString(),
       });
       clearPendingBatch(batch.map((photo) => photo.id));
@@ -637,12 +642,17 @@ export function NewLogFlow({
                       {lastUploadReceipt.plantName} עודכן מיד, והסקירה הראשונית כבר מוכנה
                       להמשך.
                     </p>
+                    <p className="mt-2 text-xs text-on-surface-muted">
+                      {lastUploadReceipt.totalPhotoCount === lastUploadReceipt.batchPhotoCount
+                        ? "זה כל מה ששמור כרגע בטיוטה הזו."
+                        : `בסך הכול שמורים ${lastUploadReceipt.totalPhotoCount} צילומים בטיוטה הזו.`}
+                    </p>
                   </div>
                   <div className="rounded-[1.15rem] bg-white/75 px-4 py-3 text-sm shadow-[inset_0_0_0_1px_rgba(225,191,180,0.45)]">
                     <p className="font-semibold text-on-surface">
-                      {lastUploadReceipt.photoCount === 1
-                        ? "צילום אחד נשמר"
-                        : `${lastUploadReceipt.photoCount} צילומים נשמרו`}
+                      {lastUploadReceipt.batchPhotoCount === 1
+                        ? "צילום אחד נשמר עכשיו"
+                        : `${lastUploadReceipt.batchPhotoCount} צילומים נשמרו עכשיו`}
                     </p>
                     <p className="mt-1 text-on-surface-muted">
                       {new Date(lastUploadReceipt.uploadedAt).toLocaleTimeString("he-IL", {
@@ -656,11 +666,15 @@ export function NewLogFlow({
             ) : null}
 
             <div className="flex items-center justify-between gap-3">
-              <p className="font-semibold">נשמר כבר לשרת</p>
-              <span className="text-sm text-on-surface-muted">{savedPhotos.length} תמונות</span>
+              <p className="font-semibold">הצילומים שנשמרו עכשיו</p>
+              <span className="text-sm text-on-surface-muted">
+                {latestUploadedPhotos.length === 1
+                  ? "תמונה אחת"
+                  : `${latestUploadedPhotos.length} תמונות`}
+              </span>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {savedPhotos.map((photo) => (
+              {latestUploadedPhotos.map((photo) => (
                 <div key={photo.id} className="overflow-hidden rounded-[1.15rem] bg-surface-plain">
                   {photo.thumbnail_url || photo.image_url ? (
                     <img

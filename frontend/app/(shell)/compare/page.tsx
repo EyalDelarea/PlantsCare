@@ -3,6 +3,15 @@ import { ReadState } from "@/components/read-state";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { balconyApi } from "@/lib/api";
+import { formatPhotoDateLabel } from "@/lib/utils";
+
+function formatCompareLabel(
+  photo: { capture_date?: string | null; uploaded_at?: string | null },
+  fallback: string,
+) {
+  const dateLabel = formatPhotoDateLabel(photo);
+  return dateLabel === "ללא תאריך" ? fallback : `${fallback} · ${dateLabel}`;
+}
 
 export default async function ComparePage({
   searchParams,
@@ -25,9 +34,23 @@ export default async function ComparePage({
     }
 
     const plant = await balconyApi.getPlant(slug);
-    const images = plant.gallery.length > 0 ? plant.gallery : plant.image ? [plant.image] : [];
+    const photos =
+      plant.gallery.length > 0
+        ? plant.gallery
+        : plant.image
+          ? [
+              {
+                id: -1,
+                image_url: plant.image,
+                thumbnail_url: plant.image,
+                capture_date: null,
+                view_type: null,
+                uploaded_at: null,
+              },
+            ]
+          : [];
 
-    if (images.length === 0) {
+    if (photos.length === 0) {
       return (
         <ReadState
           title="אין עדיין תמונות להשוואה"
@@ -42,8 +65,11 @@ export default async function ComparePage({
       );
     }
 
-    const after = images[0];
-    const before = images[1] ?? images[0];
+    const after = photos[0];
+    const before = photos[1] ?? photos[0];
+    const afterLabel = formatCompareLabel(after, "הצילום האחרון");
+    const beforeLabel =
+      photos.length > 1 ? formatCompareLabel(before, "זה שלפניו") : "אותו צילום";
 
     return (
       <div className="space-y-6 md:space-y-8">
@@ -68,27 +94,25 @@ export default async function ComparePage({
         <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="min-w-0 space-y-4 lg:col-span-8">
             <CompareSlider
-              after={after}
-              afterLabel="הצילום הנוכחי"
-              before={before}
-              beforeLabel="הצילום הקודם"
+              after={after.image_url}
+              afterLabel={afterLabel}
+              before={before.image_url}
+              beforeLabel={beforeLabel}
             />
 
             <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
-              {images.map((image, index) => (
+              {photos.map((photo, index) => (
                 <div
-                  key={`${image}-${index}`}
+                  key={`${photo.id}-${index}`}
                   className="white-card min-w-[144px] overflow-hidden rounded-[14px]"
                 >
                   <img
                     alt={`${plant.name_he} ${index + 1}`}
                     className="aspect-square w-[144px] object-cover"
-                    src={image}
+                    src={photo.thumbnail_url ?? photo.image_url}
                   />
                   <div className="p-3">
-                    <p className="text-sm font-semibold">
-                      {index === 0 ? "נוכחי" : index === 1 ? "קודם" : "עוד קודם"}
-                    </p>
+                    <p className="text-sm font-semibold">{formatPhotoDateLabel(photo)}</p>
                   </div>
                 </div>
               ))}

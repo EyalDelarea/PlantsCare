@@ -11,11 +11,13 @@ from app.schemas import (
     CareProfileRead,
     MetricsRead,
     PlantDetailRead,
+    PlantGalleryEntryRead,
     PlantRead,
     PlantStatusHistoryRead,
     PlanterRead,
     PlanterRefRead,
 )
+from app.services.photo_urls import versioned_photo_url
 
 router = APIRouter()
 
@@ -33,7 +35,22 @@ STATUS_PRIORITY = {
 def _photo_display_url(photo: PhotoEntry | None) -> str | None:
     if photo is None:
         return None
-    return photo.thumbnail_url or photo.image_url
+    return versioned_photo_url(photo.thumbnail_url or photo.image_url, photo.uploaded_at)
+
+
+def _gallery_entry(photo: PhotoEntry) -> PlantGalleryEntryRead | None:
+    image_url = photo.image_url or photo.thumbnail_url
+    if image_url is None:
+        return None
+
+    return PlantGalleryEntryRead(
+        id=photo.id,
+        image_url=versioned_photo_url(image_url, photo.uploaded_at) or image_url,
+        thumbnail_url=versioned_photo_url(photo.thumbnail_url or photo.image_url, photo.uploaded_at),
+        capture_date=photo.capture_date,
+        view_type=photo.view_type,
+        uploaded_at=photo.uploaded_at,
+    )
 
 
 def _normalize_list(values: object) -> list[str]:
@@ -188,6 +205,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
         .scalars()
         .all()
     ]
+    gallery = [entry for photo in photo_entries if (entry := _gallery_entry(photo)) is not None]
 
     base.update(
         {
@@ -197,7 +215,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
             "active": plant.active,
             "toxicity_warning": plant.toxicity_warning,
             "ai_monitoring_rules": plant.ai_monitoring_rules,
-            "gallery": [entry.image_url for entry in photo_entries if entry.image_url],
+            "gallery": gallery,
             "observations": _normalize_list(analysis.observations if analysis else None),
             "issues": _normalize_list(analysis.issues if analysis else None),
             "recommended_action": analysis.recommended_action if analysis else None,

@@ -43,6 +43,15 @@ export interface PlanterRefRead {
   location_description: string | null;
 }
 
+export interface PlantGalleryEntryRead {
+  id: number;
+  image_url: string;
+  thumbnail_url: string | null;
+  capture_date: string | null;
+  view_type: string | null;
+  uploaded_at: string | null;
+}
+
 export interface PlantRead {
   id: number;
   slug: string;
@@ -80,7 +89,7 @@ export interface PlantDetailRead extends PlantRead {
   active: boolean;
   toxicity_warning: string | null;
   ai_monitoring_rules: Record<string, unknown> | null;
-  gallery: string[];
+  gallery: PlantGalleryEntryRead[];
   observations: string[];
   issues: string[];
   recommended_action: string | null;

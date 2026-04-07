@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -37,6 +37,15 @@ class MetricsRead(APIModel):
     sun_hours: Optional[float] = None
 
 
+class PlantGalleryEntryRead(APIModel):
+    id: int
+    image_url: str
+    thumbnail_url: Optional[str] = None
+    capture_date: Optional[date] = None
+    view_type: Optional[str] = None
+    uploaded_at: datetime
+
+
 class PlanterRefRead(APIModel):
     id: int
     name: str
@@ -68,7 +77,7 @@ class PlantDetailRead(PlantRead):
     active: bool
     toxicity_warning: Optional[str] = None
     ai_monitoring_rules: Optional[dict[str, Any]] = None
-    gallery: list[str] = Field(default_factory=list)
+    gallery: list[PlantGalleryEntryRead] = Field(default_factory=list)
     observations: list[str] = Field(default_factory=list)
     issues: list[str] = Field(default_factory=list)
     recommended_action: Optional[str] = None

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.deps import get_db
 from app.models import DailyLog, Plant, PhotoEntry, WateringEvent, User
 from app.schemas.log import DailyLogCreate, DailyLogRead, DailyLogUpdate, LogPlantRead, WateringEventRead
+from app.services.photo_urls import versioned_photo_url
 
 router = APIRouter(prefix="/api/logs", tags=["logs"])
 
@@ -79,7 +80,7 @@ def _serialize_log(db: Session, log: DailyLog) -> DailyLogRead:
         reverse=True,
     )
     photo_urls = [
-        photo.thumbnail_url or photo.image_url
+        versioned_photo_url(photo.thumbnail_url or photo.image_url, photo.uploaded_at)
         for photo in sorted(log.photos, key=lambda photo: (photo.uploaded_at, photo.id), reverse=True)
         if photo.thumbnail_url or photo.image_url
     ]
@@ -175,4 +176,3 @@ def update_log(log_id: int, payload: DailyLogUpdate, db: Session = Depends(get_d
     if not loaded:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Log not found")
     return _serialize_log(db, loaded)
-
