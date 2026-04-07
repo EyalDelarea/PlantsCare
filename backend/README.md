@@ -1,0 +1,108 @@
+# Backend
+
+FastAPI backend for the Balcony dashboard. It provides balcony data, logs, watering history, photo upload/storage, and async AI analysis orchestration.
+
+## Stack
+
+- FastAPI
+- SQLAlchemy 2
+- Alembic
+- PostgreSQL
+- MinIO via `boto3`
+- Redis + Celery
+- optional LLM adapters for `ollama`, `claude`, `gemini`, and scaffolded `openai`
+
+## Main Modules
+
+- `app/main.py`: FastAPI app and router registration
+- `app/api/`: HTTP routes
+- `app/models/`: SQLAlchemy models
+- `app/schemas/`: API response/request models
+- `app/tasks/`: Celery tasks for thumbnails and analysis
+- `app/llm/`: provider adapters and prompt parsing
+- `app/services/storage.py`: MinIO/S3 wrapper
+- `seed/seed.py`: fixed balcony seed data
+
+## API Surface In Use
+
+- `GET /health`
+- `GET /api/balcony`
+- `GET /api/planters`
+- `GET /api/plants`
+- `GET /api/plants/{slug}`
+- `GET /api/plants/{slug}/status-history`
+- `GET /api/logs`
+- `GET /api/logs/{id}`
+- `GET /api/watering-events`
+- `GET /api/analyses/{id}`
+- `POST /api/auth/login`
+- `GET /api/me`
+- `POST /api/photos`
+- `PATCH /api/logs/{id}`
+- `POST /api/logs`
+- `POST /api/watering-events`
+- `POST /api/analyses/{id}/retry`
+
+## Local Development
+
+The normal repo flow uses Docker Compose from the repository root.
+
+If you want to work from `backend/` directly, install dependencies and run:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+## Database And Seed
+
+Apply migrations:
+
+```bash
+alembic upgrade head
+```
+
+Seed the fixed balcony layout:
+
+```bash
+python -m seed.seed
+```
+
+The local seed credentials are configurable through environment variables:
+
+- `SEED_USERNAME`
+- `SEED_PASSWORD`
+
+Defaults from the repo template are:
+
+- `admin`
+- `balcony123`
+
+## Tests
+
+From `backend/`:
+
+```bash
+pytest -q
+```
+
+From the repo root, the Docker-verified path is:
+
+```bash
+docker compose exec -T backend pytest -q
+```
+
+## LLM Notes
+
+- `ollama` is the default local provider path in the repo config.
+- `claude` and `gemini` adapters are implemented.
+- `openai` is still scaffolded and should not be treated as production-ready.
+- Async analysis depends on the `worker` service being up.
+
+## Current Caveats
+
+- The backend auth API exists, but the frontend session/login UX is not finished.
+- Analysis state can end in `error` if the configured provider is unavailable or fails.
+- The backend is suitable for local/private development, not for direct public deployment without further hardening.

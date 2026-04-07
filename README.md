@@ -54,6 +54,8 @@ These credentials are for local development only. The current frontend does not 
 - Current UI/backend integration notes: [docs/frontend-ui-integration-notes.md](docs/frontend-ui-integration-notes.md)
 - Current validation baseline: [.ai/SUCCESS_CRITERIA.md](.ai/SUCCESS_CRITERIA.md)
 - Security and publishing notes: [SECURITY.md](SECURITY.md)
+- Frontend guide: [frontend/README.md](frontend/README.md)
+- Backend guide: [backend/README.md](backend/README.md)
 
 Historical note: many files under `docs/superpowers/` and `.ai/` are planning artifacts from earlier implementation phases. Use them as design history, not as the current runtime checklist.
 
