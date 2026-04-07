@@ -15,6 +15,17 @@ updates:
     labels:
       - dependencies
       - frontend
+    ignore:
+      # next 15/16 requires route handler params migration (params: Promise<...>)
+      # and ESLint config migration — handle as a dedicated PR
+      - dependency-name: "next"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-config-next"
+        update-types: ["version-update:semver-major"]
+      # tailwindcss v4 is a full rewrite (new PostCSS plugin, new directives)
+      # handle as a dedicated migration PR
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: pip
     directory: /backend
