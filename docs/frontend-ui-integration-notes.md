@@ -1,10 +1,10 @@
 # Frontend UI Integration Notes
 
-_Updated: 2026-04-06_
+_Updated: 2026-04-07_
 
 ## What Is Implemented
 
-The frontend now contains a Stitch-aligned Hebrew-first RTL UI with these routes:
+The frontend contains a Stitch-aligned Hebrew-first RTL UI with these routes:
 
 - `/dashboard`
 - `/planters`
@@ -16,10 +16,11 @@ The frontend now contains a Stitch-aligned Hebrew-first RTL UI with these routes
 - `/compare`
 - `/settings`
 
-The current UI source of truth is:
+The current runtime UI source of truth is:
 
 - Stitch project: `projects/10198850520174332487`
-- Frontend mock domain data: `frontend/lib/mock-data.ts`
+- backend responses via `frontend/lib/api.ts`
+- a small remaining mock layer for shell/settings display data in `frontend/lib/mock-data.ts`
 
 The implemented visual system follows the approved Mediterranean horticulture direction:
 
@@ -35,57 +36,54 @@ The implemented visual system follows the approved Mediterranean horticulture di
 
 ## What Is Still Mocked
 
-The UI is currently driven entirely by local mock data in `frontend/lib/mock-data.ts`.
+Most primary routes are backend-backed now.
 
-These areas are not connected to the backend yet:
+The remaining mock-backed or placeholder areas are:
 
-- balcony and planter read models
-- plant detail data
-- photo history and compare data
-- watering timeline
-- activity logs
-- AI observations, confidence, and follow-up questions
-- system status in settings
-- authenticated user profile
+- shell metadata such as the top-level balcony title in `components/shell/app-shell.tsx`
+- settings profile and system-status cards in `/settings`
+- fallback visual copy in a few empty states
+
+The frontend is no longer fully mock-driven.
 
 ## Backend Work Needed For Full Wiring
 
-The current backend in this repo is still at an early stage. The frontend will need real implementations for the following API surface before the UI is fully live:
+The backend already provides the main read/write surface used by the frontend:
 
-### Read data
+### Implemented and used by the UI
 
 - `GET /api/balcony`
 - `GET /api/planters`
 - `GET /api/plants`
-- `GET /api/plants/:id`
-- `GET /api/plants/:id/status-history`
+- `GET /api/plants/:slug`
+- `GET /api/plants/:slug/status-history`
 - `GET /api/logs`
 - `GET /api/logs/:id`
 - `GET /api/watering-events`
-- `GET /api/photos/:id`
-- `GET /api/photos/compare`
 - `GET /api/analyses/:id`
-- `GET /api/me`
-
-### Write flows
-
-- `POST /api/auth/login`
 - `POST /api/photos`
 - `POST /api/logs`
 - `PATCH /api/logs/:id`
 - `POST /api/watering-events`
-- `POST /api/analyses/:id/followup`
+- `POST /api/analyses/:id/retry`
 
-## Frontend Wiring Plan
+### Still incomplete or intentionally placeholder
 
-Recommended order:
+- frontend auth/session UX
+- `GET /api/me` wiring in the frontend
+- richer system diagnostics for `/settings`
+- backend-side follow-up answer submission flow
+- a fully implemented `openai` provider path
 
-1. Replace `mock-data.ts` with typed fetch helpers and response mappers.
-2. Wire `/dashboard` first because it exercises the widest read surface.
-3. Wire `/plants/[id]` and `/planters/[id]` next because they define the shared detail model shape.
-4. Wire `/logs` and `/logs/new` once photo upload and watering endpoints exist.
-5. Wire `/compare` after photo history and compare payloads are stable.
-6. Wire `/settings` last because it mostly depends on auth and system health endpoints.
+## Current Wiring Status
+
+- `/dashboard` reads live balcony and plant data.
+- `/planters` and `/planters/[id]` read live planter/plant data.
+- `/plants` and `/plants/[id]` read live plant, gallery, status, and analysis state.
+- `/logs` reads live log and watering history.
+- `/logs/new` creates draft logs, uploads photos immediately, refreshes plant state, and finalizes the report.
+- `/compare` reads the current plant gallery and renders a comparison view.
+- `/settings` is still a presentation placeholder rather than a live control panel.
 
 ## Contract Notes
 
@@ -102,6 +100,8 @@ The frontend assumes these data shapes exist:
 Verified locally:
 
 - `npm run build` succeeds in `frontend/`
+- backend API routes consumed by the UI respond from the local Docker stack
+- the frontend root redirects to `/dashboard`
 
 ## Stitch Alignment Decisions
 
@@ -119,4 +119,8 @@ The current frontend was tightened against the Stitch project design system and 
 
 ## Practical Next Step
 
-The next productive task is to build a real `frontend/lib/api.ts` layer and wire `/dashboard` plus `/plants/[id]` to backend responses first, while keeping the current mock-backed design available as the fallback visual reference.
+The next productive tasks are:
+
+1. Replace the remaining shell/settings mock content with backend-backed or explicitly static project metadata.
+2. Align the frontend auth story with the existing backend auth API.
+3. Harden the async analysis path so a clean local stack includes a running worker and predictable retry/error behavior.

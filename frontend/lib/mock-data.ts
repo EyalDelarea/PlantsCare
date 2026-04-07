@@ -726,9 +726,9 @@ export const galleryHighlights = [
 ];
 
 export const userProfile = {
-  name: "איתי לבנון",
-  role: "מעצב גנים",
-  email: "itai.l@horticulture.studio",
+  name: "מפעיל המרפסת",
+  role: "מפעיל מקומי",
+  email: "balcony@example.local",
 };
 
 export function getPlanterById(planterId: string) {

@@ -7,7 +7,7 @@ down:
 	docker compose down
 
 logs:
-	docker compose logs -f frontend backend postgres redis minio
+	docker compose logs -f frontend backend worker postgres redis minio
 
 reset-data:
 	docker compose exec -T backend python -m seed.seed

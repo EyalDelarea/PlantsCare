@@ -42,8 +42,8 @@ else
   stop_repo_process_on_port 3000 "frontend server"
 fi
 
-echo "[1/5] Starting frontend, backend, and local services..."
-docker compose up -d postgres redis minio backend frontend
+echo "[1/5] Starting frontend, backend, worker, and local services..."
+docker compose up -d postgres redis minio backend worker frontend
 
 echo "[2/5] Waiting for Postgres..."
 until docker compose exec -T postgres pg_isready -U balcony -d balcony >/dev/null 2>&1; do
@@ -81,4 +81,5 @@ fi
 echo "[5/5] App is up."
 echo "Frontend: http://localhost:3000"
 echo "Backend:  http://localhost:8000/health"
+echo "Worker:   docker compose logs -f worker"
 echo "Logs:     make logs"

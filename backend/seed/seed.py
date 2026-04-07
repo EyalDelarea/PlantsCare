@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import os
 from pathlib import Path
 import sys
 
@@ -30,7 +31,8 @@ from app.models import (  # noqa: E402
 )
 from app.security import get_password_hash  # noqa: E402
 
-DEFAULT_PASSWORD = "balcony"
+DEFAULT_USERNAME = os.getenv("SEED_USERNAME", "admin")
+DEFAULT_PASSWORD = os.getenv("SEED_PASSWORD", "balcony123")
 
 
 @dataclass(frozen=True)
@@ -106,7 +108,7 @@ def sync_postgres_sequences(session) -> None:
 def seed_data(session) -> None:
     user = User(
         id=1,
-        username="itai",
+        username=DEFAULT_USERNAME,
         hashed_password=get_password_hash(DEFAULT_PASSWORD),
         created_at=datetime(2026, 4, 6, 6, 30),
     )
@@ -199,7 +201,10 @@ def main() -> None:
     try:
         clear_existing_data(session)
         seed_data(session)
-        print(f"Seeded balcony data with default password '{DEFAULT_PASSWORD}'.")
+        print(
+            f"Seeded balcony data with username '{DEFAULT_USERNAME}' "
+            f"and password '{DEFAULT_PASSWORD}'."
+        )
     finally:
         session.close()
 

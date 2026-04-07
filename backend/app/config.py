@@ -8,7 +8,7 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql://balcony:balcony@localhost:5432/balcony"
     redis_url: str = "redis://localhost:6379/0"
-    secret_key: str = "changeme"
+    secret_key: str = "changeme-in-production"
     access_token_expire_minutes: int = 60 * 24 * 7
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "minioadmin"
@@ -24,8 +24,8 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
-if settings.secret_key == "changeme":
+if settings.secret_key == "changeme-in-production":
     warnings.warn(
-        "secret_key is set to the insecure default 'changeme'. Set SECRET_KEY in your .env file.",
+        "secret_key is set to the insecure default 'changeme-in-production'. Set SECRET_KEY in your .env file.",
         stacklevel=2,
     )

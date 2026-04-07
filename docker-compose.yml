@@ -32,13 +32,20 @@ services:
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin
       MINIO_BUCKET: balcony-photos
-      SECRET_KEY: changeme-in-production
-      LLM_PROVIDER: claude
-      ANTHROPIC_API_KEY: ""
-      OPENAI_API_KEY: ""
-      GEMINI_API_KEY: ""
+      MINIO_SECURE: "false"
+      SECRET_KEY: ${SECRET_KEY:-changeme-in-production}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:26b}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SEED_USERNAME: ${SEED_USERNAME:-admin}
+      SEED_PASSWORD: ${SEED_PASSWORD:-balcony123}
     ports: ["8000:8000"]
     volumes: [./backend:/app]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on: [postgres, redis, minio]
 
   worker:
@@ -51,12 +58,17 @@ services:
       MINIO_ACCESS_KEY: minioadmin
       MINIO_SECRET_KEY: minioadmin
       MINIO_BUCKET: balcony-photos
-      SECRET_KEY: changeme-in-production
-      LLM_PROVIDER: claude
-      ANTHROPIC_API_KEY: ""
-      OPENAI_API_KEY: ""
-      GEMINI_API_KEY: ""
+      MINIO_SECURE: "false"
+      SECRET_KEY: ${SECRET_KEY:-changeme-in-production}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:26b}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     volumes: [./backend:/app]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on: [postgres, redis, minio]
 
   frontend:
