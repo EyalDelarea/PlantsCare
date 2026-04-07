@@ -16,11 +16,12 @@ function getLatestWatered(planter: PlanterRead) {
 export default async function PlanterDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   try {
     const planters = await balconyApi.getPlanters();
-    const planter = planters.find((item) => String(item.id) === params.id);
+    const planter = planters.find((item) => String(item.id) === id);
 
     if (!planter) {
       return (

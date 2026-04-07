@@ -10,9 +10,10 @@ function getBackendBaseUrl() {
 
 async function forwardRequest(
   request: NextRequest,
-  context: { params: { path: string[] } },
+  context: { params: Promise<{ path: string[] }> },
 ) {
-  const path = context.params.path.join("/");
+  const { path: pathSegments } = await context.params;
+  const path = pathSegments.join("/");
   const url = `${getBackendBaseUrl()}/api/${path}${request.nextUrl.search}`;
   const method = request.method;
   const headers = new Headers();
@@ -65,21 +66,21 @@ async function forwardRequest(
 
 export async function GET(
   request: NextRequest,
-  context: { params: { path: string[] } },
+  context: { params: Promise<{ path: string[] }> },
 ) {
   return forwardRequest(request, context);
 }
 
 export async function POST(
   request: NextRequest,
-  context: { params: { path: string[] } },
+  context: { params: Promise<{ path: string[] }> },
 ) {
   return forwardRequest(request, context);
 }
 
 export async function PATCH(
   request: NextRequest,
-  context: { params: { path: string[] } },
+  context: { params: Promise<{ path: string[] }> },
 ) {
   return forwardRequest(request, context);
 }

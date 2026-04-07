@@ -38,12 +38,13 @@ function getTrendTone(status: string) {
 export default async function PlantDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   try {
     const [plant, statusHistory] = await Promise.all([
-      balconyApi.getPlant(params.id),
-      balconyApi.getPlantStatusHistory(params.id),
+      balconyApi.getPlant(id),
+      balconyApi.getPlantStatusHistory(id),
     ]);
 
     const planter = plant.planter;
