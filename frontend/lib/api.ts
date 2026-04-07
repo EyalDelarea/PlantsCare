@@ -13,6 +13,7 @@ import type {
   WateringEventCreate,
   WateringEventRead,
 } from "@/lib/types";
+import type { User } from "@/contexts/auth-context";
 import { clearToken, getToken } from "@/lib/auth-token";
 
 export class ApiError extends Error {
@@ -164,5 +165,5 @@ export const authApi = {
       body: JSON.stringify({ username, password }),
       skipAuth: true,
     }),
-  me: () => apiFetch<{ id: number; username: string; created_at: string }>("/me"),
+  me: () => apiFetch<User>("/me"),
 };
