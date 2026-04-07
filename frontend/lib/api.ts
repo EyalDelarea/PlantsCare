@@ -10,10 +10,10 @@ import type {
   PlanterRead,
   PhotoEntryRead,
   PhotoUploadCreate,
+  User,
   WateringEventCreate,
   WateringEventRead,
 } from "@/lib/types";
-import type { User } from "@/contexts/auth-context";
 import { clearToken, getToken } from "@/lib/auth-token";
 
 export class ApiError extends Error {

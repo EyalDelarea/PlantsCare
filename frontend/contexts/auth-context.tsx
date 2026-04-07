@@ -10,12 +10,7 @@ import {
 
 import { authApi } from "@/lib/api";
 import { clearToken, getToken, setToken } from "@/lib/auth-token";
-
-export interface User {
-  id: number;
-  username: string;
-  created_at: string;
-}
+import type { User } from "@/lib/types";
 
 interface AuthContextValue {
   user: User | null;
