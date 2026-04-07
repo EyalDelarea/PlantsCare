@@ -40,6 +40,35 @@ make dev
 - Backend health: [http://localhost:8000/health](http://localhost:8000/health)
 - MinIO console: [http://localhost:9001](http://localhost:9001)
 
+## Local Ollama
+
+This repo expects `ollama` to run on the host machine, not inside Docker.
+
+Why:
+
+- better access to local RAM / GPU resources
+- less Docker resource contention during image analysis
+- simpler reuse of the same local model across projects
+
+The frontend never talks to Ollama directly. The backend API and the Celery worker call it.
+
+Recommended host setup:
+
+```bash
+ollama serve
+ollama pull gemma4:26b
+ollama list
+```
+
+When you use the normal Docker Compose stack:
+
+- the host listens at `OLLAMA_BASE_URL=http://localhost:11434`
+- the containers reach the host through `DOCKER_OLLAMA_BASE_URL=http://host.docker.internal:11434`
+
+That mapping is already reflected in [.env.example](.env.example) and [docker-compose.yml](docker-compose.yml).
+
+If Ollama is not running, photo analysis can move into `error` state even though the rest of the app still works.
+
 ## Local Seed Credentials
 
 The seed user is configurable through `.env`:
@@ -69,6 +98,30 @@ Before pushing this repo to a remote, verify:
 - `make dev` still boots the stack cleanly
 - `docker compose exec -T backend pytest -q` still passes
 - `npm run build` in `frontend/` still passes
+
+## CI and PR Checks
+
+GitHub Actions now covers:
+
+- backend unit and API tests
+- frontend lint, unit tests, and production build
+- database migration and seed smoke validation
+- Playwright UI smoke tests against a seeded local stack
+- repo hygiene checks for tracked `.env`, key, and local DB files
+- Python and JavaScript dependency audits with a documented baseline for current known advisories
+
+## Local Quality Commands
+
+```bash
+bash scripts/check-repo-hygiene.sh
+docker compose exec -T backend pytest -q
+cd frontend && npm run lint
+cd frontend && npm run test:unit
+cd frontend && npm run build
+cd frontend && PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 npm run test:e2e
+```
+
+The Playwright smoke suite expects the local frontend and backend to already be running.
 
 ## Commands
 

@@ -33,6 +33,8 @@ out/
 frontend/node_modules/
 frontend/.next/
 frontend/out/
+frontend/playwright-report/
+frontend/test-results/
 *.tsbuildinfo
 
 # IDE

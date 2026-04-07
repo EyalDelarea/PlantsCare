@@ -97,9 +97,44 @@ docker compose exec -T backend pytest -q
 ## LLM Notes
 
 - `ollama` is the default local provider path in the repo config.
+- In the normal repo setup, `ollama` should run on the host machine, not in a container.
+- The backend API and the Celery worker call Ollama; the frontend does not.
 - `claude` and `gemini` adapters are implemented.
 - `openai` is still scaffolded and should not be treated as production-ready.
 - Async analysis depends on the `worker` service being up.
+
+## Running Ollama Locally
+
+Recommended local setup:
+
+```bash
+ollama serve
+ollama pull gemma4:26b
+ollama list
+```
+
+Why the repo uses host Ollama instead of a Dockerized Ollama container:
+
+- better use of host CPU / GPU / unified memory
+- fewer container-level resource bottlenecks during analysis
+- simpler local model management
+
+Environment behavior:
+
+- `OLLAMA_BASE_URL` is for host-mode backend runs, usually `http://localhost:11434`
+- `DOCKER_OLLAMA_BASE_URL` is for Docker Compose containers, usually `http://host.docker.internal:11434`
+- `OLLAMA_MODEL` selects the model name the adapters will request
+
+With the default repo setup, `docker-compose.yml` passes `DOCKER_OLLAMA_BASE_URL` into the backend and worker containers as their runtime `OLLAMA_BASE_URL`.
+
+Typical local flow from the repo root:
+
+```bash
+make dev
+curl http://localhost:8000/health
+```
+
+Then upload a plant photo or retry an analysis from the UI. If Ollama is unavailable, analysis may be created but end in `error`.
 
 ## Current Caveats
 

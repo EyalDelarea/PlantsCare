@@ -59,9 +59,14 @@ In the full repo flow, these are provided by Docker Compose.
 
 ```bash
 npm run dev
+npm run lint
+npm run test:unit
 npm run build
 npm run start
+npm run test:e2e
 ```
+
+`npm run test:e2e` expects the app stack to already be running and uses `PLAYWRIGHT_BASE_URL` when set.
 
 ## Current Notes
 
