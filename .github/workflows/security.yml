@@ -19,7 +19,7 @@ concurrency:
 jobs:
   repo-hygiene:
     name: Repo hygiene
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 10
 
     steps:
@@ -33,7 +33,7 @@ jobs:
 
   python-security:
     name: Python security checks
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 20
 
     steps:
@@ -72,7 +72,7 @@ jobs:
 
   javascript-security:
     name: JavaScript dependency audit
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 15
 
     steps:

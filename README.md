@@ -83,6 +83,7 @@ These credentials are for local development only. The current frontend does not 
 - Current UI/backend integration notes: [docs/frontend-ui-integration-notes.md](docs/frontend-ui-integration-notes.md)
 - Current validation baseline: [.ai/SUCCESS_CRITERIA.md](.ai/SUCCESS_CRITERIA.md)
 - Security and publishing notes: [SECURITY.md](SECURITY.md)
+- Self-hosted GitHub Actions runner setup: [docs/self-hosted-runner.md](docs/self-hosted-runner.md)
 - Frontend guide: [frontend/README.md](frontend/README.md)
 - Backend guide: [backend/README.md](backend/README.md)
 
@@ -109,6 +110,8 @@ GitHub Actions now covers:
 - Playwright UI smoke tests against a seeded local stack
 - repo hygiene checks for tracked `.env`, key, and local DB files
 - Python and JavaScript dependency audits with a documented baseline for current known advisories
+
+The workflows are now configured for a repository-level self-hosted runner on this Mac. Setup details live in [docs/self-hosted-runner.md](docs/self-hosted-runner.md).
 
 ## Local Quality Commands
 

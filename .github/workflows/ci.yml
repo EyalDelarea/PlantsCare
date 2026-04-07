@@ -17,7 +17,7 @@ concurrency:
 jobs:
   backend-tests:
     name: Backend tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 15
 
     steps:
@@ -45,7 +45,7 @@ jobs:
 
   frontend-checks:
     name: Frontend lint, unit tests, and build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 15
 
     steps:
@@ -79,10 +79,12 @@ jobs:
 
   database-smoke:
     name: Database migrate and seed smoke
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 20
     env:
-      DATABASE_URL: postgresql://balcony:balcony@127.0.0.1:5432/balcony
+      COMPOSE_PROJECT_NAME: plantscare-ci-db
+      POSTGRES_PORT: "55432"
+      DATABASE_URL: postgresql://balcony:balcony@127.0.0.1:55432/balcony
       REDIS_URL: redis://127.0.0.1:6379/0
       MINIO_ENDPOINT: 127.0.0.1:9000
       MINIO_ACCESS_KEY: minioadmin
@@ -166,10 +168,12 @@ jobs:
 
   ui-smoke:
     name: UI smoke tests
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 30
     env:
-      DATABASE_URL: postgresql://balcony:balcony@127.0.0.1:5432/balcony
+      COMPOSE_PROJECT_NAME: plantscare-ci-ui
+      POSTGRES_PORT: "55433"
+      DATABASE_URL: postgresql://balcony:balcony@127.0.0.1:55433/balcony
       REDIS_URL: redis://127.0.0.1:6379/0
       MINIO_ENDPOINT: 127.0.0.1:9000
       MINIO_ACCESS_KEY: minioadmin
@@ -177,9 +181,9 @@ jobs:
       MINIO_BUCKET: balcony-photos
       MINIO_SECURE: "false"
       SECRET_KEY: ci-secret
-      BACKEND_URL: http://127.0.0.1:8000
-      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
-      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+      BACKEND_URL: http://127.0.0.1:18000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:18000
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:13000
 
     steps:
       - name: Checkout
@@ -222,7 +226,7 @@ jobs:
 
       - name: Install Playwright browser
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Prepare database
         working-directory: backend
@@ -233,12 +237,12 @@ jobs:
       - name: Start backend
         working-directory: backend
         run: |
-          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > ../backend-ci.log 2>&1 &
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 18000 > ../backend-ci.log 2>&1 &
           echo $! > ../backend-ci.pid
 
       - name: Wait for backend
         run: |
-          until curl -sf http://127.0.0.1:8000/health >/dev/null; do
+          until curl -sf http://127.0.0.1:18000/health >/dev/null; do
             sleep 1
           done
 
@@ -249,12 +253,12 @@ jobs:
       - name: Start frontend
         working-directory: frontend
         run: |
-          npm run start -- --hostname 127.0.0.1 --port 3000 > ../frontend-ci.log 2>&1 &
+          npm run start -- --hostname 127.0.0.1 --port 13000 > ../frontend-ci.log 2>&1 &
           echo $! > ../frontend-ci.pid
 
       - name: Wait for frontend
         run: |
-          until curl -sf http://127.0.0.1:3000/dashboard >/dev/null; do
+          until curl -sf http://127.0.0.1:13000/dashboard >/dev/null; do
             sleep 1
           done
 
