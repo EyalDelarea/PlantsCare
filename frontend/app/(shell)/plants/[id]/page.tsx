@@ -79,12 +79,13 @@ export default async function PlantDetailPage({
             <div className="flex flex-wrap items-center gap-4">
               <StatusPill status={plant.status as HealthStatus} />
               <span className="text-sm text-metric text-on-surface-muted">ID: {plant.slug.toUpperCase()}</span>
-              {plant.toxicity_warning ? (
-                <span className="rounded-full bg-caution/10 px-3 py-1 text-xs font-semibold text-caution">
-                  {plant.toxicity_warning}
-                </span>
-              ) : null}
             </div>
+            {plant.toxicity_warning && (
+              <div className="mt-4 flex items-center gap-2 rounded-[1rem] border border-error/30 bg-error/10 px-4 py-3 text-sm font-semibold text-error">
+                <span>⚠</span>
+                <span>{plant.toxicity_warning}</span>
+              </div>
+            )}
             <h1 className="mt-4 font-headline text-3xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
               {plant.name_he}
             </h1>

@@ -182,6 +182,7 @@ def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
         last_watered=_latest_watering_date(db, plant.id),
         ai_summary=analysis.ai_summary if analysis else None,
         location=location,
+        toxicity_warning=plant.toxicity_warning,
     )
 
 

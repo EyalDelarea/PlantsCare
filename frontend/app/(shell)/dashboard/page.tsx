@@ -133,6 +133,12 @@ function AttentionPlantCard({ plant }: { plant: PlantRead }) {
           ) : null}
         </div>
       </div>
+      {plant.toxicity_warning && (
+        <div className="mt-2 flex items-center gap-2 rounded-[1rem] border border-error/30 bg-error/10 px-4 py-3 text-sm font-semibold text-error">
+          <span>⚠</span>
+          <span>{plant.toxicity_warning}</span>
+        </div>
+      )}
     </article>
   );
 }
