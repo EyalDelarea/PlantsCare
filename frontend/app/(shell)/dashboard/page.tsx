@@ -107,13 +107,32 @@ function MobileMapSection({ balcony }: { balcony: BalconyRead }) {
   );
 }
 
+function daysSinceCheck(dateStr: string | null | undefined): number | null {
+  if (!dateStr) return null;
+  return Math.floor((Date.now() - new Date(dateStr).getTime()) / 86_400_000);
+}
+
+function lastCheckedLabel(days: number | null): string {
+  if (days === null) return "לא נבדק עדיין";
+  if (days === 0) return "נבדק היום";
+  if (days === 1) return "נבדק אתמול";
+  return `נבדק לפני ${days} ימים`;
+}
+
 function AttentionPlantCard({ plant }: { plant: PlantRead }) {
+  const days = daysSinceCheck(plant.last_checked_at);
+  const isOverdue = days !== null && days > 3;
   return (
-    <article className="white-card rounded-[14px] px-3 py-3 sm:px-4">
+    <article
+      className={`white-card rounded-[14px] px-3 py-3 sm:px-4${isOverdue ? " border-caution/40 bg-caution/5" : ""}`}
+    >
       <div className="flex flex-row-reverse items-start justify-between gap-4">
         <Link className="min-w-0 flex-1 text-right" href={`/plants/${plant.slug}`}>
           <p className="text-base font-semibold text-on-surface">{plant.name_he}</p>
           <p className="mt-1 text-sm text-on-surface-muted">{plant.location}</p>
+          <p className={`mt-1 text-xs${isOverdue ? " font-semibold text-caution" : " text-on-surface-muted"}`}>
+            {lastCheckedLabel(days)}
+          </p>
           {plant.ai_summary ? (
             <p className="mt-2 overflow-hidden text-xs leading-5 text-on-surface-muted [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
               {plant.ai_summary}
