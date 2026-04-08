@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AICardHeader } from "@/components/plants/ai-card-header";
+import { PhotoTimeline } from "@/components/plants/photo-lightbox";
 import { PlantedAtEditor } from "@/components/plants/planted-at-editor";
 import { ReadState } from "@/components/read-state";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { StatusPill } from "@/components/ui/status-pill";
 import { balconyApi } from "@/lib/api";
 import type { HealthStatus } from "@/lib/types";
-import { cn, formatHebrewDate, formatPhotoDateLabel, percent, relativeDays } from "@/lib/utils";
+import { cn, formatHebrewDate, percent, relativeDays } from "@/lib/utils";
 
 function formatMetric(value: number | null | undefined, suffix = "") {
   return value === null || value === undefined ? "לא זמין" : `${value}${suffix}`;
@@ -68,6 +69,12 @@ export default async function PlantDetailPage({
               },
             ]
           : [];
+    const sortedGallery = [...gallery].sort((a, b) => {
+      const aDate = a.capture_date ?? a.uploaded_at ?? ""
+      const bDate = b.capture_date ?? b.uploaded_at ?? ""
+      return new Date(aDate).getTime() - new Date(bDate).getTime()
+    })
+
     const lastInspectionHint = plant.last_watered
       ? `מסלול בדיקה · בדיקה אחרונה ${relativeDays(plant.last_watered)}`
       : "מסלול בדיקה · לא בוצעה בדיקה עדיין";
@@ -129,23 +136,7 @@ export default async function PlantDetailPage({
                   פתח השוואה
                 </Link>
               </div>
-              <div className="no-scrollbar mt-5 flex gap-4 overflow-x-auto pb-1">
-                {gallery.map((photo, index) => (
-                  <div
-                    key={`${plant.slug}-${photo.id}-${index}`}
-                    className="min-w-[148px] overflow-hidden rounded-[1.4rem] bg-surface-plain"
-                  >
-                    <img
-                      alt={`${plant.name_he} ${index + 1}`}
-                      className="aspect-square w-[148px] object-cover"
-                      src={photo.thumbnail_url ?? photo.image_url}
-                    />
-                    <div className="p-3">
-                      <p className="text-sm font-semibold">{formatPhotoDateLabel(photo)}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <PhotoTimeline photos={sortedGallery} plantName={plant.name_he} />
             </section>
 
           </div>
