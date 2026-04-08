@@ -62,6 +62,24 @@ def _load_daily_log(db: Session, daily_log_id: int | None) -> DailyLog | None:
     return db.get(DailyLog, daily_log_id)
 
 
+def _plant_age_days(planted_at: date | None, *, as_of: date) -> int | None:
+    if planted_at is None:
+        return None
+
+    age_days = (as_of - planted_at).days
+    if age_days < 0:
+        return None
+    return age_days
+
+
+def _format_age(age_days: int | None) -> str | None:
+    if age_days is None:
+        return None
+    if age_days == 1:
+        return "1 day"
+    return f"{age_days} days"
+
+
 def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
     plant: Optional[Plant] = db.get(Plant, analysis.plant_id)
     if plant is None:
@@ -94,6 +112,8 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
 
     care = plant.care_profile
     log = _load_daily_log(db, analysis.daily_log_id)
+    reference_date = log.date if log else date.today()
+    age_days = _plant_age_days(plant.planted_at, as_of=reference_date)
 
     return AnalysisRequest(
         plant_slug=plant.slug,
@@ -111,6 +131,8 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
             "care_light": care.light if care else None,
             "recent_history": _format_history(db, plant.id),
             "last_watered": _latest_watering(db, plant.id),
+            "planted_at": str(plant.planted_at) if plant.planted_at else None,
+            "plant_age": _format_age(age_days),
         },
     )
 

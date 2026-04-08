@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AICardHeader } from "@/components/plants/ai-card-header";
+import { PlantedAtEditor } from "@/components/plants/planted-at-editor";
 import { ReadState } from "@/components/read-state";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -202,6 +203,8 @@ export default async function PlantDetailPage({
 
             <section className="rounded-[1.4rem] bg-surface-low p-4 shadow-paper sm:rounded-[2rem] sm:p-6">
               <h2 className="font-headline text-xl font-extrabold sm:text-2xl">טיפול ומדדים</h2>
+              <PlantedAtEditor initialPlantedAt={plant.planted_at} plantSlug={plant.slug} />
+
               <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-6">
                 <div>
                   <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">השקיה אחרונה</p>

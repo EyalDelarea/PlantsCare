@@ -15,6 +15,8 @@ def build_system_prompt(request: AnalysisRequest) -> str:
     name_he = request.plant_name_he or request.plant_slug
     name_en = request.plant_name_en or ""
     last_watered = ctx.get("last_watered", "unknown")
+    planted_at = ctx.get("planted_at", "unknown")
+    plant_age = ctx.get("plant_age", "unknown")
     care_watering = ctx.get("care_watering", "unknown")
     care_heat = ctx.get("care_heat", "unknown")
     care_light = ctx.get("care_light", "unknown")
@@ -26,6 +28,7 @@ def build_system_prompt(request: AnalysisRequest) -> str:
 PLANT CONTEXT:
 - Name: {name_he} ({name_en})
 - Location: {request.planter_name or "unknown"}
+- Planted on: {planted_at} | Plant age: {plant_age}
 - Last watered: {last_watered}
 - Temperature: {fmt(request.temperature_c, "°C")} | Soil moisture: {fmt(request.soil_moisture_pct, "%")} | Sun hours: {fmt(request.sun_hours, "h")}
 - Care profile: Watering={care_watering} | Heat={care_heat} | Light={care_light}{notes_block}
