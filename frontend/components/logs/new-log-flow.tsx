@@ -637,6 +637,12 @@ export function NewLogFlow({
         </div>
 
         <div className="mt-5 rounded-[1.35rem] bg-surface p-4">
+          <p className="mb-3 text-xs text-on-surface-muted">
+            <Icon className="ml-1 inline text-sm" name="calendar_today" />
+            תאריך צילום:{" "}
+            <span className="font-semibold">{formatHebrewDay(logDate)}</span>
+            {logDate !== TODAY ? " · בדיקה רטרואקטיבית" : ""}
+          </p>
           <PhotoCaptureActions
             cameraLabel={isReviewing ? "שומר ומנתח..." : "צלם עכשיו"}
             className="w-full"
