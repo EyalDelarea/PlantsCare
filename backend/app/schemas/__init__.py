@@ -8,6 +8,7 @@ from app.schemas.balcony import (
     PlantStatusHistoryRead,
     PlanterRead,
     PlanterRefRead,
+    WateringHistoryRead,
 )
 from app.schemas.photo import PhotoEntryRead
 
@@ -22,4 +23,5 @@ __all__ = [
     "PlanterRead",
     "PlanterRefRead",
     "PhotoEntryRead",
+    "WateringHistoryRead",
 ]
