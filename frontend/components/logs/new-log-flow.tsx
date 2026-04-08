@@ -500,7 +500,7 @@ export function NewLogFlow({
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 sm:space-y-5">
+    <div className="mx-auto max-w-4xl space-y-4 overflow-x-hidden sm:space-y-5">
       <section className="space-y-3">
         <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted sm:text-sm">
           {selectedPlanter?.name ?? "בחר אדנית"} · {selectedPlant?.name_he ?? "בחר צמח"}
@@ -706,6 +706,7 @@ export function NewLogFlow({
           <textarea
             className="studio-field studio-textarea mt-3 min-h-[144px]"
             onChange={(event) => setOptionalNote(event.target.value)}
+            onFocus={(e) => e.target.scrollIntoView({ behavior: "smooth", block: "center" })}
             placeholder="למשל: הוספתי דשן נוזלי, העברתי את העציץ הצידה כי היה חם, או ראיתי כתמים חדשים על העלים."
             value={optionalNote}
           />
@@ -928,6 +929,7 @@ export function NewLogFlow({
               <textarea
                 className="studio-field studio-textarea mt-4"
                 onChange={(event) => setVerificationAnswer(event.target.value)}
+                onFocus={(e) => e.target.scrollIntoView({ behavior: "smooth", block: "center" })}
                 placeholder="כתוב תשובה קצרה לפי מה שאתה רואה עכשיו."
                 value={verificationAnswer}
               />
@@ -946,7 +948,7 @@ export function NewLogFlow({
 
           <div className="rounded-[1.35rem] bg-surface-plain p-4">
             <p className="font-semibold">הקשר שנלקח בחשבון</p>
-            <div className="mt-3 space-y-3 text-sm leading-6 text-on-surface-muted">
+            <div className="mt-3 max-h-64 space-y-3 overflow-y-auto text-sm leading-6 text-on-surface-muted">
               {(review?.contextNotes ?? []).map((item) => (
                 <div key={item} className="flex gap-3">
                   <span className="mt-2 h-1.5 w-1.5 rounded-full bg-secondary" />
@@ -1082,7 +1084,7 @@ export function NewLogFlow({
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-4 hidden flex-col gap-3 sm:flex sm:flex-row">
           <Button
             className="w-full sm:w-auto"
             disabled={isFinalizing || !draftLog || !review?.readyToContinue}
@@ -1122,6 +1124,20 @@ export function NewLogFlow({
           </div>
         ) : null}
       </section>
+
+      {/* Mobile action bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-surface/95 px-4 pb-3 pt-3 backdrop-blur sm:hidden" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+        <Button
+          className="w-full"
+          disabled={isFinalizing || !draftLog || !review?.readyToContinue}
+          onClick={handleContinue}
+        >
+          <Icon name={nextPlant ? "send" : "check_circle"} />
+          {isFinalizing ? "שולח..." : nextPlant ? "המשך לצמח הבא" : "סיום ושליחה"}
+        </Button>
+      </div>
+      {/* Spacer so content isn't hidden behind the fixed bar */}
+      <div className="h-20 sm:hidden" />
     </div>
   );
 }
