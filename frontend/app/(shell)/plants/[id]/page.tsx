@@ -185,6 +185,17 @@ export default async function PlantDetailPage({
               </div>
 
               <div className="mt-5 space-y-5">
+                {plant.trend && (
+                  <div className={cn(
+                    "inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold",
+                    plant.trend === "משתפר" && "bg-secondary/15 text-secondary",
+                    plant.trend === "יציב" && "bg-outline-soft/50 text-on-surface-muted",
+                    plant.trend === "מדרדר" && "bg-error/10 text-error",
+                  )}>
+                    <span>{plant.trend === "משתפר" ? "↑" : plant.trend === "מדרדר" ? "↓" : "→"}</span>
+                    <span>{plant.trend}</span>
+                  </div>
+                )}
                 <div>
                   <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">תצפיות</p>
                   <ul className="mt-3 space-y-2">
