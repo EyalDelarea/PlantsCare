@@ -14,6 +14,7 @@ import {
 import type {
   DailyLogRead,
   HealthStatus,
+  LogEventTag,
   PhotoEntryRead,
   PlantDetailRead,
   PlantRead,
@@ -54,6 +55,34 @@ interface SubmissionReceipt {
   watered: boolean;
 }
 
+const LOG_EVENT_OPTIONS: Array<{ value: LogEventTag; label: string; hint: string }> = [
+  {
+    value: "fertilized",
+    label: "דישון",
+    hint: "הוספת דשן או הזנה אחרת.",
+  },
+  {
+    value: "repotted",
+    label: "העברה לעציץ",
+    hint: "החלפת עציץ או רענון מצע.",
+  },
+  {
+    value: "treated_for_pests",
+    label: "טיפול במזיקים",
+    hint: "רסס, ניקוי או טיפול נקודתי.",
+  },
+  {
+    value: "new_plant_added",
+    label: "צמח חדש",
+    hint: "נוסף צמח חדש לאדנית או לעציץ.",
+  },
+  {
+    value: "pruned",
+    label: "גיזום",
+    hint: "הסרת עלים, פריחה או ענפים.",
+  },
+];
+
 
 function getPlanterPlants(plants: PlantRead[], planterId: string) {
   return plants.filter((plant) => String(plant.planter_id) === planterId);
@@ -80,6 +109,10 @@ function mergePhotos(existing: PhotoEntryRead[], incoming: PhotoEntryRead[]) {
   );
 }
 
+function haveSameEventTags(left: LogEventTag[], right: LogEventTag[]) {
+  return left.length === right.length && left.every((tag, index) => tag === right[index]);
+}
+
 export function NewLogFlow({
   initialPlantDetail,
   initialPlantSlug,
@@ -95,6 +128,7 @@ export function NewLogFlow({
   const [logDate, setLogDate] = useState(TODAY);
   const [allLogs, setAllLogs] = useState<DailyLogRead[]>([]);
   const [optionalNote, setOptionalNote] = useState("");
+  const [eventTags, setEventTags] = useState<LogEventTag[]>([]);
   const [verificationAnswer, setVerificationAnswer] = useState("");
   const [watered, setWatered] = useState(false);
   const [recordTemperature, setRecordTemperature] = useState(false);
@@ -218,6 +252,7 @@ export function NewLogFlow({
     setPlantLogCount(0);
     setVerificationAnswer("");
     setOptionalNote("");
+    setEventTags([]);
     setWatered(false);
     setRecordTemperature(false);
     setTemperatureValue("");
@@ -240,6 +275,33 @@ export function NewLogFlow({
     });
   }
 
+  function toggleEventTag(tag: LogEventTag) {
+    setEventTags((current) =>
+      current.includes(tag)
+        ? current.filter((value) => value !== tag)
+        : [...current, tag],
+    );
+  }
+
+  async function syncDraftContext(log: DailyLogRead) {
+    const nextUserNotes = optionalNote.trim() || null;
+
+    if (
+      log.user_notes === nextUserNotes &&
+      haveSameEventTags(log.event_tags ?? [], eventTags)
+    ) {
+      return log;
+    }
+
+    const updated = await balconyApi.updateLog(log.id, {
+      user_notes: nextUserNotes,
+      event_tags: eventTags,
+    });
+    setDraftLog(updated);
+    draftLogRef.current = updated;
+    return updated;
+  }
+
   async function ensureDraftLog() {
     if (!plantDetail || !selectedPlant) {
       throw new Error("צריך לבחור צמח לפני יצירת טיוטה.");
@@ -253,6 +315,7 @@ export function NewLogFlow({
       date: logDate,
       summary: `בדיקת צילום עבור ${plantDetail.name_he}`,
       user_notes: optionalNote.trim() || null,
+      event_tags: eventTags,
       completion_status: "draft",
       plant_ids: [selectedPlant.id],
     });
@@ -274,7 +337,8 @@ export function NewLogFlow({
     setIsReviewing(true);
 
     try {
-      const log = await ensureDraftLog();
+      const draft = await ensureDraftLog();
+      const log = await syncDraftContext(draft);
       const uploaded = await balconyApi.uploadPhotos({
         capture_date: logDate,
         daily_log_id: log.id,
@@ -391,6 +455,7 @@ export function NewLogFlow({
         date: logDate,
         summary: `בדיקה חדשה עבור ${plantDetail.name_he}`,
         user_notes: noteLines.length ? noteLines.join("\n") : null,
+        event_tags: eventTags,
         temperature_c: temperatureToSave,
         completion_status: "done",
         plant_ids: [selectedPlant.id],
@@ -619,7 +684,75 @@ export function NewLogFlow({
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-on-surface-muted">4. צלם עכשיו</p>
+            <p className="text-sm font-semibold text-on-surface-muted">4. הערות ואירועים</p>
+            <h2 className="mt-2 font-headline text-xl font-extrabold md:text-2xl">
+              מה קרה סביב הבדיקה הזו?
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-on-surface-muted">
+              הערה חופשית ואירועי טיפול נשמרים יחד עם היומן ונכנסים גם להקשר של ניתוח ה-AI
+              עבור הצילום הבא.
+            </p>
+          </div>
+          <div className="rounded-[1.2rem] bg-surface-plain px-4 py-3 text-sm shadow-[inset_0_0_0_1px_rgba(225,191,180,0.45)]">
+            <p className="font-semibold text-on-surface">
+              {eventTags.length === 0 ? "בלי אירועים מסומנים" : `${eventTags.length} אירועים סומנו`}
+            </p>
+            <p className="mt-1 text-on-surface-muted">אפשר לעדכן לפני הצילום הראשון.</p>
+          </div>
+        </div>
+
+        <label className="mt-5 block">
+          <span className="text-sm font-semibold text-on-surface-muted">הערה חופשית ליומן</span>
+          <textarea
+            className="studio-field studio-textarea mt-3 min-h-[144px]"
+            onChange={(event) => setOptionalNote(event.target.value)}
+            placeholder="למשל: הוספתי דשן נוזלי, העברתי את העציץ הצידה כי היה חם, או ראיתי כתמים חדשים על העלים."
+            value={optionalNote}
+          />
+        </label>
+
+        <div className="mt-5">
+          <p className="text-sm font-semibold text-on-surface-muted">אירועי טיפול חד-פעמיים</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {LOG_EVENT_OPTIONS.map((option) => {
+              const active = eventTags.includes(option.value);
+              return (
+                <button
+                  key={option.value}
+                  className={cn(
+                    "rounded-[1.2rem] p-4 text-right transition",
+                    active
+                      ? "bg-tertiary/12 text-primary shadow-[inset_0_0_0_1px_rgba(196,81,14,0.22)]"
+                      : "paper-soft text-on-surface",
+                  )}
+                  onClick={() => toggleEventTag(option.value)}
+                  type="button"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold">{option.label}</p>
+                      <p className="mt-1 text-sm leading-6 text-on-surface-muted">{option.hint}</p>
+                    </div>
+                    <span
+                      className={cn(
+                        "flex h-9 w-9 items-center justify-center rounded-full",
+                        active ? "bg-terracotta text-white" : "bg-surface text-on-surface-muted",
+                      )}
+                    >
+                      <Icon name={active ? "check" : "local_florist"} />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold text-on-surface-muted">5. צלם עכשיו</p>
             <h2 className="mt-2 font-headline text-xl font-extrabold md:text-2xl">
               התמונה נשמרת ונבדקת מיד
             </h2>
@@ -751,7 +884,7 @@ export function NewLogFlow({
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-on-surface-muted">5. סקירה ראשונית</p>
+            <p className="text-sm font-semibold text-on-surface-muted">6. סקירה ראשונית</p>
             <h2 className="mt-2 font-headline text-xl font-extrabold md:text-2xl">
               סקירת AI מיידית לפי הצילום האחרון
             </h2>
@@ -826,7 +959,7 @@ export function NewLogFlow({
       </section>
 
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
-        <p className="text-sm font-semibold text-on-surface-muted">6. שליחה וסיום</p>
+        <p className="text-sm font-semibold text-on-surface-muted">7. שליחה וסיום</p>
 
         <div className="mt-4 rounded-[1.35rem] bg-surface-plain p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -930,20 +1063,6 @@ export function NewLogFlow({
               </div>
             </label>
           ) : null}
-
-          <label className="mt-4 block">
-            <span className="text-sm font-semibold text-on-surface-muted">הערה לבדיקה</span>
-            <textarea
-              className="studio-field studio-textarea mt-3"
-              onChange={(event) => setOptionalNote(event.target.value)}
-              placeholder={
-                watered || recordTemperature
-                  ? "לא חובה. אפשר לציין פרטי השקיה, מדידה, או משהו שתרצה לזכור אחר כך."
-                  : "לא חובה. אפשר לציין משהו שתרצה לזכור אחר כך."
-              }
-              value={optionalNote}
-            />
-          </label>
         </div>
 
         {review?.readyToContinue ? (

@@ -45,6 +45,7 @@ def test_get_log_returns_log_detail(client, db):
     assert body["summary"] == "בדיקת בוקר"
     assert len(body["watering_events"]) == 2
     assert body["plants"][0]["name_he"] == "חרצית לבנה"
+    assert body["event_tags"] == []
     assert body["photo_urls"][0] == "https://example.com/spider-thumb.jpg"
 
 
@@ -57,6 +58,7 @@ def test_create_and_update_log(client, db):
             "date": "2026-04-07",
             "summary": "בדיקת ערב",
             "user_notes": "צילום מהיר לפני השקיעה",
+            "event_tags": ["fertilized", "pruned"],
             "temperature_c": 27,
             "completion_status": "draft",
             "plant_ids": [1, 3],
@@ -67,6 +69,7 @@ def test_create_and_update_log(client, db):
     created = create_response.json()
     assert created["date"] == "2026-04-07"
     assert created["summary"] == "בדיקת ערב"
+    assert created["event_tags"] == ["fertilized", "pruned"]
     assert [plant["slug"] for plant in created["plants"]] == [
         seeds["chrysanthemum_slug"],
         seeds["spider_slug"],
@@ -76,6 +79,7 @@ def test_create_and_update_log(client, db):
         f"/api/logs/{created['id']}",
         json={
             "summary": "בדיקת ערב מעודכנת",
+            "event_tags": ["repotted"],
             "completion_status": "complete",
             "plant_ids": [2],
         },
@@ -84,6 +88,7 @@ def test_create_and_update_log(client, db):
     assert update_response.status_code == 200
     updated = update_response.json()
     assert updated["summary"] == "בדיקת ערב מעודכנת"
+    assert updated["event_tags"] == ["repotted"]
     assert updated["completion_status"] == "complete"
     assert [plant["slug"] for plant in updated["plants"]] == [seeds["nasturtium_slug"]]
 

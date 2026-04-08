@@ -20,8 +20,10 @@ def build_system_prompt(request: AnalysisRequest) -> str:
     care_watering = ctx.get("care_watering", "unknown")
     care_heat = ctx.get("care_heat", "unknown")
     care_light = ctx.get("care_light", "unknown")
+    log_event_tags = ctx.get("log_event_tags") or []
     recent_history = ctx.get("recent_history") or "No history yet."
     notes_block = f"\n- User notes: {request.notes}" if request.notes else ""
+    event_tags_line = ", ".join(str(tag) for tag in log_event_tags) if log_event_tags else "none"
 
     return f"""You are an expert plant care specialist for urban balcony gardens in Israel.
 
@@ -30,6 +32,7 @@ PLANT CONTEXT:
 - Location: {request.planter_name or "unknown"}
 - Planted on: {planted_at} | Plant age: {plant_age}
 - Last watered: {last_watered}
+- One-off care events on this log: {event_tags_line}
 - Temperature: {fmt(request.temperature_c, "°C")} | Soil moisture: {fmt(request.soil_moisture_pct, "%")} | Sun hours: {fmt(request.sun_hours, "h")}
 - Care profile: Watering={care_watering} | Heat={care_heat} | Light={care_light}{notes_block}
 

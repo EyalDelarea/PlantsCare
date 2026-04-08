@@ -7,6 +7,13 @@ export type HealthStatus =
   | "דישון"
   | "לא ודאי";
 
+export type LogEventTag =
+  | "fertilized"
+  | "repotted"
+  | "treated_for_pests"
+  | "new_plant_added"
+  | "pruned";
+
 export interface PlantStatusHistoryRead {
   id: number;
   plant_id: number;
@@ -167,6 +174,7 @@ export interface DailyLogRead {
   date: string;
   summary: string | null;
   user_notes: string | null;
+  event_tags: LogEventTag[];
   temperature_c: number | null;
   completion_status: string;
   created_at: string;
@@ -194,6 +202,7 @@ export interface DailyLogCreate {
   date: string;
   summary?: string | null;
   user_notes?: string | null;
+  event_tags?: LogEventTag[];
   temperature_c?: number | null;
   completion_status?: string;
   plant_ids: number[];
@@ -203,6 +212,7 @@ export interface DailyLogUpdate {
   date?: string;
   summary?: string | null;
   user_notes?: string | null;
+  event_tags?: LogEventTag[];
   temperature_c?: number | null;
   completion_status?: string;
   plant_ids?: number[];

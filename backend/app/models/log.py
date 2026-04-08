@@ -1,6 +1,6 @@
 from datetime import datetime, date
 from typing import Optional
-from sqlalchemy import String, Integer, ForeignKey, Text, Date, DateTime, Boolean, Table, Column
+from sqlalchemy import String, Integer, ForeignKey, Text, Date, DateTime, Boolean, Table, Column, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -20,6 +20,7 @@ class DailyLog(Base):
     date: Mapped[date] = mapped_column(Date, nullable=False)
     summary: Mapped[Optional[str]] = mapped_column(Text)
     user_notes: Mapped[Optional[str]] = mapped_column(Text)
+    event_tags: Mapped[list[str]] = mapped_column(JSON, default=list)
     temperature_c: Mapped[Optional[int]] = mapped_column(Integer)
     completion_status: Mapped[str] = mapped_column(String(32), default="draft")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

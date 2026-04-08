@@ -5,7 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { balconyApi } from "@/lib/api";
 import { formatHebrewDay } from "@/lib/utils";
-import type { DailyLogRead } from "@/lib/types";
+import type { DailyLogRead, LogEventTag } from "@/lib/types";
+
+const LOG_EVENT_LABELS: Record<LogEventTag, string> = {
+  fertilized: "דישון",
+  repotted: "העברה לעציץ",
+  treated_for_pests: "טיפול במזיקים",
+  new_plant_added: "צמח חדש",
+  pruned: "גיזום",
+};
 
 function readSearchParam(
   value: string | string[] | undefined,
@@ -330,6 +338,19 @@ export default async function LogsPage({
                           <p className="mt-2 line-clamp-2 text-sm leading-6 text-on-surface-muted">
                             {log.user_notes ?? "אין הערות נוספות ביומן הזה."}
                           </p>
+
+                          {log.event_tags.length > 0 ? (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {log.event_tags.map((tag) => (
+                                <span
+                                  key={`${log.id}-${tag}`}
+                                  className="rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary"
+                                >
+                                  {LOG_EVENT_LABELS[tag] ?? tag}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
 
                           <div className="mt-3 flex flex-wrap gap-2">
                             {log.plants.map((plant) => (

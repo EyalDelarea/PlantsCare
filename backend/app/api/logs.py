@@ -95,6 +95,7 @@ def _serialize_log(db: Session, log: DailyLog) -> DailyLogRead:
         date=log.date,
         summary=log.summary,
         user_notes=log.user_notes,
+        event_tags=[str(tag) for tag in log.event_tags or []],
         temperature_c=log.temperature_c,
         completion_status=log.completion_status,
         created_at=log.created_at,
@@ -147,6 +148,7 @@ def create_log(payload: DailyLogCreate, db: Session = Depends(get_db)) -> DailyL
         date=payload.date,
         summary=payload.summary,
         user_notes=payload.user_notes,
+        event_tags=payload.event_tags,
         temperature_c=payload.temperature_c,
         completion_status=payload.completion_status,
     )
