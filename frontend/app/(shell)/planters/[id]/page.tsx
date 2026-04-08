@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ReadState } from "@/components/read-state";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -5,6 +6,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { balconyApi } from "@/lib/api";
 import { getPlantInspectionSteps } from "@/lib/inspection";
 import type { HealthStatus, PlanterRead } from "@/lib/types";
+import { relativeDays } from "@/lib/utils";
 
 function getLatestWatered(planter: PlanterRead) {
   return [...planter.plants]
@@ -84,19 +86,23 @@ export default async function PlanterDetailPage({
               return (
                 <div key={plant.id} className="paper-soft overflow-hidden rounded-[14px]">
                   <div className="grid gap-4 p-4 md:grid-cols-[164px_minmax(0,1fr)_auto] md:items-center md:p-5">
-                    {plant.image ? (
-                      <img
-                        alt={plant.name_he}
-                        className="aspect-square w-full rounded-[12px] object-cover"
-                        src={plant.image}
-                      />
-                    ) : (
-                      <div className="aspect-square w-full rounded-[12px] bg-surface-low" />
-                    )}
+                    <Link href={`/plants/${plant.slug}`} className="block">
+                      {plant.image ? (
+                        <img
+                          alt={plant.name_he}
+                          className="aspect-square w-full rounded-[12px] object-cover"
+                          src={plant.image}
+                        />
+                      ) : (
+                        <div className="aspect-square w-full rounded-[12px] bg-surface-low" />
+                      )}
+                    </Link>
 
                     <div className="min-w-0">
                       <p className="text-sm text-on-surface-muted">עמדה {plant.position_label}</p>
-                      <h2 className="mt-2 font-headline text-xl font-extrabold sm:text-2xl">{plant.name_he}</h2>
+                      <Link href={`/plants/${plant.slug}`}>
+                        <h2 className="mt-2 font-headline text-xl font-extrabold sm:text-2xl">{plant.name_he}</h2>
+                      </Link>
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <StatusPill status={plant.status as HealthStatus} />
                         {plant.toxicity_warning && (
@@ -106,7 +112,12 @@ export default async function PlanterDetailPage({
                           </div>
                         )}
                       </div>
-                      <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                      <p className="mt-2 text-xs text-on-surface-muted">
+                        {plant.last_checked_at
+                          ? `נבדק ${relativeDays(plant.last_checked_at)}`
+                          : "לא נבדק עדיין"}
+                      </p>
+                      <p className="mt-2 line-clamp-2 text-sm leading-6 text-on-surface-muted">
                         {plant.ai_summary ?? "עדיין אין לצמח הזה היסטוריית בדיקות שמורה."}
                       </p>
                       <div className="mt-4 rounded-[12px] bg-surface p-4">
