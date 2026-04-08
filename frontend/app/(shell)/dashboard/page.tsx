@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { BalconyMap } from "@/components/dashboard/balcony-map";
+import { OverdueAlert } from "@/components/dashboard/overdue-alert";
 import { ReadState } from "@/components/read-state";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -191,6 +192,8 @@ export default async function DashboardPage() {
           lastWateredLabel={hasOperationalData ? formatWateredAt(lastWatered) : "—"}
           plantersCount={mainPlanters.length}
         />
+
+        <OverdueAlert plants={plants} />
 
         {hasOperationalData ? (
           <section className="grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.95fr)] lg:items-start lg:gap-8">

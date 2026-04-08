@@ -73,6 +73,7 @@ export interface PlantRead {
   status: HealthStatus | string;
   image: string | null;
   last_watered: string | null;
+  last_checked_at?: string | null;
   ai_summary: string | null;
   location: string;
   toxicity_warning?: string | null;
