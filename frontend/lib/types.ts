@@ -83,6 +83,13 @@ export interface AIAnalysisRead {
   created_at: string;
 }
 
+export interface WateringHistoryRead {
+  id: number;
+  date: string;
+  watered: boolean;
+  notes: string | null;
+}
+
 export interface PlantDetailRead extends PlantRead {
   analysis_id: number | null;
   analysis_status: string | null;
@@ -100,6 +107,7 @@ export interface PlantDetailRead extends PlantRead {
   care_profile: CareProfileRead | null;
   metrics: MetricsRead | null;
   timeline: PlantStatusHistoryRead[];
+  watering_history: WateringHistoryRead[];
 }
 
 export interface PlantUpdate {
