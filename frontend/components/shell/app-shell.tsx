@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { balconyMeta } from "@/lib/mock-data";
 import { cn, routeSection } from "@/lib/utils";
 
 const navItems = [
@@ -25,10 +24,16 @@ const sectionTitles: Record<string, string> = {
   compare: "השוואה",
 };
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  balconyNameSlot,
+}: {
+  children: React.ReactNode;
+  balconyNameSlot: React.ReactNode;
+}) {
   const pathname = usePathname();
   const activeSection = routeSection(pathname);
-  const mobileTitle = sectionTitles[activeSection] ?? balconyMeta.title;
+  const mobileTitle = sectionTitles[activeSection];
 
   return (
     <div className="min-h-screen bg-background text-on-surface">
@@ -39,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="relative z-10 min-w-0 font-headline text-xl font-extrabold tracking-tight text-primary"
               href="/dashboard"
             >
-              {balconyMeta.title}
+              {balconyNameSlot}
             </Link>
 
             <nav className="pointer-events-none absolute inset-x-0 flex justify-center px-48">
@@ -83,7 +88,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <Icon className="text-[1rem]" filled name="add" />
             </Link>
-            <p className="truncate text-sm font-semibold text-on-surface">{mobileTitle}</p>
+            <p className="truncate text-sm font-semibold text-on-surface">
+              {mobileTitle ?? balconyNameSlot}
+            </p>
           </div>
         </header>
 

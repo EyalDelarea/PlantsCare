@@ -99,19 +99,6 @@ const photoG =
 const photoH =
   "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80";
 
-export const balconyMeta = {
-  title: "גינת המרפסת",
-  subtitle: "תל אביב · חזית דרום · 4 אדניות + עץ פינתי",
-  dimensions: "4.2m x 1.8m",
-  cornerTree: "ברכיקיטון צפצפתי",
-};
-
-export const cornerTreeTarget = {
-  id: "corner-tree",
-  title: "עץ פינתי",
-  subtitle: "ברכיקיטון צפצפתי",
-  location: "פינת המרפסת",
-};
 
 export const planters: PlanterRecord[] = [
   {

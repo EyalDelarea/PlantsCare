@@ -2,6 +2,7 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches:
       - main
@@ -18,6 +19,50 @@ env:
   PYTHON_BIN: python3.12
 
 jobs:
+  screenshot-check:
+    name: Screenshot check
+    runs-on: [self-hosted, macOS, ARM64, balcony]
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Require screenshots for frontend changes
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+            });
+            const hasFrontendChanges = files.some(f => f.filename.startsWith('frontend/'));
+            if (!hasFrontendChanges) {
+              console.log('No frontend files changed — screenshot check skipped.');
+              return;
+            }
+            // Always fetch the live PR body — the payload body may be stale if the
+            // description was edited after the triggering push.
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+            });
+            const body = pr.body || '';
+            const hasScreenshot =
+              /!\[/.test(body) ||
+              /https?:\/\/\S+\.(png|jpe?g|gif|webp)/i.test(body) ||
+              /user-images\.githubusercontent\.com/.test(body) ||
+              /github\.com\/user-attachments/.test(body);
+            if (!hasScreenshot) {
+              core.setFailed(
+                'Frontend files were changed but no screenshots were found in the PR description.\n' +
+                'Please add before/after screenshots (drag & drop images into the PR description).'
+              );
+            } else {
+              console.log('Screenshots found — check passed.');
+            }
+
   backend-tests:
     name: Backend tests
     runs-on: [self-hosted, macOS, ARM64, balcony]
