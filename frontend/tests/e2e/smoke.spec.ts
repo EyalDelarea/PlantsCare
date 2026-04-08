@@ -31,7 +31,8 @@ test.describe("seeded app smoke", () => {
 
     await expect(page.getByRole("heading", { name: "בדיקה חדשה לצמח" })).toBeVisible();
     await expect(page.getByText("1. תאריך הבדיקה")).toBeVisible();
-    await expect(page.getByText("4. צלם עכשיו")).toBeVisible();
-    await expect(page.getByText("5. סקירה ראשונית")).toBeVisible();
+    await expect(page.getByText("4. הערות ואירועים")).toBeVisible();
+    await expect(page.getByText("5. צלם עכשיו")).toBeVisible();
+    await expect(page.getByText("6. סקירה ראשונית")).toBeVisible();
   });
 });
