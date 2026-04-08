@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.deps import get_db
 from app.models import AIAnalysis
+from app.services.analysis_errors import simplify_analysis_error
 
 router = APIRouter(prefix="/api/analyses", tags=["analyses"])
 
@@ -18,6 +19,7 @@ class AIAnalysisRead(BaseModel):
 
     id: int
     status: str
+    error_message: Optional[str] = None
     ai_summary: Optional[str] = None
     observations: list[Any] = Field(default_factory=list)
     issues: list[Any] = Field(default_factory=list)
@@ -32,6 +34,11 @@ def _serialize_analysis(analysis: AIAnalysis) -> AIAnalysisRead:
     return AIAnalysisRead(
         id=analysis.id,
         status=analysis.status,
+        error_message=(
+            simplify_analysis_error(analysis.raw_response)
+            if analysis.status == "error"
+            else None
+        ),
         ai_summary=analysis.ai_summary,
         observations=analysis.observations or [],
         issues=analysis.issues or [],

@@ -46,6 +46,8 @@ def _seed(db) -> AIAnalysis:
 
 def test_get_analysis_returns_data(client, db):
     analysis = _seed(db)
+    analysis.raw_response = '{"status":"healthy"}'
+    db.commit()
 
     response = client.get(f"/api/analyses/{analysis.id}")
 
@@ -53,6 +55,7 @@ def test_get_analysis_returns_data(client, db):
     data = response.json()
     assert data["id"] == analysis.id
     assert data["status"] == "done"
+    assert data["error_message"] is None
     assert data["ai_summary"] == "Plant is healthy"
     assert data["confidence"] == 0.9
 
@@ -66,6 +69,7 @@ def test_get_analysis_404(client, db):
 def test_retry_analysis_resets_to_pending(client, db, monkeypatch):
     analysis = _seed(db)
     analysis.status = "error"
+    analysis.raw_response = "Ollama is not running"
     db.commit()
 
     dispatched: list[int] = []
@@ -76,6 +80,7 @@ def test_retry_analysis_resets_to_pending(client, db, monkeypatch):
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "pending"
+    assert data["error_message"] is None
     assert dispatched == [analysis.id]
 
     db.refresh(analysis)
@@ -86,3 +91,15 @@ def test_retry_analysis_404(client, db):
     response = client.post("/api/analyses/99999/retry")
 
     assert response.status_code == 404
+
+
+def test_get_analysis_returns_simplified_error_message(client, db):
+    analysis = _seed(db)
+    analysis.status = "error"
+    analysis.raw_response = "Ollama is not running"
+    db.commit()
+
+    response = client.get(f"/api/analyses/{analysis.id}")
+
+    assert response.status_code == 200
+    assert response.json()["error_message"] == "מנוע ה-AI לא זמין כרגע. אפשר לנסות שוב בעוד רגע."
