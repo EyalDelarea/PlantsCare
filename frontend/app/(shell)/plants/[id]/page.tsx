@@ -149,19 +149,14 @@ export default async function PlantDetailPage({
                 <h2 className="font-headline text-xl font-extrabold sm:text-2xl">היסטוריית השקיה</h2>
               </div>
               <div className="mt-5 space-y-3">
-                {plant.watering_history.length > 0 ? (
-                  plant.watering_history.slice(0, 10).map((event) => (
+                {plant.watering_history.some((e) => e.watered) ? (
+                  plant.watering_history.filter((e) => e.watered).slice(0, 10).map((event) => (
                     <div
                       key={event.id}
                       className="flex items-start justify-between gap-3 rounded-[1rem] bg-surface-plain p-3"
                     >
                       <div className="flex items-center gap-2">
-                        <span
-                          className={cn(
-                            "mt-0.5 h-2 w-2 rounded-full",
-                            event.watered ? "bg-secondary" : "bg-outline-soft",
-                          )}
-                        />
+                        <span className="mt-0.5 h-2 w-2 rounded-full bg-secondary" />
                         <div>
                           <p className="text-sm font-semibold">{formatHebrewDate(event.date)}</p>
                           {event.notes && (
@@ -169,15 +164,8 @@ export default async function PlantDetailPage({
                           )}
                         </div>
                       </div>
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
-                          event.watered
-                            ? "bg-secondary/10 text-secondary"
-                            : "bg-outline-soft/50 text-on-surface-muted",
-                        )}
-                      >
-                        {event.watered ? "הושקה" : "לא הושקה"}
+                      <span className="shrink-0 rounded-full bg-secondary/10 px-2 py-0.5 text-xs font-semibold text-secondary">
+                        הושקה
                       </span>
                     </div>
                   ))
