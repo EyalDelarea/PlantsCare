@@ -36,7 +36,9 @@
 - [ ] Migration is reversible ( tested if destructive)
 
 ## Screenshots
-<!-- Required if any frontend UI changed. Add before/after screenshots. -->
+<!-- REQUIRED when any file under frontend/ is changed. -->
+<!-- Add before/after screenshots. PRs with frontend changes and no screenshot will fail CI. -->
+<!-- Tip: drag & drop images directly into this text box. -->
 
 ## Migration notes
 <!-- Required if DB schema changed. Describe what the migration does and any data concerns. -->
