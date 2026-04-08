@@ -487,8 +487,24 @@ export function NewLogFlow({
       setLastUploadReceipt(null);
 
       if (nextPlant) {
-        setFlowMessage(`נשלח. עוברים עכשיו אל ${nextPlant.name_he}.`);
         setSelectedPlantSlug(nextPlant.slug);
+        setPlantDetail(null);
+        setPendingPhotos((current) => {
+          releasePendingPhotos(current);
+          return [];
+        });
+        setSavedPhotos([]);
+        setLatestUploadedPhotos([]);
+        setLastUploadReceipt(null);
+        setWatered(false);
+        setOptionalNote("");
+        setEventTags([]);
+        setVerificationAnswer("");
+        setTemperatureValue("");
+        setRecordTemperature(false);
+        setSavedLog(null);
+        setFlowError(null);
+        setFlowMessage(`עוברים ל${nextPlant.name_he}`);
       } else {
         setFlowMessage("נשלח. סיימת את כל הצמחים באדנית הזו.");
       }
@@ -680,6 +696,15 @@ export function NewLogFlow({
         </div>
         {detailError ? <p className="mt-4 text-sm font-semibold text-caution">{detailError}</p> : null}
       </section>
+
+      {planterPlants.length > 1 && selectedPlantSlug && (
+        <div className="flex items-center gap-2 text-sm text-on-surface-muted">
+          <Icon name="format_list_numbered" />
+          <span>
+            צמח {planterPlants.findIndex(p => p.slug === selectedPlantSlug) + 1} מתוך {planterPlants.length}
+          </span>
+        </div>
+      )}
 
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1110,6 +1135,12 @@ export function NewLogFlow({
               {savedLog.summary} · {formatHebrewDay(savedLog.date)}
             </p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              {savedLog && !nextPlant && (
+                <Button href="/dashboard">
+                  <Icon name="home" />
+                  חזרה לדשבורד
+                </Button>
+              )}
               <Button href={`/plants/${savedLog.plants[0]?.slug ?? selectedPlantSlug}`} variant="secondary">
                 <Icon name="potted_plant" />
                 עבור לפרטי הצמח
