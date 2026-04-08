@@ -63,6 +63,7 @@ class PlantRead(APIModel):
     name_en: str
     name_he: str
     species: str
+    planted_at: Optional[date] = None
     status: str
     image: Optional[str] = None
     last_watered: Optional[date] = None
@@ -95,6 +96,10 @@ class PlantDetailRead(PlantRead):
     metrics: Optional[MetricsRead] = None
     timeline: list[PlantStatusHistoryRead] = Field(default_factory=list)
     watering_history: list[WateringHistoryRead] = Field(default_factory=list)
+
+
+class PlantUpdate(APIModel):
+    planted_at: Optional[date] = None
 
 
 class PlanterRead(APIModel):

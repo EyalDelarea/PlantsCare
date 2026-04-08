@@ -16,6 +16,7 @@ from app.schemas import (
     PlantStatusHistoryRead,
     PlanterRead,
     PlanterRefRead,
+    PlantUpdate,
     WateringHistoryRead,
 )
 from app.services.photo_urls import versioned_photo_url
@@ -147,6 +148,18 @@ def _latest_daily_log(db: Session, plant_id: int) -> DailyLog | None:
     )
 
 
+def _load_plant(db: Session, slug: str) -> Plant | None:
+    return (
+        db.execute(
+            select(Plant)
+            .options(selectinload(Plant.planter), selectinload(Plant.care_profile))
+            .where(Plant.slug == slug)
+        )
+        .scalars()
+        .first()
+    )
+
+
 def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
     status = _latest_status(db, plant.id)
     photo = _latest_photo(db, plant.id)
@@ -163,6 +176,7 @@ def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
         name_en=plant.name_en,
         name_he=plant.name_he,
         species=plant.species,
+        planted_at=plant.planted_at,
         status=status.status if status else "ללא נתונים",
         image=_photo_display_url(photo),
         last_watered=_latest_watering_date(db, plant.id),
@@ -325,18 +339,34 @@ def read_plants(db: Session = Depends(get_db)) -> list[PlantRead]:
 
 @router.get("/plants/{slug}", response_model=PlantDetailRead)
 def read_plant(slug: str, db: Session = Depends(get_db)) -> PlantDetailRead:
-    plant = (
-        db.execute(
-            select(Plant)
-            .options(selectinload(Plant.planter), selectinload(Plant.care_profile))
-            .where(Plant.slug == slug)
-        )
-        .scalars()
-        .first()
-    )
+    plant = _load_plant(db, slug)
     if plant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
     return _build_plant_detail(db, plant)
+
+
+@router.patch("/plants/{slug}", response_model=PlantDetailRead)
+def update_plant(slug: str, payload: PlantUpdate, db: Session = Depends(get_db)) -> PlantDetailRead:
+    plant = _load_plant(db, slug)
+    if plant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+
+    update_data = payload.model_dump(exclude_unset=True)
+    planted_at = update_data.get("planted_at")
+    if planted_at and planted_at > date.today():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Plant start date cannot be in the future",
+        )
+
+    for field, value in update_data.items():
+        setattr(plant, field, value)
+
+    db.commit()
+    refreshed = _load_plant(db, slug)
+    if refreshed is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+    return _build_plant_detail(db, refreshed)
 
 
 @router.get("/plants/{slug}/status-history", response_model=list[PlantStatusHistoryRead])

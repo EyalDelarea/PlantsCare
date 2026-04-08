@@ -7,6 +7,7 @@ import type {
   PlantDetailRead,
   PlantRead,
   PlantStatusHistoryRead,
+  PlantUpdate,
   PlanterRead,
   PhotoEntryRead,
   PhotoUploadCreate,
@@ -60,7 +61,8 @@ async function apiRequest<T>(
   }
 
   try {
-    const { skipAuth: _skipAuth, ...fetchInit } = init ?? {};
+    const fetchInit = init ? { ...init } : {};
+    delete (fetchInit as RequestInit & { skipAuth?: boolean }).skipAuth;
     response = await fetch(url, {
       cache: "no-store",
       ...fetchInit,
@@ -108,6 +110,11 @@ export const balconyApi = {
   getPlanters: () => apiFetch<PlanterRead[]>("/planters"),
   getPlants: () => apiFetch<PlantRead[]>("/plants"),
   getPlant: (slug: string) => apiFetch<PlantDetailRead>(`/plants/${slug}`),
+  updatePlant: (slug: string, payload: PlantUpdate) =>
+    apiRequest<PlantDetailRead>(`/plants/${slug}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   getPlantStatusHistory: (slug: string) =>
     apiFetch<PlantStatusHistoryRead[]>(`/plants/${slug}/status-history`),
   getAnalysis: (analysisId: number) =>

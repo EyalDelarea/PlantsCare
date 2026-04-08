@@ -72,6 +72,7 @@ def seed_contract_data(db):
         name_en="White Chrysanthemum",
         name_he="חרצית לבנה",
         species="Chrysanthemum morifolium",
+        planted_at=date(2025, 10, 15),
         care_profile_id=chrysanthemum_profile.id,
         toxicity_warning="רעילה לכלבים",
         active=True,
@@ -349,6 +350,7 @@ def test_get_plant_returns_detail_payload(client, db):
     ]
     assert body["gallery"][0]["capture_date"] == "2026-04-06"
     assert body["gallery"][0]["view_type"] == "close"
+    assert body["planted_at"] == "2025-10-15"
     assert body["metrics"]["temperature_c"] == 29
     assert body["analysis_id"] is not None
     assert body["analysis_status"] == "done"
@@ -364,3 +366,32 @@ def test_get_plant_status_history_returns_descending_history(client, db):
     assert response.status_code == 200
     body = response.json()
     assert [item["status"] for item in body] == ["צמא", "חיוני"]
+
+
+def test_patch_plant_updates_planted_at(client, db):
+    seeds = seed_contract_data(db)
+
+    response = client.patch(
+        f"/api/plants/{seeds['chrysanthemum_slug']}",
+        json={"planted_at": "2025-09-01"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["planted_at"] == "2025-09-01"
+
+    plant = db.query(Plant).filter_by(slug=seeds["chrysanthemum_slug"]).one()
+    assert plant.planted_at == date(2025, 9, 1)
+
+
+def test_patch_plant_rejects_future_planted_at(client, db):
+    seeds = seed_contract_data(db)
+    future_date = (date.today() + timedelta(days=1)).isoformat()
+
+    response = client.patch(
+        f"/api/plants/{seeds['chrysanthemum_slug']}",
+        json={"planted_at": future_date},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Plant start date cannot be in the future"

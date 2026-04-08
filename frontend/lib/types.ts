@@ -62,6 +62,7 @@ export interface PlantRead {
   name_en: string;
   name_he: string;
   species: string;
+  planted_at: string | null;
   status: HealthStatus | string;
   image: string | null;
   last_watered: string | null;
@@ -107,6 +108,10 @@ export interface PlantDetailRead extends PlantRead {
   metrics: MetricsRead | null;
   timeline: PlantStatusHistoryRead[];
   watering_history: WateringHistoryRead[];
+}
+
+export interface PlantUpdate {
+  planted_at?: string | null;
 }
 
 export interface PlanterRead {

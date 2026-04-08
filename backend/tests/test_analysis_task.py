@@ -70,6 +70,7 @@ def _make_analysis(db, *, status: str = "pending") -> AIAnalysis:
         name_en="Test Plant",
         name_he="צמח בדיקה",
         species="Test Species",
+        planted_at=FakeDate(2026, 4, 1),
         care_profile_id=care_profile.id,
         soil_moisture_pct=41,
         sun_hours=7.5,
@@ -237,3 +238,32 @@ def test_run_analysis_upserts_status_history(db, monkeypatch):
     )
     assert history is not None
     assert history.status == "מעקב"
+
+
+def test_run_analysis_includes_plant_age_context(db, monkeypatch):
+    _patch_task_runtime(monkeypatch, db)
+    analysis = _make_analysis(db)
+    captured_request = None
+
+    def fake_analyze(request):
+        nonlocal captured_request
+        captured_request = request
+        return AnalysisResult(
+            provider="ollama",
+            status="healthy",
+            summary="ok",
+            observations=[],
+            issues=[],
+            confidence=0.8,
+        )
+
+    with patch("app.tasks.analysis.AnalysisService") as mock_service_cls:
+        mock_service = MagicMock()
+        mock_service_cls.return_value = mock_service
+        mock_service.analyze.side_effect = fake_analyze
+
+        run_analysis(analysis.id)
+
+    assert captured_request is not None
+    assert captured_request.extra_context["planted_at"] == "2026-04-01"
+    assert captured_request.extra_context["plant_age"] == "5 days"

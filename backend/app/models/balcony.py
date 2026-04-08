@@ -1,6 +1,9 @@
+from datetime import date
 from typing import Optional
-from sqlalchemy import String, Integer, Float, ForeignKey, Text, JSON
+
+from sqlalchemy import Date, Float, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.database import Base
 
 
@@ -55,6 +58,7 @@ class Plant(Base):
     name_en: Mapped[str] = mapped_column(String(128))
     name_he: Mapped[str] = mapped_column(String(128))
     species: Mapped[str] = mapped_column(String(128))
+    planted_at: Mapped[Optional[date]] = mapped_column(Date)
     care_profile_id: Mapped[Optional[int]] = mapped_column(ForeignKey("care_profiles.id"))
     toxicity_warning: Mapped[Optional[str]] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(default=True)

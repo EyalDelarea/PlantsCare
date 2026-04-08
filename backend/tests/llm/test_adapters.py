@@ -121,6 +121,18 @@ def test_build_system_prompt_includes_notes_when_present():
     assert "Yellow edges" in prompt
 
 
+def test_build_system_prompt_includes_plant_age_when_present():
+    request = AnalysisRequest(
+        plant_slug="test",
+        extra_context={"planted_at": "2026-04-01", "plant_age": "5 days"},
+    )
+
+    prompt = build_system_prompt(request)
+
+    assert "2026-04-01" in prompt
+    assert "5 days" in prompt
+
+
 def test_build_system_prompt_requests_hebrew_output():
     request = AnalysisRequest(plant_slug="test")
 
