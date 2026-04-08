@@ -10,6 +10,7 @@ import type {
   PlanterRead,
   PhotoEntryRead,
   PhotoUploadCreate,
+  SystemSettings,
   User,
   WateringEventCreate,
   WateringEventRead,
@@ -166,4 +167,5 @@ export const authApi = {
       skipAuth: true,
     }),
   me: () => apiFetch<User>("/me"),
+  getSettings: () => apiFetch<SystemSettings>("/settings"),
 };

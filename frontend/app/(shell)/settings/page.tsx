@@ -1,8 +1,34 @@
-import { Button } from "@/components/ui/button";
+"use client";
+
+import { useEffect, useState } from "react";
+
 import { Icon } from "@/components/ui/icon";
-import { userProfile } from "@/lib/mock-data";
+import { authApi } from "@/lib/api";
+import type { SystemSettings, User } from "@/lib/types";
+
+function SkeletonLine({ className }: { className?: string }) {
+  return <span className={`inline-block animate-pulse rounded bg-surface-low ${className ?? "h-4 w-32"}`} />;
+}
 
 export default function SettingsPage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [systemSettings, setSystemSettings] = useState<SystemSettings | null>(null);
+
+  useEffect(() => {
+    Promise.all([authApi.me(), authApi.getSettings()]).then(([u, s]) => {
+      setUser(u);
+      setSystemSettings(s);
+    });
+  }, []);
+
+  const memberSince = user
+    ? new Date(user.created_at).toLocaleDateString("he-IL", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    : null;
+
   return (
     <div className="space-y-6 md:space-y-8">
       <section className="space-y-2">
@@ -13,49 +39,44 @@ export default function SettingsPage() {
           הגדרות מערכת
         </h1>
         <p className="max-w-3xl text-sm leading-6 text-on-surface-muted sm:text-base">
-          מסך תצוגה בלבד בשלב הזה. המשתמש, השירותים המקומיים והפרטיות עדיין לא מחוברים
-          לפעולות אמת.
+          פרטי המשתמש המחובר וסטטוס שירותי המערכת.
         </p>
       </section>
 
       <div className="grid gap-4 sm:gap-5 md:grid-cols-3">
         <section className="white-card space-y-5 rounded-[14px] p-4 shadow-paper md:col-span-2 md:p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <img
-              alt={userProfile.name}
-              className="h-16 w-16 rounded-[12px] object-cover sm:h-20 sm:w-20"
-              src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=600&q=80"
-            />
+            <div className="flex h-16 w-16 items-center justify-center rounded-[12px] bg-primary/10 sm:h-20 sm:w-20">
+              <Icon className="text-3xl text-primary sm:text-4xl" name="person" />
+            </div>
             <div>
-              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">{userProfile.name}</h2>
-              <p className="mt-2 text-sm leading-6 text-on-surface-muted">{userProfile.email}</p>
+              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">
+                {user ? user.username : <SkeletonLine className="h-6 w-40" />}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                {memberSince ? <>חבר מאז {memberSince}</> : <SkeletonLine className="h-4 w-48" />}
+              </p>
             </div>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <label className="space-y-2">
+            <div className="space-y-2">
               <span className="text-xs font-semibold uppercase tracking-[0.25em] text-on-surface-muted">
-                שם מלא
+                שם משתמש
               </span>
-              <input
-                className="w-full border-b-2 border-outline-soft bg-transparent px-0 py-3 outline-none transition focus:border-primary"
-                defaultValue={userProfile.name}
-                type="text"
-              />
-            </label>
-            <label className="space-y-2">
+              <p className="border-b-2 border-outline-soft/40 py-3 text-sm font-medium">
+                {user ? user.username : <SkeletonLine />}
+              </p>
+            </div>
+            <div className="space-y-2">
               <span className="text-xs font-semibold uppercase tracking-[0.25em] text-on-surface-muted">
-                תפקיד
+                מזהה משתמש
               </span>
-              <input
-                className="w-full border-b-2 border-outline-soft bg-transparent px-0 py-3 outline-none transition focus:border-primary"
-                defaultValue={userProfile.role}
-                type="text"
-              />
-            </label>
+              <p className="border-b-2 border-outline-soft/40 py-3 text-sm font-medium text-on-surface-muted">
+                {user ? `#${user.id}` : <SkeletonLine className="h-4 w-12" />}
+              </p>
+            </div>
           </div>
-
-          <Button className="w-full sm:w-auto">עדכון פרטים</Button>
         </section>
 
         <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
@@ -69,22 +90,19 @@ export default function SettingsPage() {
               <Icon className="text-secondary" name="smart_toy" />
               <div>
                 <p className="font-semibold">AI Backend</p>
-                <p className="mt-1 text-sm text-on-surface-muted">Demo only · no live backend yet</p>
+                <p className="mt-1 text-sm text-on-surface-muted">
+                  {systemSettings ? systemSettings.ai_provider : <SkeletonLine className="h-4 w-20" />}
+                </p>
               </div>
             </div>
             <div className="flex gap-4 rounded-[12px] bg-surface-low p-4">
               <Icon className="text-primary" name="database" />
               <div>
-                <p className="font-semibold">אחסון מקומי</p>
-                <p className="mt-1 text-sm text-on-surface-muted">Static placeholder data only</p>
+                <p className="font-semibold">אחסון</p>
+                <p className="mt-1 text-sm text-on-surface-muted">PostgreSQL · MinIO</p>
               </div>
             </div>
           </div>
-
-          <Button className="mt-6 w-full" variant="secondary" disabled>
-            <Icon name="refresh" />
-            דיאגנוסטיקה תתווסף בהמשך
-          </Button>
         </section>
 
         <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
@@ -121,17 +139,12 @@ export default function SettingsPage() {
                 עוזר הטיפול האוטומטי
               </h2>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-on-surface sm:text-base">
-                זהו אזור מידע בלבד. ניתוחי AI, היסטוריה מצטברת ואחסון מקומי יתווספו רק
-                אחרי חיבור backend אמיתי.
+                מנוע ה-AI פעיל עם ספק{" "}
+                <span className="font-semibold">
+                  {systemSettings ? systemSettings.ai_provider : <SkeletonLine className="h-4 w-16" />}
+                </span>
+                . ניתוחי תמונה, היסטוריה מצטברת ולוגים זמינים דרך יומן הצילומים.
               </p>
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3">
-                <Button className="w-full sm:w-auto" variant="secondary" disabled>
-                  הגדרות פרטיות
-                </Button>
-                <Button className="w-full sm:w-auto" variant="secondary" disabled>
-                  ניקוי היסטוריה
-                </Button>
-              </div>
             </div>
           </div>
         </section>
