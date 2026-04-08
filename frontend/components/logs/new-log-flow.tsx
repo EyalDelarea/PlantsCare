@@ -150,6 +150,7 @@ export function NewLogFlow({
   const pendingPhotosRef = useRef<PendingPhoto[]>([]);
   const draftLogRef = useRef<DailyLogRead | null>(null);
   const savedPhotosRef = useRef<PhotoEntryRead[]>([]);
+  const immediateWateringEventIdRef = useRef<number | null>(null);
 
   const planterPlants = getPlanterPlants(plants, selectedPlanterId);
   const selectedPlanter =
@@ -246,6 +247,7 @@ export function NewLogFlow({
   }, [initialPlantDetail, selectedPlantSlug]);
 
   useEffect(() => {
+    immediateWateringEventIdRef.current = null;
     setDraftLog(null);
     setSavedPhotos([]);
     setLatestUploadedPhotos([]);
@@ -281,6 +283,34 @@ export function NewLogFlow({
         ? current.filter((value) => value !== tag)
         : [...current, tag],
     );
+  }
+
+  async function handleWateringToggle() {
+    const newWatered = !watered;
+    setWatered(newWatered);
+
+    if (!selectedPlant) return;
+
+    if (newWatered) {
+      try {
+        const event = await balconyApi.createWateringEvent({
+          plant_id: selectedPlant.id,
+          date: logDate,
+          watered: true,
+          notes: null,
+        });
+        immediateWateringEventIdRef.current = event.id;
+      } catch {
+        // silently fail — watering will still be recorded on submit
+      }
+    } else {
+      if (immediateWateringEventIdRef.current !== null) {
+        try {
+          await balconyApi.deleteWateringEvent(immediateWateringEventIdRef.current);
+        } catch {}
+        immediateWateringEventIdRef.current = null;
+      }
+    }
   }
 
   async function syncDraftContext(log: DailyLogRead) {
@@ -461,7 +491,7 @@ export function NewLogFlow({
         plant_ids: [selectedPlant.id],
       });
 
-      if (watered) {
+      if (watered && immediateWateringEventIdRef.current === null) {
         await balconyApi.createWateringEvent({
           date: logDate,
           plant_id: plantDetail.id,
@@ -473,6 +503,7 @@ export function NewLogFlow({
             optionalNote.trim() || `השקיה עודכנה מתוך בדיקה עבור ${plantDetail.name_he}`,
         });
       }
+      immediateWateringEventIdRef.current = null;
 
       setSavedLog(updatedLog);
       setDraftLog(updatedLog);
@@ -986,7 +1017,7 @@ export function NewLogFlow({
                   ? "bg-tertiary/12 text-primary shadow-[inset_0_0_0_1px_rgba(196,81,14,0.22)]"
                   : "paper-soft text-on-surface",
               )}
-              onClick={() => setWatered((current) => !current)}
+              onClick={() => { void handleWateringToggle(); }}
               type="button"
             >
               <div className="flex items-start justify-between gap-3">
