@@ -108,7 +108,7 @@ def _latest_photo_entries(db: Session, plant_id: int, limit: int = 3) -> list[Ph
         db.execute(
             select(PhotoEntry)
             .where(PhotoEntry.plant_id == plant_id)
-            .order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc())
+            .order_by(PhotoEntry.capture_date.desc().nullslast(), PhotoEntry.id.desc())
             .limit(limit)
         )
         .scalars()

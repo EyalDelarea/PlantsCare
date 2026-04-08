@@ -81,7 +81,11 @@ def _serialize_log(db: Session, log: DailyLog) -> DailyLogRead:
     )
     photo_urls = [
         versioned_photo_url(photo.thumbnail_url or photo.image_url, photo.uploaded_at)
-        for photo in sorted(log.photos, key=lambda photo: (photo.uploaded_at, photo.id), reverse=True)
+        for photo in sorted(
+            log.photos,
+            key=lambda photo: (photo.capture_date or photo.uploaded_at.date(), photo.id),
+            reverse=True,
+        )
         if photo.thumbnail_url or photo.image_url
     ]
 
