@@ -57,6 +57,7 @@ class PlantSeed:
     species: str
     care_profile_species: str
     toxicity_warning: str | None
+    care_warning: str | None
     soil_moisture_pct: int | None
     sun_hours: float | None
 
@@ -141,19 +142,19 @@ def seed_data(session) -> None:
     ]
 
     plant_rows = [
-        PlantSeed(1, "white-chrysanthemum", 1, 1, "ימין", "White Chrysanthemum", "חרצית לבנה", "Chrysanthemum morifolium", "Chrysanthemum morifolium", "רעילה לכלבים", None, None),
-        PlantSeed(2, "nasturtium", 1, 2, "מרכז", "Nasturtium", "כובע הנזיר", "Tropaeolum majus", "Tropaeolum majus", None, None, None),
-        PlantSeed(3, "spider-plant-1", 1, 3, "שמאל", "Spider Plant", "ירקה", "Chlorophytum comosum", "Chlorophytum comosum", None, None, None),
-        PlantSeed(4, "spider-plant-2", 2, 1, "ימין", "Spider Plant", "ירקה", "Chlorophytum comosum", "Chlorophytum comosum", None, None, None),
-        PlantSeed(5, "myrtle", 2, 2, "מרכז", "Myrtle", "הדס", "Myrtus communis", "Myrtus communis", None, None, None),
-        PlantSeed(6, "black-eyed-susan-1", 2, 3, "שמאל", "Black-Eyed Susan Vine", "סוזי שחורת העין", "Thunbergia alata", "Thunbergia alata", None, None, None),
-        PlantSeed(7, "silver-dichondra", 3, 3, "שמאל", "Silver Dichondra", "דיכונדרה כסופה", "Dichondra argentea", "Dichondra argentea", None, None, None),
-        PlantSeed(8, "tree-form-myrtle", 3, 2, "מרכז", "Tree-form Myrtle", "הדס מעוצב", "Myrtus communis", "Myrtus communis", None, None, None),
-        PlantSeed(9, "green-dichondra", 3, 1, "ימין", "Green Dichondra", "דיכונדרה ירוקה", "Dichondra repens", "Dichondra repens", None, None, None),
-        PlantSeed(10, "silver-dichondra-2", 4, 1, "ימין", "Silver Dichondra", "דיכונדרה כסופה", "Dichondra argentea", "Dichondra argentea", None, None, None),
-        PlantSeed(11, "colorful-chrysanthemum-myrtle", 4, 2, "מרכז", "Myrtle + Chrysanthemum", "הדס + חרצית צבעונית", "Mixed planter", "Mixed planter", "החרצית רעילה לכלבים", None, None),
-        PlantSeed(12, "black-eyed-susan-2", 4, 3, "שמאל", "Black-Eyed Susan Vine", "סוזי שחורת העין", "Thunbergia alata", "Thunbergia alata", None, None, None),
-        PlantSeed(13, "corner-tree", 5, 1, "פינה", "Brachychiton", "ברכיקיטון", "Brachychiton populneus", "Brachychiton populneus", None, None, None),
+        PlantSeed(1, "white-chrysanthemum", 1, 1, "ימין", "White Chrysanthemum", "חרצית לבנה", "Chrysanthemum morifolium", "Chrysanthemum morifolium", "רעילה לכלבים", None, None, None),
+        PlantSeed(2, "nasturtium", 1, 2, "מרכז", "Nasturtium", "כובע הנזיר", "Tropaeolum majus", "Tropaeolum majus", None, None, None, None),
+        PlantSeed(3, "spider-plant-1", 1, 3, "שמאל", "Spider Plant", "ירקה", "Chlorophytum comosum", "Chlorophytum comosum", None, None, None, None),
+        PlantSeed(4, "spider-plant-2", 2, 1, "ימין", "Spider Plant", "ירקה", "Chlorophytum comosum", "Chlorophytum comosum", None, None, None, None),
+        PlantSeed(5, "myrtle", 2, 2, "מרכז", "Myrtle", "הדס", "Myrtus communis", "Myrtus communis", None, None, None, None),
+        PlantSeed(6, "black-eyed-susan-1", 2, 3, "שמאל", "Black-Eyed Susan Vine", "סוזי שחורת העין", "Thunbergia alata", "Thunbergia alata", None, None, None, None),
+        PlantSeed(7, "silver-dichondra", 3, 3, "שמאל", "Silver Dichondra", "דיכונדרה כסופה", "Dichondra argentea", "Dichondra argentea", None, None, None, None),
+        PlantSeed(8, "tree-form-myrtle", 3, 2, "מרכז", "Tree-form Myrtle", "הדס מעוצב", "Myrtus communis", "Myrtus communis", None, None, None, None),
+        PlantSeed(9, "green-dichondra", 3, 1, "ימין", "Green Dichondra", "דיכונדרה ירוקה", "Dichondra repens", "Dichondra repens", None, None, None, None),
+        PlantSeed(10, "silver-dichondra-2", 4, 1, "ימין", "Silver Dichondra", "דיכונדרה כסופה", "Dichondra argentea", "Dichondra argentea", None, None, None, None),
+        PlantSeed(11, "colorful-chrysanthemum-myrtle", 4, 2, "מרכז", "Myrtle + Chrysanthemum", "הדס + חרצית צבעונית", "Mixed planter", "Mixed planter", "החרצית רעילה לכלבים", None, None, None),
+        PlantSeed(12, "black-eyed-susan-2", 4, 3, "שמאל", "Black-Eyed Susan Vine", "סוזי שחורת העין", "Thunbergia alata", "Thunbergia alata", None, None, None, None),
+        PlantSeed(13, "corner-tree", 5, 1, "פינה", "Brachychiton", "ברכיקיטון", "Brachychiton populneus", "Brachychiton populneus", None, "השקיה מופרזת מסכנת — יש לבדוק ניקוז לפני השקיה", None, None),
     ]
 
     care_profile_ids = {profile.species: profile.id for profile in care_profiles}
@@ -169,6 +170,7 @@ def seed_data(session) -> None:
             species=plant.species,
             care_profile_id=care_profile_ids[plant.care_profile_species],
             toxicity_warning=plant.toxicity_warning,
+            care_warning=plant.care_warning,
             active=True,
             ai_monitoring_rules={},
             soil_moisture_pct=plant.soil_moisture_pct,

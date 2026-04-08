@@ -183,6 +183,7 @@ def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
         ai_summary=analysis.ai_summary if analysis else None,
         location=location,
         toxicity_warning=plant.toxicity_warning,
+        care_warning=plant.care_warning,
     )
 
 
@@ -240,6 +241,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
             "planter": PlanterRefRead.model_validate(planter) if planter else None,
             "active": plant.active,
             "toxicity_warning": plant.toxicity_warning,
+            "care_warning": plant.care_warning,
             "ai_monitoring_rules": plant.ai_monitoring_rules,
             "gallery": gallery,
             "observations": _normalize_list(analysis.observations if analysis else None),
