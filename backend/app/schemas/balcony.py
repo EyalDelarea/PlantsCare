@@ -67,6 +67,7 @@ class PlantRead(APIModel):
     status: str
     image: Optional[str] = None
     last_watered: Optional[date] = None
+    last_checked_at: Optional[date] = None
     ai_summary: Optional[str] = None
     location: str
     toxicity_warning: Optional[str] = None

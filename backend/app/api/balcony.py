@@ -105,6 +105,22 @@ def _latest_watering_date(db: Session, plant_id: int) -> date | None:
     return event.date if event else None
 
 
+def _latest_check_date(db: Session, plant_id: int) -> date | None:
+    photo = (
+        db.execute(
+            select(PhotoEntry)
+            .where(PhotoEntry.plant_id == plant_id)
+            .order_by(PhotoEntry.uploaded_at.desc())
+        )
+        .scalars()
+        .first()
+    )
+    if photo is None:
+        return None
+    # Prefer explicit capture_date if set, otherwise use uploaded_at date
+    return photo.capture_date or photo.uploaded_at.date()
+
+
 def _latest_photo_entries(db: Session, plant_id: int, limit: int = 3) -> list[PhotoEntry]:
     return list(
         db.execute(
@@ -180,6 +196,7 @@ def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
         status=status.status if status else "ללא נתונים",
         image=_photo_display_url(photo),
         last_watered=_latest_watering_date(db, plant.id),
+        last_checked_at=_latest_check_date(db, plant.id),
         ai_summary=analysis.ai_summary if analysis else None,
         location=location,
         toxicity_warning=plant.toxicity_warning,

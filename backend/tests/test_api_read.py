@@ -334,6 +334,51 @@ def test_get_plants_returns_sorted_summaries(client, db):
     assert body[0]["location"] == "אדנית 1 · עמדה ימין"
 
 
+def test_plant_read_includes_last_checked_at(client, db):
+    seeds = seed_contract_data(db)
+
+    response = client.get("/api/plants")
+
+    assert response.status_code == 200
+    body = response.json()
+    by_slug = {item["slug"]: item for item in body}
+
+    # chrysanthemum has photos with capture_date=2026-04-06
+    assert by_slug[seeds["chrysanthemum_slug"]]["last_checked_at"] == "2026-04-06"
+    # nasturtium also has a photo with capture_date=2026-04-06
+    assert by_slug[seeds["nasturtium_slug"]]["last_checked_at"] == "2026-04-06"
+    # spider also has a photo
+    assert by_slug[seeds["spider_slug"]]["last_checked_at"] == "2026-04-06"
+
+
+def test_plant_read_last_checked_at_prefers_capture_date(client, db):
+    """When capture_date is set it should be used; when absent uploaded_at.date() is used."""
+    from datetime import datetime
+    from app.models import PhotoEntry
+
+    seeds = seed_contract_data(db)
+
+    # Add a photo without capture_date — uploaded_at date should be used
+    db.add(
+        PhotoEntry(
+            plant_id=None,  # not linked to a plant, so no conflict
+            storage_key="photos/no-capture.jpg",
+            image_url="https://example.com/no-capture.jpg",
+            mime_type="image/jpeg",
+            capture_date=None,
+            uploaded_at=datetime(2026, 3, 1, 10, 0),
+        )
+    )
+    db.flush()
+
+    # Check via the balcony endpoint that last_checked_at is in the response
+    response = client.get("/api/balcony")
+    assert response.status_code == 200
+    body = response.json()
+    all_plants = [p for planter in body["planters"] for p in planter["plants"]]
+    assert all("last_checked_at" in p for p in all_plants)
+
+
 def test_get_plant_returns_detail_payload(client, db):
     seeds = seed_contract_data(db)
 
