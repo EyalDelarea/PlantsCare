@@ -129,7 +129,7 @@ jobs:
     runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 20
     env:
-      COMPOSE_PROJECT_NAME: plantscare-ci-db
+      COMPOSE_PROJECT_NAME: plantscare-ci-db-${{ github.run_id }}-${{ github.run_attempt }}
       POSTGRES_PORT: "55432"
       DATABASE_URL: postgresql://balcony:balcony@127.0.0.1:55432/balcony
       REDIS_URL: redis://127.0.0.1:6379/0
@@ -211,14 +211,14 @@ jobs:
 
       - name: Stop PostgreSQL
         if: always()
-        run: docker compose down --remove-orphans
+        run: docker compose down -v --remove-orphans
 
   ui-smoke:
     name: UI smoke tests
     runs-on: [self-hosted, macOS, ARM64, balcony]
     timeout-minutes: 30
     env:
-      COMPOSE_PROJECT_NAME: plantscare-ci-ui
+      COMPOSE_PROJECT_NAME: plantscare-ci-ui-${{ github.run_id }}-${{ github.run_attempt }}
       POSTGRES_PORT: "55433"
       DATABASE_URL: postgresql://balcony:balcony@127.0.0.1:55433/balcony
       REDIS_URL: redis://127.0.0.1:6379/0
@@ -339,4 +339,4 @@ jobs:
         run: |
           if [[ -f backend-ci.pid ]]; then kill "$(cat backend-ci.pid)" || true; fi
           if [[ -f frontend-ci.pid ]]; then kill "$(cat frontend-ci.pid)" || true; fi
-          docker compose down --remove-orphans
+          docker compose down -v --remove-orphans
