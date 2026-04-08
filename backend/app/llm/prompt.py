@@ -7,6 +7,42 @@ from typing import Any
 from app.llm.base import AnalysisRequest, AnalysisResult, FollowupQuestion
 
 
+def _build_species_rules_block(species: str, ai_monitoring_rules: Any, care_notes: list[str], followup_templates: Any) -> str:
+    lines: list[str] = []
+    species_lower = species.lower() if species else ""
+
+    if "brachychiton" in species_lower:
+        lines.append(
+            "CRITICAL: Never recommend 'water more' without first confirming drainage is adequate. "
+            "This species is extremely drought-tolerant and overwatering is the primary risk.\n"
+            "Always check: is the soil soggy/wet? Before suggesting water, verify it is bone dry."
+        )
+    if "chlorophytum" in species_lower or "spider" in species_lower:
+        lines.append(
+            "REQUIRED: Before concluding, always assess:\n"
+            "1. Is the plant in direct harsh sun? (Spider plants prefer indirect light)\n"
+            "2. What water type is used? (Sensitive to fluoride/chlorine in tap water - brown tips are often water quality)"
+        )
+    if "chrysanthemum" in species_lower:
+        lines.append(
+            "NOTE: This plant is toxic to dogs. Always remind the user about pet safety if pets are present."
+        )
+
+    if ai_monitoring_rules:
+        rules_str = json.dumps(ai_monitoring_rules, ensure_ascii=False) if not isinstance(ai_monitoring_rules, str) else ai_monitoring_rules
+        lines.append(f"Additional monitoring instructions:\n{rules_str}")
+
+    if care_notes:
+        notes_str = "\n".join(f"  - {n}" for n in care_notes)
+        lines.append(f"Plant-specific care notes:\n{notes_str}")
+
+    if followup_templates:
+        templates_str = json.dumps(followup_templates, ensure_ascii=False) if not isinstance(followup_templates, str) else followup_templates
+        lines.append(f"Prefer using these follow-up question templates when asking the user:\n{templates_str}")
+
+    return "\n\n".join(lines) if lines else "No species-specific rules."
+
+
 def build_system_prompt(request: AnalysisRequest) -> str:
     def fmt(value: Any, suffix: str = "") -> str:
         return f"{value}{suffix}" if value is not None else "unknown"
@@ -25,6 +61,14 @@ def build_system_prompt(request: AnalysisRequest) -> str:
     notes_block = f"\n- User notes: {request.notes}" if request.notes else ""
     event_tags_line = ", ".join(str(tag) for tag in log_event_tags) if log_event_tags else "none"
 
+    care_notes = ctx.get("care_notes") or []
+    notes_str = "\n".join(f"  - {n}" for n in care_notes) if care_notes else "none"
+    followup_templates = ctx.get("followup_templates") or {}
+    species = ctx.get("species", "")
+    ai_monitoring_rules = ctx.get("ai_monitoring_rules")
+
+    species_rules_block = _build_species_rules_block(species, ai_monitoring_rules, care_notes, followup_templates)
+
     return f"""You are an expert plant care specialist for urban balcony gardens in Israel.
 
 PLANT CONTEXT:
@@ -34,10 +78,14 @@ PLANT CONTEXT:
 - Last watered: {last_watered}
 - One-off care events on this log: {event_tags_line}
 - Temperature: {fmt(request.temperature_c, "°C")} | Soil moisture: {fmt(request.soil_moisture_pct, "%")} | Sun hours: {fmt(request.sun_hours, "h")}
-- Care profile: Watering={care_watering} | Heat={care_heat} | Light={care_light}{notes_block}
+- Care profile: Watering={care_watering} | Heat={care_heat} | Light={care_light}
+- Care notes: {notes_str}{notes_block}
 
 RECENT HISTORY:
 {recent_history}
+
+SPECIES-SPECIFIC RULES:
+{species_rules_block}
 
 Reason through the following stages before answering:
 

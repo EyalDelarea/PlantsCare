@@ -272,3 +272,154 @@ def test_run_analysis_includes_plant_age_context(db, monkeypatch):
         "repotted",
         "treated for pests",
     ]
+
+
+def _make_analysis_with_species(db, *, species: str, care_notes=None, followup_templates=None, ai_monitoring_rules=None) -> AIAnalysis:
+    """Helper to create an analysis for a plant with a specific species."""
+    user = User(username=f"user-{species[:8]}", hashed_password="x")
+    db.add(user)
+    db.flush()
+
+    balcony = Balcony(name="Balcony", location="TLV", orientation="S", user_id=user.id)
+    db.add(balcony)
+    db.flush()
+
+    planter = Planter(balcony_id=balcony.id, name="Planter", order_index=0)
+    db.add(planter)
+    db.flush()
+
+    care_profile = CareProfile(
+        species=species,
+        watering="Water occasionally",
+        heat="Heat tolerant",
+        light="Full sun",
+        notes=care_notes,
+        followup_question_templates=followup_templates,
+    )
+    db.add(care_profile)
+    db.flush()
+
+    plant = Plant(
+        slug=species.lower().replace(" ", "-")[:40],
+        planter_id=planter.id,
+        position_index=0,
+        position_label="שמאל",
+        name_en=species,
+        name_he=species,
+        species=species,
+        care_profile_id=care_profile.id,
+        ai_monitoring_rules=ai_monitoring_rules,
+    )
+    db.add(plant)
+    db.flush()
+
+    log = DailyLog(
+        user_id=user.id,
+        date=FakeDate(2026, 4, 6),
+        temperature_c=25,
+        completion_status="complete",
+    )
+    log.plants.append(plant)
+    db.add(log)
+    db.flush()
+
+    analysis = AIAnalysis(
+        plant_id=plant.id,
+        planter_id=planter.id,
+        daily_log_id=log.id,
+        status="pending",
+    )
+    db.add(analysis)
+    db.commit()
+    db.refresh(analysis)
+    return analysis
+
+
+def _capture_request(db, monkeypatch, analysis_id):
+    """Run analysis and capture the AnalysisRequest passed to the service."""
+    captured = {}
+
+    def fake_analyze(request):
+        captured["request"] = request
+        return AnalysisResult(
+            provider="ollama",
+            status="healthy",
+            summary="ok",
+            observations=[],
+            issues=[],
+            confidence=0.8,
+        )
+
+    with patch("app.tasks.analysis.AnalysisService") as mock_service_cls:
+        mock_service = MagicMock()
+        mock_service_cls.return_value = mock_service
+        mock_service.analyze.side_effect = fake_analyze
+        run_analysis(analysis_id)
+
+    return captured.get("request")
+
+
+def test_brachychiton_prompt_contains_drainage_warning(db, monkeypatch):
+    from app.llm.prompt import build_system_prompt
+
+    _patch_task_runtime(monkeypatch, db)
+    analysis = _make_analysis_with_species(db, species="Brachychiton populneus")
+    request = _capture_request(db, monkeypatch, analysis.id)
+    assert request is not None
+
+    prompt = build_system_prompt(request)
+    assert "drainage" in prompt.lower()
+    assert "brachychiton" in prompt.lower() or "drainage" in prompt.lower()
+    # Check the critical drainage warning is present
+    assert "Never recommend" in prompt or "drainage" in prompt
+
+
+def test_spider_plant_prompt_contains_sun_and_water_checks(db, monkeypatch):
+    from app.llm.prompt import build_system_prompt
+
+    _patch_task_runtime(monkeypatch, db)
+    analysis = _make_analysis_with_species(db, species="Chlorophytum comosum")
+    request = _capture_request(db, monkeypatch, analysis.id)
+    assert request is not None
+
+    prompt = build_system_prompt(request)
+    assert "direct" in prompt.lower() and "sun" in prompt.lower()
+    assert "water type" in prompt.lower() or "fluoride" in prompt.lower()
+
+
+def test_care_notes_included_in_prompt(db, monkeypatch):
+    from app.llm.prompt import build_system_prompt
+
+    _patch_task_runtime(monkeypatch, db)
+    care_notes = ["השקיה מועטה בקיץ", "להגן מפני קרה"]
+    analysis = _make_analysis_with_species(db, species="Test Species", care_notes=care_notes)
+    request = _capture_request(db, monkeypatch, analysis.id)
+    assert request is not None
+
+    # Verify notes are in extra_context
+    assert request.extra_context["care_notes"] == care_notes
+
+    prompt = build_system_prompt(request)
+    assert "השקיה מועטה בקיץ" in prompt
+    assert "להגן מפני קרה" in prompt
+
+
+def test_extra_context_includes_species_and_new_fields(db, monkeypatch):
+    _patch_task_runtime(monkeypatch, db)
+    followup = {"drought": "האם הקרקע יבשה לגמרי?"}
+    monitoring = {"check_weekly": True}
+    analysis = _make_analysis_with_species(
+        db,
+        species="Brachychiton rupestris",
+        care_notes=["עמיד לבצורת"],
+        followup_templates=followup,
+        ai_monitoring_rules=monitoring,
+    )
+    request = _capture_request(db, monkeypatch, analysis.id)
+    assert request is not None
+
+    ctx = request.extra_context
+    assert ctx["species"] == "Brachychiton rupestris"
+    assert ctx["care_notes"] == ["עמיד לבצורת"]
+    assert ctx["followup_templates"] == followup
+    assert ctx["ai_monitoring_rules"] == monitoring
