@@ -80,6 +80,12 @@ def _format_age(age_days: int | None) -> str | None:
     return f"{age_days} days"
 
 
+def _format_log_event_tags(event_tags: list[str] | None) -> list[str]:
+    if not event_tags:
+        return []
+    return [str(tag).replace("_", " ") for tag in event_tags]
+
+
 def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
     plant: Optional[Plant] = db.get(Plant, analysis.plant_id)
     if plant is None:
@@ -131,6 +137,7 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
             "care_light": care.light if care else None,
             "recent_history": _format_history(db, plant.id),
             "last_watered": _latest_watering(db, plant.id),
+            "log_event_tags": _format_log_event_tags(log.event_tags if log else None),
             "planted_at": str(plant.planted_at) if plant.planted_at else None,
             "plant_age": _format_age(age_days),
         },

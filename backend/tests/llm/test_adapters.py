@@ -133,6 +133,18 @@ def test_build_system_prompt_includes_plant_age_when_present():
     assert "5 days" in prompt
 
 
+def test_build_system_prompt_includes_log_event_tags():
+    request = AnalysisRequest(
+        plant_slug="test",
+        extra_context={"log_event_tags": ["repotted", "treated for pests"]},
+    )
+
+    prompt = build_system_prompt(request)
+
+    assert "repotted" in prompt
+    assert "treated for pests" in prompt
+
+
 def test_build_system_prompt_requests_hebrew_output():
     request = AnalysisRequest(plant_slug="test")
 

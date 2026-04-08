@@ -1,9 +1,33 @@
 from datetime import date as date_type, datetime
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.schemas.balcony import APIModel
+
+LOG_EVENT_TAGS = (
+    "fertilized",
+    "repotted",
+    "treated_for_pests",
+    "new_plant_added",
+    "pruned",
+)
+
+
+def _normalize_event_tags(value: list[str]) -> list[str]:
+    seen: set[str] = set()
+    normalized: list[str] = []
+
+    for tag in value:
+        normalized_tag = str(tag).strip()
+        if normalized_tag not in LOG_EVENT_TAGS:
+            raise ValueError(f"Unsupported log event tag: {normalized_tag}")
+        if normalized_tag in seen:
+            continue
+        seen.add(normalized_tag)
+        normalized.append(normalized_tag)
+
+    return normalized
 
 
 class LogPlantRead(APIModel):
@@ -36,8 +60,14 @@ class DailyLogBase(APIModel):
     date: date_type
     summary: Optional[str] = None
     user_notes: Optional[str] = None
+    event_tags: list[str] = Field(default_factory=list)
     temperature_c: Optional[int] = None
     completion_status: str = "draft"
+
+    @field_validator("event_tags")
+    @classmethod
+    def validate_event_tags(cls, value: list[str]) -> list[str]:
+        return _normalize_event_tags(value)
 
 
 class DailyLogCreate(DailyLogBase):
@@ -48,9 +78,17 @@ class DailyLogUpdate(APIModel):
     date: Optional[date_type] = None
     summary: Optional[str] = None
     user_notes: Optional[str] = None
+    event_tags: Optional[list[str]] = None
     temperature_c: Optional[int] = None
     completion_status: Optional[str] = None
     plant_ids: Optional[list[int]] = None
+
+    @field_validator("event_tags")
+    @classmethod
+    def validate_optional_event_tags(cls, value: Optional[list[str]]) -> Optional[list[str]]:
+        if value is None:
+            return None
+        return _normalize_event_tags(value)
 
 
 class DailyLogRead(DailyLogBase):

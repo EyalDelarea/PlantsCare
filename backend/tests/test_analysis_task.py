@@ -81,6 +81,7 @@ def _make_analysis(db, *, status: str = "pending") -> AIAnalysis:
     log = DailyLog(
         user_id=user.id,
         date=FakeDate(2026, 4, 6),
+        event_tags=["repotted", "treated_for_pests"],
         temperature_c=28,
         completion_status="complete",
     )
@@ -267,3 +268,7 @@ def test_run_analysis_includes_plant_age_context(db, monkeypatch):
     assert captured_request is not None
     assert captured_request.extra_context["planted_at"] == "2026-04-01"
     assert captured_request.extra_context["plant_age"] == "5 days"
+    assert captured_request.extra_context["log_event_tags"] == [
+        "repotted",
+        "treated for pests",
+    ]
