@@ -69,6 +69,7 @@ class PlantRead(APIModel):
     last_watered: Optional[date] = None
     ai_summary: Optional[str] = None
     location: str
+    toxicity_warning: Optional[str] = None
 
 
 class WateringHistoryRead(APIModel):

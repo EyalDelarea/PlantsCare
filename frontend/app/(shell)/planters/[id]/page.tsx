@@ -97,8 +97,14 @@ export default async function PlanterDetailPage({
                     <div className="min-w-0">
                       <p className="text-sm text-on-surface-muted">עמדה {plant.position_label}</p>
                       <h2 className="mt-2 font-headline text-xl font-extrabold sm:text-2xl">{plant.name_he}</h2>
-                      <div className="mt-3">
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
                         <StatusPill status={plant.status as HealthStatus} />
+                        {plant.toxicity_warning && (
+                          <div className="flex items-center gap-2 rounded-[1rem] border border-error/30 bg-error/10 px-4 py-3 text-sm font-semibold text-error">
+                            <span>⚠</span>
+                            <span>{plant.toxicity_warning}</span>
+                          </div>
+                        )}
                       </div>
                       <p className="mt-2 text-sm leading-6 text-on-surface-muted">
                         {plant.ai_summary ?? "עדיין אין לצמח הזה היסטוריית בדיקות שמורה."}

@@ -75,6 +75,7 @@ export interface PlantRead {
   last_watered: string | null;
   ai_summary: string | null;
   location: string;
+  toxicity_warning?: string | null;
 }
 
 export interface AIAnalysisRead {
