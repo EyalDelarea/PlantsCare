@@ -3,6 +3,7 @@ import { Assistant, Heebo, IBM_Plex_Mono } from "next/font/google";
 
 import { ClientErrorReporter } from "@/components/observability/client-error-reporter";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
+import { AuthProvider } from "@/contexts/auth-context";
 import "./globals.css";
 
 const headline = Heebo({
@@ -69,9 +70,11 @@ export default function RootLayout({
       <body
         className={`${headline.variable} ${body.variable} ${hebrew.variable} ${mono.variable} bg-background font-body text-on-surface antialiased`}
       >
-        {children}
-        <ClientErrorReporter />
-        <InstallPrompt />
+        <AuthProvider>
+          {children}
+          <ClientErrorReporter />
+          <InstallPrompt />
+        </AuthProvider>
       </body>
     </html>
   );
