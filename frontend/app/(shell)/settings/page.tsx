@@ -1,14 +1,33 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 import { Icon } from "@/components/ui/icon";
 import { authApi } from "@/lib/api";
+import type { SystemSettings, User } from "@/lib/types";
 
-export default async function SettingsPage() {
-  const [user, systemSettings] = await Promise.all([authApi.me(), authApi.getSettings()]);
+function SkeletonLine({ className }: { className?: string }) {
+  return <span className={`inline-block animate-pulse rounded bg-surface-low ${className ?? "h-4 w-32"}`} />;
+}
 
-  const memberSince = new Date(user.created_at).toLocaleDateString("he-IL", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+export default function SettingsPage() {
+  const [user, setUser] = useState<User | null>(null);
+  const [systemSettings, setSystemSettings] = useState<SystemSettings | null>(null);
+
+  useEffect(() => {
+    Promise.all([authApi.me(), authApi.getSettings()]).then(([u, s]) => {
+      setUser(u);
+      setSystemSettings(s);
+    });
+  }, []);
+
+  const memberSince = user
+    ? new Date(user.created_at).toLocaleDateString("he-IL", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    : null;
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -31,8 +50,12 @@ export default async function SettingsPage() {
               <Icon className="text-3xl text-primary sm:text-4xl" name="person" />
             </div>
             <div>
-              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">{user.username}</h2>
-              <p className="mt-2 text-sm leading-6 text-on-surface-muted">חבר מאז {memberSince}</p>
+              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">
+                {user ? user.username : <SkeletonLine className="h-6 w-40" />}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                {memberSince ? <>חבר מאז {memberSince}</> : <SkeletonLine className="h-4 w-48" />}
+              </p>
             </div>
           </div>
 
@@ -41,13 +64,17 @@ export default async function SettingsPage() {
               <span className="text-xs font-semibold uppercase tracking-[0.25em] text-on-surface-muted">
                 שם משתמש
               </span>
-              <p className="border-b-2 border-outline-soft/40 py-3 text-sm font-medium">{user.username}</p>
+              <p className="border-b-2 border-outline-soft/40 py-3 text-sm font-medium">
+                {user ? user.username : <SkeletonLine />}
+              </p>
             </div>
             <div className="space-y-2">
               <span className="text-xs font-semibold uppercase tracking-[0.25em] text-on-surface-muted">
                 מזהה משתמש
               </span>
-              <p className="border-b-2 border-outline-soft/40 py-3 text-sm font-medium text-on-surface-muted">#{user.id}</p>
+              <p className="border-b-2 border-outline-soft/40 py-3 text-sm font-medium text-on-surface-muted">
+                {user ? `#${user.id}` : <SkeletonLine className="h-4 w-12" />}
+              </p>
             </div>
           </div>
         </section>
@@ -63,7 +90,9 @@ export default async function SettingsPage() {
               <Icon className="text-secondary" name="smart_toy" />
               <div>
                 <p className="font-semibold">AI Backend</p>
-                <p className="mt-1 text-sm text-on-surface-muted">{systemSettings.ai_provider}</p>
+                <p className="mt-1 text-sm text-on-surface-muted">
+                  {systemSettings ? systemSettings.ai_provider : <SkeletonLine className="h-4 w-20" />}
+                </p>
               </div>
             </div>
             <div className="flex gap-4 rounded-[12px] bg-surface-low p-4">
@@ -110,8 +139,11 @@ export default async function SettingsPage() {
                 עוזר הטיפול האוטומטי
               </h2>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-on-surface sm:text-base">
-                מנוע ה-AI פעיל עם ספק <span className="font-semibold">{systemSettings.ai_provider}</span>.
-                ניתוחי תמונה, היסטוריה מצטברת ולוגים זמינים דרך יומן הצילומים.
+                מנוע ה-AI פעיל עם ספק{" "}
+                <span className="font-semibold">
+                  {systemSettings ? systemSettings.ai_provider : <SkeletonLine className="h-4 w-16" />}
+                </span>
+                . ניתוחי תמונה, היסטוריה מצטברת ולוגים זמינים דרך יומן הצילומים.
               </p>
             </div>
           </div>
