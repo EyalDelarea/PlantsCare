@@ -10,9 +10,11 @@ import type {
   PlanterRead,
   PhotoEntryRead,
   PhotoUploadCreate,
+  User,
   WateringEventCreate,
   WateringEventRead,
 } from "@/lib/types";
+import { clearToken, getToken } from "@/lib/auth-token";
 
 export class ApiError extends Error {
   status: number;
@@ -36,7 +38,10 @@ function getApiBaseUrl() {
   ).replace(/\/$/, "") + "/api";
 }
 
-async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+async function apiRequest<T>(
+  path: string,
+  init?: RequestInit & { skipAuth?: boolean },
+): Promise<T> {
   const url = `${getApiBaseUrl()}${path}`;
   let response: Response;
   const headers = new Headers(init?.headers ?? {});
@@ -48,10 +53,16 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
     headers.set("Content-Type", "application/json");
   }
 
+  const token = init?.skipAuth ? null : getToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
   try {
+    const { skipAuth: _skipAuth, ...fetchInit } = init ?? {};
     response = await fetch(url, {
       cache: "no-store",
-      ...init,
+      ...fetchInit,
       headers,
     });
   } catch {
@@ -59,6 +70,14 @@ async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
       "לא הצלחנו להתחבר לשרת הנתונים. ודא שה-backend רץ ושבוצעו migrate ו-seed.",
       503,
     );
+  }
+
+  if (response.status === 401) {
+    clearToken();
+    if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+      window.location.href = "/login";
+    }
+    throw new ApiError("פג תוקף ההתחברות. אנא התחבר מחדש.", 401);
   }
 
   if (!response.ok) {
@@ -137,4 +156,14 @@ export const balconyApi = {
       body: formData,
     });
   },
+};
+
+export const authApi = {
+  login: (username: string, password: string) =>
+    apiRequest<{ access_token: string; token_type: string }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+      skipAuth: true,
+    }),
+  me: () => apiFetch<User>("/me"),
 };

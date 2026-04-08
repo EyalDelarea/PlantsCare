@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { RequireAuth } from "@/components/auth/require-auth";
 import { AppShell } from "@/components/shell/app-shell";
 import { balconyApi } from "@/lib/api";
 
@@ -25,14 +26,16 @@ export default function ShellLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AppShell
-      balconyNameSlot={
-        <Suspense fallback={<BalconyNameSkeleton />}>
-          <BalconyName />
-        </Suspense>
-      }
-    >
-      {children}
-    </AppShell>
+    <RequireAuth>
+      <AppShell
+        balconyNameSlot={
+          <Suspense fallback={<BalconyNameSkeleton />}>
+            <BalconyName />
+          </Suspense>
+        }
+      >
+        {children}
+      </AppShell>
+    </RequireAuth>
   );
 }

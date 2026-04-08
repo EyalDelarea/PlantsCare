@@ -1,6 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("seeded app smoke", () => {
+  test.beforeEach(async ({ page }) => {
+    const username = process.env.SEED_USERNAME ?? "admin";
+    const password = process.env.SEED_PASSWORD ?? "balcony123";
+    await page.goto("/login");
+    await page.locator('input[type="text"]').fill(username);
+    await page.locator('input[type="password"]').fill(password);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForURL(/\/dashboard$/);
+  });
+
   test("redirects root to dashboard", async ({ page }) => {
     await page.goto("/");
 
