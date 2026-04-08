@@ -16,6 +16,7 @@ from app.schemas import (
     PlantStatusHistoryRead,
     PlanterRead,
     PlanterRefRead,
+    WateringHistoryRead,
 )
 from app.services.photo_urls import versioned_photo_url
 
@@ -205,6 +206,16 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
         .scalars()
         .all()
     ]
+    watering_history = [
+        WateringHistoryRead.model_validate(event)
+        for event in db.execute(
+            select(WateringEvent)
+            .where(WateringEvent.plant_id == plant.id)
+            .order_by(WateringEvent.date.desc(), WateringEvent.id.desc())
+        )
+        .scalars()
+        .all()
+    ]
     gallery = [entry for photo in photo_entries if (entry := _gallery_entry(photo)) is not None]
 
     base.update(
@@ -245,6 +256,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
                 sun_hours=plant.sun_hours,
             ),
             "timeline": timeline,
+            "watering_history": watering_history,
             "status": status_entry.status if status_entry else "ללא נתונים",
             "last_watered": _latest_watering_date(db, plant.id),
             "image": _photo_display_url(photo_entries[0]) if photo_entries else None,

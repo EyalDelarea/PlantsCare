@@ -143,6 +143,50 @@ export default async function PlantDetailPage({
           </div>
 
           <div className="min-w-0 space-y-8 lg:col-span-5 lg:[direction:rtl]">
+            <section className="rounded-[1.4rem] bg-surface-low p-4 shadow-paper sm:rounded-[2rem] sm:p-6">
+              <div className="flex items-center gap-3">
+                <Icon className="text-primary" name="water_drop" />
+                <h2 className="font-headline text-xl font-extrabold sm:text-2xl">היסטוריית השקיה</h2>
+              </div>
+              <div className="mt-5 space-y-3">
+                {plant.watering_history.length > 0 ? (
+                  plant.watering_history.slice(0, 10).map((event) => (
+                    <div
+                      key={event.id}
+                      className="flex items-start justify-between gap-3 rounded-[1rem] bg-surface-plain p-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "mt-0.5 h-2 w-2 rounded-full",
+                            event.watered ? "bg-secondary" : "bg-outline-soft",
+                          )}
+                        />
+                        <div>
+                          <p className="text-sm font-semibold">{formatHebrewDate(event.date)}</p>
+                          {event.notes && (
+                            <p className="mt-0.5 text-xs text-on-surface-muted">{event.notes}</p>
+                          )}
+                        </div>
+                      </div>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold",
+                          event.watered
+                            ? "bg-secondary/10 text-secondary"
+                            : "bg-outline-soft/50 text-on-surface-muted",
+                        )}
+                      >
+                        {event.watered ? "הושקה" : "לא הושקה"}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-on-surface-muted">אין היסטוריית השקיה זמינה עדיין.</p>
+                )}
+              </div>
+            </section>
+
             <section className="rounded-[1.4rem] border border-tertiary/20 bg-tertiary/10 p-4 shadow-paper backdrop-blur sm:rounded-[2rem] sm:p-6">
               <div className="flex items-center gap-3">
                 <Icon className="text-tertiary" filled name="auto_awesome" />
