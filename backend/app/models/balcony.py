@@ -61,6 +61,7 @@ class Plant(Base):
     planted_at: Mapped[Optional[date]] = mapped_column(Date)
     care_profile_id: Mapped[Optional[int]] = mapped_column(ForeignKey("care_profiles.id"))
     toxicity_warning: Mapped[Optional[str]] = mapped_column(Text)
+    care_warning: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     active: Mapped[bool] = mapped_column(default=True)
     ai_monitoring_rules: Mapped[Optional[dict]] = mapped_column(JSON)
     # Latest known sensor readings — updated after each analysis

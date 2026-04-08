@@ -86,6 +86,12 @@ export default async function PlantDetailPage({
                 <span>{plant.toxicity_warning}</span>
               </div>
             )}
+            {plant.care_warning && (
+              <div className="mt-4 flex items-center gap-2 rounded-[1rem] border border-caution/30 bg-caution/10 px-4 py-3 text-sm font-semibold text-caution">
+                <span>⚠</span>
+                <span>{plant.care_warning}</span>
+              </div>
+            )}
             <h1 className="mt-4 font-headline text-3xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
               {plant.name_he}
             </h1>
