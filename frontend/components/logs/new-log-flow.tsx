@@ -19,6 +19,8 @@ import type {
   PlantRead,
   PlanterRead,
 } from "@/lib/types";
+
+const TODAY = new Date().toISOString().slice(0, 10);
 import { cn, formatHebrewDay } from "@/lib/utils";
 
 interface NewLogFlowProps {
@@ -52,9 +54,6 @@ interface SubmissionReceipt {
   watered: boolean;
 }
 
-function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function getPlanterPlants(plants: PlantRead[], planterId: string) {
   return plants.filter((plant) => String(plant.planter_id) === planterId);
@@ -93,6 +92,8 @@ export function NewLogFlow({
   );
   const [selectedPlantSlug, setSelectedPlantSlug] = useState(initialPlantSlug ?? "");
   const [plantDetail, setPlantDetail] = useState<PlantDetailRead | null>(initialPlantDetail);
+  const [logDate, setLogDate] = useState(TODAY);
+  const [allLogs, setAllLogs] = useState<DailyLogRead[]>([]);
   const [optionalNote, setOptionalNote] = useState("");
   const [verificationAnswer, setVerificationAnswer] = useState("");
   const [watered, setWatered] = useState(false);
@@ -146,6 +147,10 @@ export function NewLogFlow({
   useEffect(() => {
     savedPhotosRef.current = savedPhotos;
   }, [savedPhotos]);
+
+  useEffect(() => {
+    balconyApi.getLogs().then(setAllLogs).catch(() => {});
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -245,7 +250,7 @@ export function NewLogFlow({
     }
 
     const created = await balconyApi.createLog({
-      date: todayIsoDate(),
+      date: logDate,
       summary: `בדיקת צילום עבור ${plantDetail.name_he}`,
       user_notes: optionalNote.trim() || null,
       completion_status: "draft",
@@ -271,7 +276,7 @@ export function NewLogFlow({
     try {
       const log = await ensureDraftLog();
       const uploaded = await balconyApi.uploadPhotos({
-        capture_date: todayIsoDate(),
+        capture_date: logDate,
         daily_log_id: log.id,
         files: batch.map((photo) => photo.file),
         plant_id: plantDetail.id,
@@ -290,6 +295,7 @@ export function NewLogFlow({
         item.plants.some((plant) => plant.slug === selectedPlant.slug),
       ).length;
 
+      setAllLogs(logs);
       setPlantDetail(freshPlant);
       setDraftLog(freshLog);
       draftLogRef.current = freshLog;
@@ -382,7 +388,7 @@ export function NewLogFlow({
       ].filter(Boolean);
 
       const updatedLog = await balconyApi.updateLog(draftLog.id, {
-        date: todayIsoDate(),
+        date: logDate,
         summary: `בדיקה חדשה עבור ${plantDetail.name_he}`,
         user_notes: noteLines.length ? noteLines.join("\n") : null,
         temperature_c: temperatureToSave,
@@ -392,7 +398,7 @@ export function NewLogFlow({
 
       if (watered) {
         await balconyApi.createWateringEvent({
-          date: todayIsoDate(),
+          date: logDate,
           plant_id: plantDetail.id,
           planter_id: selectedPlanter.id,
           daily_log_id: updatedLog.id,
@@ -465,7 +471,7 @@ export function NewLogFlow({
                   : "האדנית הזו הושלמה"}
               </p>
               <p className="mt-1 text-on-surface-muted">
-                {formatHebrewDay(todayIsoDate())} ·{" "}
+                {formatHebrewDay(logDate)} ·{" "}
                 {new Date(lastSubmissionReceipt.sentAt).toLocaleTimeString("he-IL", {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -514,7 +520,45 @@ export function NewLogFlow({
       ) : null}
 
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
-        <p className="text-sm font-semibold text-on-surface-muted">1. בחר אדנית</p>
+        <p className="text-sm font-semibold text-on-surface-muted">1. תאריך הבדיקה</p>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <input
+            className="studio-field w-full max-w-[200px]"
+            disabled={!!draftLog}
+            max={TODAY}
+            onChange={(e) => setLogDate(e.target.value)}
+            title={draftLog ? "לא ניתן לשנות תאריך לאחר שהצילום הראשון נשמר" : undefined}
+            type="date"
+            value={logDate}
+          />
+          {logDate !== TODAY ? (
+            <span className="text-sm font-semibold text-caution">
+              {formatHebrewDay(logDate)} · בדיקה רטרואקטיבית
+            </span>
+          ) : (
+            <span className="text-sm text-on-surface-muted">{formatHebrewDay(logDate)}</span>
+          )}
+        </div>
+        {(() => {
+          const existing = allLogs.filter((log) => log.date === logDate && !draftLog);
+          return existing.length > 0 ? (
+            <p className="mt-3 text-sm font-semibold text-caution">
+              <Icon className="ml-1 inline text-base" name="info" />
+              {existing.length === 1
+                ? "קיימת כבר בדיקה אחת לתאריך הזה. תוסף כבדיקה נוספת."
+                : `קיימות כבר ${existing.length} בדיקות לתאריך הזה. תוסף כבדיקה נוספת.`}
+            </p>
+          ) : null;
+        })()}
+        {draftLog ? (
+          <p className="mt-3 text-xs text-on-surface-muted">
+            תאריך נעול לאחר שמירת הצילום הראשון.
+          </p>
+        ) : null}
+      </section>
+
+      <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
+        <p className="text-sm font-semibold text-on-surface-muted">2. בחר אדנית</p>
         <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto pb-1">
           {planters.map((planter) => (
             <button
@@ -535,7 +579,7 @@ export function NewLogFlow({
       </section>
 
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
-        <p className="text-sm font-semibold text-on-surface-muted">2. בחר צמח</p>
+        <p className="text-sm font-semibold text-on-surface-muted">3. בחר צמח</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {planterPlants.map((plant) => (
             <button
@@ -575,7 +619,7 @@ export function NewLogFlow({
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-on-surface-muted">3. צלם עכשיו</p>
+            <p className="text-sm font-semibold text-on-surface-muted">4. צלם עכשיו</p>
             <h2 className="mt-2 font-headline text-xl font-extrabold md:text-2xl">
               התמונה נשמרת ונבדקת מיד
             </h2>
@@ -687,7 +731,7 @@ export function NewLogFlow({
                   )}
                   <div className="p-3">
                     <p className="text-sm font-semibold">
-                      {formatHebrewDay(photo.capture_date ?? todayIsoDate())}
+                      {formatHebrewDay(photo.capture_date ?? logDate)}
                     </p>
                     <p className="mt-1 text-xs text-on-surface-muted">נשמר לשרת</p>
                   </div>
@@ -701,7 +745,7 @@ export function NewLogFlow({
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-on-surface-muted">4. סקירה ראשונית</p>
+            <p className="text-sm font-semibold text-on-surface-muted">5. סקירה ראשונית</p>
             <h2 className="mt-2 font-headline text-xl font-extrabold md:text-2xl">
               סקירת AI מיידית לפי הצילום האחרון
             </h2>
@@ -776,7 +820,7 @@ export function NewLogFlow({
       </section>
 
       <section className="white-card rounded-[14px] p-4 shadow-paper md:p-5">
-        <p className="text-sm font-semibold text-on-surface-muted">5. שליחה וסיום</p>
+        <p className="text-sm font-semibold text-on-surface-muted">6. שליחה וסיום</p>
 
         <div className="mt-4 rounded-[1.35rem] bg-surface-plain p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
