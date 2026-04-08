@@ -19,3 +19,7 @@ class UserRead(BaseModel):
     id: int
     username: str
     created_at: datetime
+
+
+class SettingsRead(BaseModel):
+    ai_provider: str
