@@ -177,7 +177,7 @@ export default async function PlantDetailPage({
             </section>
 
             <section className="rounded-[1.4rem] border border-tertiary/20 bg-tertiary/10 p-4 shadow-paper backdrop-blur sm:rounded-[2rem] sm:p-6">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-start gap-3">
                 <Icon className="text-tertiary" filled name="auto_awesome" />
                 <h2 className="font-headline text-xl font-extrabold text-caution sm:text-2xl">כרטיס בריאות AI</h2>
                 <AICardHeader

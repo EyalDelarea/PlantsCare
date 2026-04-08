@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { AnalysisPoller } from "@/components/plants/analysis-poller";
 import { balconyApi } from "@/lib/api";
+import type { AIAnalysisRead } from "@/lib/types";
 
 interface AICardHeaderProps {
   analysisId: number | null;
@@ -61,38 +62,94 @@ export function AICardHeader({
   initialStatus,
 }: AICardHeaderProps) {
   const [status, setStatus] = useState(initialStatus ?? "done");
-  const handleStatusChange = useCallback((nextStatus: string) => {
-    setStatus(nextStatus);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
+
+  const handleUpdate = useCallback((analysis: AIAnalysisRead) => {
+    setStatus(analysis.status);
+    setErrorMessage(analysis.error_message);
+    if (analysis.status !== "error") {
+      setRetryError(null);
+    }
   }, []);
 
   const isActive = status === "pending" || status === "running";
   const isError = status === "error";
+
+  useEffect(() => {
+    if (!analysisId || !isError) {
+      return;
+    }
+
+    let cancelled = false;
+    void balconyApi.getAnalysis(analysisId).then((analysis) => {
+      if (!cancelled) {
+        handleUpdate(analysis);
+      }
+    }).catch(() => {
+      if (!cancelled) {
+        setErrorMessage("בדיקת ה-AI נכשלה. אפשר לנסות שוב בעוד רגע.");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [analysisId, handleUpdate, isError]);
+
+  async function handleRetry() {
+    if (!analysisId || isRetrying) {
+      return;
+    }
+
+    setIsRetrying(true);
+    setRetryError(null);
+
+    try {
+      const analysis = await balconyApi.retryAnalysis(analysisId);
+      handleUpdate(analysis);
+      setErrorMessage(null);
+    } catch {
+      setRetryError("לא הצלחנו לשלוח בקשת ניסיון נוסף. נסה שוב בעוד רגע.");
+    } finally {
+      setIsRetrying(false);
+    }
+  }
 
   return (
     <>
       {analysisId && isActive ? (
         <AnalysisPoller
           analysisId={analysisId}
-          onStatusChange={handleStatusChange}
+          onUpdate={handleUpdate}
         />
       ) : null}
       {isActive ? <AIReviewBadge /> : null}
       {isError ? (
-        <button
-          className="text-xs font-semibold text-caution underline underline-offset-4"
-          onClick={() => {
-            if (!analysisId) {
-              return;
-            }
-
-            void balconyApi.retryAnalysis(analysisId).then(() => {
-              setStatus("pending");
-            });
-          }}
-          type="button"
-        >
-          שגיאה - נסה שוב
-        </button>
+        <div className="basis-full rounded-[1.2rem] border border-caution/25 bg-white/70 p-4 shadow-[inset_0_0_0_1px_rgba(196,81,14,0.16)]">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-caution">בדיקת ה-AI נכשלה</p>
+              <p className="mt-1 text-sm leading-6 text-on-surface-muted">
+                {errorMessage ?? "בדיקת ה-AI נכשלה. אפשר לנסות שוב בעוד רגע."}
+              </p>
+              {retryError ? (
+                <p className="mt-2 text-sm font-semibold text-caution">{retryError}</p>
+              ) : null}
+            </div>
+            <button
+              className="rounded-full bg-caution px-4 py-2 text-sm font-semibold text-white transition hover:bg-[color:rgba(196,81,14,0.92)] disabled:cursor-not-allowed disabled:opacity-70"
+              disabled={isRetrying}
+              onClick={() => {
+                void handleRetry();
+              }}
+              type="button"
+            >
+              {isRetrying ? "שולח שוב..." : "נסה שוב"}
+            </button>
+          </div>
+        </div>
       ) : null}
     </>
   );

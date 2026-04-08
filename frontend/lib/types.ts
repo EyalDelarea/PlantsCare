@@ -73,6 +73,7 @@ export interface PlantRead {
 export interface AIAnalysisRead {
   id: number;
   status: "pending" | "running" | "done" | "error";
+  error_message: string | null;
   ai_summary: string | null;
   observations: string[];
   issues: string[];

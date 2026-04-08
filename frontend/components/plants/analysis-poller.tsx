@@ -4,10 +4,11 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
 import { balconyApi } from "@/lib/api";
+import type { AIAnalysisRead } from "@/lib/types";
 
 interface AnalysisPollerProps {
   analysisId: number;
-  onStatusChange: (status: string) => void;
+  onUpdate: (analysis: AIAnalysisRead) => void;
 }
 
 const POLL_INTERVAL_MS = 5000;
@@ -15,7 +16,7 @@ const ACTIVE_STATUSES = new Set(["pending", "running"]);
 
 export function AnalysisPoller({
   analysisId,
-  onStatusChange,
+  onUpdate,
 }: AnalysisPollerProps) {
   const router = useRouter();
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -31,7 +32,7 @@ export function AnalysisPoller({
     async function poll() {
       try {
         const analysis = await balconyApi.getAnalysis(analysisId);
-        onStatusChange(analysis.status);
+        onUpdate(analysis);
 
         if (analysis.status === "done") {
           stop();
@@ -51,7 +52,7 @@ export function AnalysisPoller({
     void poll();
 
     return stop;
-  }, [analysisId, onStatusChange, router]);
+  }, [analysisId, onUpdate, router]);
 
   return null;
 }
