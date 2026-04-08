@@ -41,7 +41,14 @@ jobs:
               console.log('No frontend files changed — screenshot check skipped.');
               return;
             }
-            const body = context.payload.pull_request.body || '';
+            // Always fetch the live PR body — the payload body may be stale if the
+            // description was edited after the triggering push.
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+            });
+            const body = pr.body || '';
             const hasScreenshot =
               /!\[/.test(body) ||
               /https?:\/\/\S+\.(png|jpe?g|gif|webp)/i.test(body) ||
