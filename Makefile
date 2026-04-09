@@ -1,4 +1,4 @@
-.PHONY: dev down logs reset-data purge ollama-up ollama-down
+.PHONY: dev down logs reset-data purge test-scripts ollama-up ollama-down
 
 dev:
 	@./scripts/dev.sh
@@ -14,6 +14,9 @@ reset-data:
 
 purge:
 	@sh ./scripts/purge.sh
+
+test-scripts:
+	@./scripts/test-frontend-deps.sh
 
 ollama-up:
 	@brew services start ollama

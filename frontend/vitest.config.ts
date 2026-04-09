@@ -11,6 +11,6 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: true,
-    include: ["lib/**/*.test.ts", "scripts/**/*.test.mjs"],
+    include: ["lib/**/*.test.ts"],
   },
 });
