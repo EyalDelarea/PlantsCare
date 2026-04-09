@@ -119,6 +119,39 @@ def _resolve_plants(db: Session, plant_ids: list[int]) -> list[Plant]:
     return [plants_by_id[plant_id] for plant_id in plant_ids]
 
 
+def _link_photos_to_log(
+    db: Session,
+    *,
+    log: DailyLog,
+    plant_ids: list[int],
+    photo_ids: list[int],
+) -> None:
+    if not photo_ids:
+        return
+
+    photos = db.execute(select(PhotoEntry).where(PhotoEntry.id.in_(photo_ids))).scalars().all()
+    photos_by_id = {photo.id: photo for photo in photos}
+    missing_ids = [photo_id for photo_id in photo_ids if photo_id not in photos_by_id]
+    if missing_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found")
+
+    allowed_plant_ids = set(plant_ids)
+    for photo_id in photo_ids:
+        photo = photos_by_id[photo_id]
+        if photo.daily_log_id is not None and photo.daily_log_id != log.id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Photo is already linked to another log",
+            )
+        if photo.plant_id is not None and photo.plant_id not in allowed_plant_ids:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Photo does not belong to selected plants",
+            )
+
+        photo.daily_log_id = log.id
+
+
 @router.get("", response_model=list[DailyLogRead])
 def read_logs(db: Session = Depends(get_db)) -> list[DailyLogRead]:
     logs = db.execute(
@@ -143,6 +176,7 @@ def read_log(log_id: int, db: Session = Depends(get_db)) -> DailyLogRead:
 
 @router.post("", response_model=DailyLogRead, status_code=status.HTTP_201_CREATED)
 def create_log(payload: DailyLogCreate, db: Session = Depends(get_db)) -> DailyLogRead:
+    plants = _resolve_plants(db, payload.plant_ids)
     log = DailyLog(
         user_id=_default_user_id(db),
         date=payload.date,
@@ -152,8 +186,15 @@ def create_log(payload: DailyLogCreate, db: Session = Depends(get_db)) -> DailyL
         temperature_c=payload.temperature_c,
         completion_status=payload.completion_status,
     )
-    log.plants = _resolve_plants(db, payload.plant_ids)
+    log.plants = plants
     db.add(log)
+    db.flush()
+    _link_photos_to_log(
+        db,
+        log=log,
+        plant_ids=[plant.id for plant in plants],
+        photo_ids=payload.photo_ids,
+    )
     db.commit()
     db.refresh(log)
     loaded = _load_log(db, log.id)
@@ -170,11 +211,21 @@ def update_log(log_id: int, payload: DailyLogUpdate, db: Session = Depends(get_d
 
     update_data = payload.model_dump(exclude_unset=True)
     plant_ids = update_data.pop("plant_ids", None)
+    photo_ids = update_data.pop("photo_ids", None)
     for field, value in update_data.items():
         setattr(log, field, value)
 
     if plant_ids is not None:
         log.plants = _resolve_plants(db, plant_ids)
+
+    if photo_ids is not None:
+        linked_plant_ids = [plant.id for plant in log.plants]
+        _link_photos_to_log(
+            db,
+            log=log,
+            plant_ids=linked_plant_ids,
+            photo_ids=photo_ids,
+        )
 
     db.commit()
     db.refresh(log)
