@@ -4,6 +4,7 @@ import type {
   DailyLogCreate,
   DailyLogRead,
   DailyLogUpdate,
+  FollowupAnswerCreate,
   PlantDetailRead,
   PlantRead,
   PlantStatusHistoryRead,
@@ -122,6 +123,11 @@ export const balconyApi = {
   retryAnalysis: (analysisId: number) =>
     apiRequest<AIAnalysisRead>(`/analyses/${analysisId}/retry`, {
       method: "POST",
+    }),
+  submitFollowupAnswer: (analysisId: number, payload: FollowupAnswerCreate) =>
+    apiRequest<AIAnalysisRead>(`/analyses/${analysisId}/followup-answers`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
   getLogs: () => apiFetch<DailyLogRead[]>("/logs"),
   getLog: (logId: number) => apiFetch<DailyLogRead>(`/logs/${logId}`),

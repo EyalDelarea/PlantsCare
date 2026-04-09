@@ -124,4 +124,33 @@ describe("photo review", () => {
     expect(review.state).toBe("waiting_analysis");
     expect(review.readyToContinue).toBe(false);
   });
+
+  it("requires answering one follow-up question before continue", () => {
+    const review = buildPlantPhotoReview({
+      plant: makePlant({
+        follow_up_questions: ["האם המצע עדיין יבש?"],
+      }),
+      savedPhotoCount: 1,
+      plantLogCount: 2,
+      analysis: {
+        id: 24,
+        status: "done",
+        error_message: null,
+        ai_summary: "צריך לאשר אם המצע עוד יבש.",
+        observations: [],
+        issues: [],
+        recommended_action: null,
+        uncertainty: null,
+        confidence: 0.74,
+        follow_up_questions: ["האם המצע עדיין יבש?"],
+        created_at: "2026-04-09T09:35:00Z",
+      },
+      analysisId: 24,
+      analysisStatus: "done",
+    });
+
+    expect(review.state).toBe("needs_context");
+    expect(review.followUpQuestion).toBe("האם המצע עדיין יבש?");
+    expect(review.readyToContinue).toBe(false);
+  });
 });

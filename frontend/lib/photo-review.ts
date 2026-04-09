@@ -147,7 +147,11 @@ export function buildPlantPhotoReview({
   if (plant.issues[0]) {
     contextNotes.push(`סימן הדגל כרגע: ${plant.issues[0]}.`);
   }
+
   const followUpQuestion = extractFollowUpQuestion(analysis, plant);
+  if (followUpQuestion) {
+    contextNotes.push(`שאלת אימות פתוחה: ${followUpQuestion}`);
+  }
 
   if (savedPhotoCount === 0) {
     return {
@@ -218,6 +222,21 @@ export function buildPlantPhotoReview({
     contextNotes.push("הניתוח נשמר ומעודכן דרך מזהה הסקירה של הצילום האחרון.");
   }
 
+  if (followUpQuestion) {
+    return {
+      state: "needs_context",
+      headline: "צריך מענה קצר לפני שליחה",
+      summary:
+        analysis?.ai_summary ??
+        plant.ai_summary ??
+        `כדי לדייק את הסקירה של ${plant.name_he}, צריך להשיב קודם על שאלה אחת קצרה.`,
+      requestedPhotos: [],
+      contextNotes,
+      followUpQuestion,
+      readyToContinue: false,
+    };
+  }
+
   const hasKnownIssue = Boolean(plant.issues[0]);
   const reviewSummary =
     analysis?.ai_summary ??
@@ -234,7 +253,7 @@ export function buildPlantPhotoReview({
     summary: reviewSummary,
     requestedPhotos: [],
     contextNotes,
-    followUpQuestion,
+    followUpQuestion: null,
     readyToContinue: true,
   };
 }
