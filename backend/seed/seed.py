@@ -152,9 +152,10 @@ def seed_data(session) -> None:
         PlantSeed(8, "tree-form-myrtle", 3, 2, "מרכז", "Tree-form Myrtle", "הדס מעוצב", "Myrtus communis", "Myrtus communis", None, None, None, None),
         PlantSeed(9, "green-dichondra", 3, 1, "ימין", "Green Dichondra", "דיכונדרה ירוקה", "Dichondra repens", "Dichondra repens", None, None, None, None),
         PlantSeed(10, "silver-dichondra-2", 4, 1, "ימין", "Silver Dichondra", "דיכונדרה כסופה", "Dichondra argentea", "Dichondra argentea", None, None, None, None),
-        PlantSeed(11, "colorful-chrysanthemum-myrtle", 4, 2, "מרכז", "Myrtle + Chrysanthemum", "הדס + חרצית צבעונית", "Mixed planter", "Mixed planter", "החרצית רעילה לכלבים", None, None, None),
+        PlantSeed(11, "myrtle-4", 4, 2, "מרכז א", "Myrtle", "הדס", "Myrtus communis", "Myrtus communis", None, None, None, None),
         PlantSeed(12, "black-eyed-susan-2", 4, 3, "שמאל", "Black-Eyed Susan Vine", "סוזי שחורת העין", "Thunbergia alata", "Thunbergia alata", None, None, None, None),
         PlantSeed(13, "corner-tree", 5, 1, "פינה", "Brachychiton", "ברכיקיטון", "Brachychiton populneus", "Brachychiton populneus", None, "השקיה מופרזת מסכנת — יש לבדוק ניקוז לפני השקיה", None, None),
+        PlantSeed(14, "colorful-chrysanthemum", 4, 2, "מרכז ב", "Colorful Chrysanthemum", "חרצית צבעונית", "Chrysanthemum morifolium", "Chrysanthemum morifolium", "רעילה לכלבים", None, None, None),
     ]
 
     care_profile_ids = {profile.species: profile.id for profile in care_profiles}
