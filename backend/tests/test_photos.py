@@ -12,6 +12,7 @@ from .test_api_read import seed_contract_data
 class FakeStorage:
     def __init__(self) -> None:
         self.objects: dict[str, bytes] = {}
+        self.deleted: list[str] = []
 
     def ensure_bucket(self) -> None:
         return None
@@ -28,6 +29,10 @@ class FakeStorage:
 
     def download_bytes(self, key: str) -> bytes:
         return self.objects[key]
+
+    def delete(self, key: str) -> None:
+        self.deleted.append(key)
+        self.objects.pop(key, None)
 
 
 def sample_png_bytes() -> bytes:
@@ -171,5 +176,43 @@ def test_upload_photos_supports_orphan_entries_before_log_finalize(client, db, m
         assert latest_analysis.photos == [orphan]
         assert body[0]["analysis_id"] == latest_analysis.id
         assert dispatched == [latest_analysis.id]
+    finally:
+        app.dependency_overrides.pop(get_storage, None)
+
+
+def test_delete_photo_removes_it(client, db):
+    seed_contract_data(db)
+    fake_storage = FakeStorage()
+    app.dependency_overrides[get_storage] = lambda: fake_storage
+
+    try:
+        # Fetch a known photo from seeded data (photo id=1, chrysanthemum-1.jpg)
+        photo = db.query(PhotoEntry).order_by(PhotoEntry.id.asc()).first()
+        assert photo is not None
+        photo_id = photo.id
+
+        response = client.delete(f"/api/photos/{photo_id}")
+        assert response.status_code == 204
+
+        # Photo should no longer exist in DB
+        deleted = db.query(PhotoEntry).filter(PhotoEntry.id == photo_id).first()
+        assert deleted is None
+
+        # Attempting to fetch the same photo should return 404
+        get_response = client.get(f"/api/photos/{photo_id}/image")
+        assert get_response.status_code == 404
+    finally:
+        app.dependency_overrides.pop(get_storage, None)
+
+
+def test_delete_photo_returns_404_for_missing(client, db):
+    seed_contract_data(db)
+    fake_storage = FakeStorage()
+    app.dependency_overrides[get_storage] = lambda: fake_storage
+
+    try:
+        response = client.delete("/api/photos/99999")
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Photo not found"
     finally:
         app.dependency_overrides.pop(get_storage, None)

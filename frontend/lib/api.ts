@@ -149,6 +149,8 @@ export const balconyApi = {
     }),
   deleteWateringEvent: (eventId: number): Promise<void> =>
     apiRequest<void>(`/watering-events/${eventId}`, { method: "DELETE" }),
+  deletePhoto: (photoId: number): Promise<void> =>
+    apiRequest<void>(`/photos/${photoId}`, { method: "DELETE" }),
   uploadPhotos: async (payload: PhotoUploadCreate) => {
     const formData = new FormData();
     if (payload.daily_log_id != null) {

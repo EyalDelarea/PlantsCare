@@ -427,6 +427,29 @@ def _stream_photo_bytes(
     )
 
 
+@router.delete("/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_photo(
+    photo_id: int,
+    db: Session = Depends(get_db),
+    storage: StorageService = Depends(get_storage),
+) -> None:
+    photo = _load_photo_or_404(db, photo_id)
+    # Delete main image from storage
+    if photo.storage_key:
+        try:
+            storage.delete(photo.storage_key)
+        except Exception:
+            pass  # best-effort; proceed with DB delete
+    # Delete thumbnail from storage (only if separate key)
+    if photo.thumbnail_key and photo.thumbnail_key != photo.storage_key:
+        try:
+            storage.delete(photo.thumbnail_key)
+        except Exception:
+            pass
+    db.delete(photo)
+    db.commit()
+
+
 @router.get("/{photo_id}/image")
 def read_photo_image(
     photo_id: int,

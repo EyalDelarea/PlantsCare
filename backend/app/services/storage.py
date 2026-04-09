@@ -143,6 +143,12 @@ class StorageService:
         except Exception as exc:
             raise StorageError(f"Unable to download object '{key}'.") from exc
 
+    def delete(self, key: str) -> None:
+        try:
+            self.client.delete_object(Bucket=self.bucket, Key=key)
+        except Exception as exc:
+            raise StorageError(f"Unable to delete object '{key}'.") from exc
+
     def get_presigned_url(self, key: str, *, expires_in: int = 3600) -> str:
         try:
             return self.client.generate_presigned_url(
