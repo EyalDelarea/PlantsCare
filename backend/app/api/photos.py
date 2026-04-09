@@ -27,7 +27,7 @@ def _proxy_asset_path(photo_id: int, variant: str) -> str:
     return f"/api/backend/photos/{photo_id}/{variant}"
 
 
-def _serialize_photo(photo: PhotoEntry) -> PhotoEntryRead:
+def _serialize_photo(photo: PhotoEntry, *, analysis_id: int | None = None) -> PhotoEntryRead:
     image_url = versioned_photo_url(photo.image_url or _proxy_asset_path(photo.id, "image"), photo.uploaded_at)
     thumbnail_url = versioned_photo_url(photo.thumbnail_url or photo.image_url or _proxy_asset_path(photo.id, "image"), photo.uploaded_at)
     return PhotoEntryRead(
@@ -35,6 +35,7 @@ def _serialize_photo(photo: PhotoEntry) -> PhotoEntryRead:
         daily_log_id=photo.daily_log_id,
         plant_id=photo.plant_id,
         planter_id=photo.planter_id,
+        analysis_id=analysis_id,
         storage_key=photo.storage_key,
         image_url=image_url,
         thumbnail_url=thumbnail_url,
@@ -64,6 +65,28 @@ def _thumbnail_bytes(data: bytes) -> bytes | None:
         return None
 
 
+def _resolve_plant_with_planter(
+    db: Session,
+    *,
+    plant_id: int,
+    planter_id: int | None,
+) -> tuple[Plant, int]:
+    plant = db.execute(
+        select(Plant).options(selectinload(Plant.planter)).where(Plant.id == plant_id)
+    ).scalars().first()
+    if plant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+
+    resolved_planter_id = planter_id if planter_id is not None else plant.planter_id
+    if resolved_planter_id != plant.planter_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Plant and planter do not match",
+        )
+
+    return plant, resolved_planter_id
+
+
 def _resolve_log_with_plant(
     db: Session,
     *,
@@ -79,18 +102,11 @@ def _resolve_log_with_plant(
     if log is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Log not found")
 
-    plant = db.execute(
-        select(Plant).options(selectinload(Plant.planter)).where(Plant.id == plant_id)
-    ).scalars().first()
-    if plant is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
-
-    resolved_planter_id = planter_id if planter_id is not None else plant.planter_id
-    if resolved_planter_id != plant.planter_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Plant and planter do not match",
-        )
+    plant, resolved_planter_id = _resolve_plant_with_planter(
+        db,
+        plant_id=plant_id,
+        planter_id=planter_id,
+    )
 
     if not any(existing.id == plant.id for existing in log.plants):
         log.plants.append(plant)
@@ -195,9 +211,31 @@ def _upsert_initial_review(
     status_entry.tone = "primary"
 
 
+def _latest_analysis_photos(
+    db: Session,
+    *,
+    plant_id: int,
+    daily_log_id: int | None,
+    capture_date: date | None,
+) -> list[PhotoEntry]:
+    query = select(PhotoEntry).where(PhotoEntry.plant_id == plant_id)
+    if daily_log_id is not None:
+        query = query.where(PhotoEntry.daily_log_id == daily_log_id)
+    else:
+        query = query.where(PhotoEntry.daily_log_id.is_(None))
+        if capture_date is not None:
+            query = query.where(PhotoEntry.capture_date == capture_date)
+
+    return (
+        db.execute(query.order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc()).limit(3))
+        .scalars()
+        .all()
+    )
+
+
 @router.post("", response_model=list[PhotoEntryRead], status_code=status.HTTP_201_CREATED)
 async def upload_photos(
-    daily_log_id: int = Form(...),
+    daily_log_id: int | None = Form(None),
     plant_id: int = Form(...),
     planter_id: int | None = Form(None),
     capture_date: date | None = Form(None),
@@ -212,12 +250,20 @@ async def upload_photos(
             detail="At least one file is required",
         )
 
-    log, plant, resolved_planter_id = _resolve_log_with_plant(
-        db,
-        daily_log_id=daily_log_id,
-        plant_id=plant_id,
-        planter_id=planter_id,
-    )
+    log: DailyLog | None = None
+    if daily_log_id is not None:
+        log, plant, resolved_planter_id = _resolve_log_with_plant(
+            db,
+            daily_log_id=daily_log_id,
+            plant_id=plant_id,
+            planter_id=planter_id,
+        )
+    else:
+        plant, resolved_planter_id = _resolve_plant_with_planter(
+            db,
+            plant_id=plant_id,
+            planter_id=planter_id,
+        )
 
     stored_entries: list[PhotoEntry] = []
 
@@ -241,20 +287,23 @@ async def upload_photos(
         key = _build_storage_key(plant.slug, upload.filename, content_type)
 
         try:
+            metadata = {
+                "plant_slug": plant.slug,
+            }
+            if log is not None:
+                metadata["daily_log_id"] = str(log.id)
+
             storage.upload_bytes(
                 key,
                 file_bytes,
                 content_type=content_type,
-                metadata={
-                    "plant_slug": plant.slug,
-                    "daily_log_id": str(log.id),
-                },
+                metadata=metadata,
             )
         except StorageError as exc:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
         photo = PhotoEntry(
-            daily_log_id=log.id,
+            daily_log_id=log.id if log is not None else None,
             plant_id=plant.id,
             planter_id=resolved_planter_id,
             storage_key=key,
@@ -290,41 +339,62 @@ async def upload_photos(
 
         stored_entries.append(photo)
 
-    existing_photo_count = db.execute(
-        select(PhotoEntry)
-        .where(PhotoEntry.daily_log_id == log.id, PhotoEntry.plant_id == plant.id)
-        .order_by(PhotoEntry.id.desc())
-    ).scalars().all()
+    pending_analysis: AIAnalysis | None = None
+    if log is not None:
+        existing_photo_count = db.execute(
+            select(PhotoEntry)
+            .where(PhotoEntry.daily_log_id == log.id, PhotoEntry.plant_id == plant.id)
+            .order_by(PhotoEntry.id.desc())
+        ).scalars().all()
 
-    _upsert_initial_review(
-        db,
-        log=log,
-        plant=plant,
-        planter_id=resolved_planter_id,
-        capture_date=capture_date,
-        photo_count=len(existing_photo_count),
-    )
+        _upsert_initial_review(
+            db,
+            log=log,
+            plant=plant,
+            planter_id=resolved_planter_id,
+            capture_date=capture_date,
+            photo_count=len(existing_photo_count),
+        )
+        pending_analysis = (
+            db.execute(
+                select(AIAnalysis)
+                .where(AIAnalysis.daily_log_id == log.id, AIAnalysis.plant_id == plant.id)
+                .order_by(AIAnalysis.id.desc())
+            )
+            .scalars()
+            .first()
+        )
+    else:
+        pending_analysis = AIAnalysis(
+            daily_log_id=None,
+            plant_id=plant.id,
+            planter_id=resolved_planter_id,
+            status="pending",
+            raw_response=None,
+        )
+        db.add(pending_analysis)
+        db.flush()
+
+    if pending_analysis is not None:
+        pending_analysis.photos = _latest_analysis_photos(
+            db,
+            plant_id=plant.id,
+            daily_log_id=log.id if log is not None else None,
+            capture_date=capture_date,
+        )
 
     db.commit()
 
-    from app.tasks.analysis import run_analysis as _run_analysis
-
-    pending_analysis = (
-        db.execute(
-            select(AIAnalysis)
-            .where(AIAnalysis.daily_log_id == log.id, AIAnalysis.plant_id == plant.id)
-            .order_by(AIAnalysis.id.desc())
-        )
-        .scalars()
-        .first()
-    )
+    analysis_id = pending_analysis.id if pending_analysis is not None else None
     if pending_analysis is not None:
+        from app.tasks.analysis import run_analysis as _run_analysis
+
         _run_analysis.delay(pending_analysis.id)
 
     for photo in stored_entries:
         db.refresh(photo)
 
-    return [_serialize_photo(photo) for photo in stored_entries]
+    return [_serialize_photo(photo, analysis_id=analysis_id) for photo in stored_entries]
 
 
 def _load_photo_or_404(db: Session, photo_id: int) -> PhotoEntry:

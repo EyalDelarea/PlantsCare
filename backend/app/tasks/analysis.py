@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.llm.base import AnalysisRequest, AnalysisResult
-from app.models import AIAnalysis, DailyLog, PhotoEntry, Plant, PlantStatusHistory, WateringEvent
+from app.models import AIAnalysis, DailyLog, FollowupAnswer, PhotoEntry, Plant, PlantStatusHistory, WateringEvent
 from app.services.analysis_service import AnalysisService
 from app.services.storage import get_storage_service
 from app.tasks.celery_app import celery_app
@@ -86,25 +86,50 @@ def _format_log_event_tags(event_tags: list[str] | None) -> list[str]:
     return [str(tag).replace("_", " ") for tag in event_tags]
 
 
+def _recent_followup_answers(db: Session, analysis_id: int) -> list[dict[str, str]]:
+    answers = (
+        db.execute(
+            select(FollowupAnswer)
+            .where(FollowupAnswer.analysis_id == analysis_id)
+            .order_by(FollowupAnswer.answered_at.asc(), FollowupAnswer.id.asc())
+        )
+        .scalars()
+        .all()
+    )
+    return [
+        {
+            "question": answer.question_text,
+            "answer": answer.answer_text,
+        }
+        for answer in answers
+    ]
+
+
 def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
     plant: Optional[Plant] = db.get(Plant, analysis.plant_id)
     if plant is None:
         raise RuntimeError(f"Plant {analysis.plant_id} not found")
 
-    photo_filters = [PhotoEntry.plant_id == analysis.plant_id]
-    if analysis.daily_log_id is not None:
-        photo_filters.append(PhotoEntry.daily_log_id == analysis.daily_log_id)
+    photos = sorted(
+        analysis.photos,
+        key=lambda photo: (photo.uploaded_at, photo.id),
+        reverse=True,
+    )[:3]
+    if not photos:
+        photo_filters = [PhotoEntry.plant_id == analysis.plant_id]
+        if analysis.daily_log_id is not None:
+            photo_filters.append(PhotoEntry.daily_log_id == analysis.daily_log_id)
 
-    photos = (
-        db.execute(
-            select(PhotoEntry)
-            .where(*photo_filters)
-            .order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc())
-            .limit(3)
+        photos = (
+            db.execute(
+                select(PhotoEntry)
+                .where(*photo_filters)
+                .order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc())
+                .limit(3)
+            )
+            .scalars()
+            .all()
         )
-        .scalars()
-        .all()
-    )
 
     storage = get_storage_service()
     image_urls: list[str] = []
@@ -144,6 +169,7 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
             "log_event_tags": _format_log_event_tags(log.event_tags if log else None),
             "planted_at": str(plant.planted_at) if plant.planted_at else None,
             "plant_age": _format_age(age_days),
+            "followup_answers": _recent_followup_answers(db, analysis.id),
         },
     )
 

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.deps import get_db
-from app.models import AIAnalysis
+from app.models import AIAnalysis, FollowupAnswer
 from app.services.analysis_errors import simplify_analysis_error
 from app.services.analysis_signals import has_request_better_photo_signal
 
@@ -30,6 +30,11 @@ class AIAnalysisRead(BaseModel):
     follow_up_questions: list[Any] = Field(default_factory=list)
     request_better_photo: bool = False
     created_at: datetime
+
+
+class FollowupAnswerCreate(BaseModel):
+    answer_text: str = Field(min_length=1, max_length=600)
+    question_text: Optional[str] = None
 
 
 def _serialize_analysis(analysis: AIAnalysis) -> AIAnalysisRead:
@@ -54,6 +59,26 @@ def _serialize_analysis(analysis: AIAnalysis) -> AIAnalysisRead:
     )
 
 
+def _first_followup_question_text(analysis: AIAnalysis) -> str | None:
+    values = analysis.follow_up_questions or []
+    if not isinstance(values, list) or not values:
+        return None
+
+    first = values[0]
+    if isinstance(first, dict):
+        question = first.get("question")
+        if question is None:
+            return None
+        text = str(question).strip()
+        return text or None
+
+    if first is None:
+        return None
+
+    text = str(first).strip()
+    return text or None
+
+
 @router.get("/{analysis_id}", response_model=AIAnalysisRead)
 def get_analysis(analysis_id: int, db: Session = Depends(get_db)) -> AIAnalysisRead:
     analysis = db.get(AIAnalysis, analysis_id)
@@ -75,4 +100,45 @@ def retry_analysis(analysis_id: int, db: Session = Depends(get_db)) -> AIAnalysi
     db.commit()
     db.refresh(analysis)
     run_analysis.delay(analysis_id)
+    return _serialize_analysis(analysis)
+
+
+@router.post("/{analysis_id}/followup-answers", response_model=AIAnalysisRead)
+def submit_followup_answer(
+    analysis_id: int,
+    payload: FollowupAnswerCreate,
+    db: Session = Depends(get_db),
+) -> AIAnalysisRead:
+    analysis = db.get(AIAnalysis, analysis_id)
+    if analysis is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
+
+    answer_text = payload.answer_text.strip()
+    if not answer_text:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Answer text is required",
+        )
+
+    question_text = (payload.question_text or "").strip() or _first_followup_question_text(analysis)
+    if not question_text:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No follow-up question is available for this analysis",
+        )
+
+    answer = FollowupAnswer(
+        analysis_id=analysis.id,
+        question_text=question_text,
+        answer_text=answer_text,
+    )
+    db.add(answer)
+
+    from app.tasks.analysis import run_analysis
+
+    analysis.status = "pending"
+    analysis.raw_response = None
+    db.commit()
+    db.refresh(analysis)
+    run_analysis.delay(analysis.id)
     return _serialize_analysis(analysis)

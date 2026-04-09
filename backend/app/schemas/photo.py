@@ -9,6 +9,7 @@ class PhotoEntryRead(APIModel):
     daily_log_id: Optional[int] = None
     plant_id: Optional[int] = None
     planter_id: Optional[int] = None
+    analysis_id: Optional[int] = None
     storage_key: str
     image_url: Optional[str] = None
     thumbnail_url: Optional[str] = None

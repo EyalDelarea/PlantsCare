@@ -43,6 +43,26 @@ def _build_species_rules_block(species: str, ai_monitoring_rules: Any, care_note
     return "\n\n".join(lines) if lines else "No species-specific rules."
 
 
+def _format_followup_answers_block(value: Any) -> str:
+    if not isinstance(value, list) or not value:
+        return "none"
+
+    lines: list[str] = []
+    for item in value[-3:]:
+        if not isinstance(item, dict):
+            continue
+        answer = str(item.get("answer") or "").strip()
+        if not answer:
+            continue
+        question = str(item.get("question") or "").strip()
+        if question:
+            lines.append(f"- Q: {question}\n  A: {answer}")
+        else:
+            lines.append(f"- A: {answer}")
+
+    return "\n".join(lines) if lines else "none"
+
+
 def build_system_prompt(request: AnalysisRequest) -> str:
     def fmt(value: Any, suffix: str = "") -> str:
         return f"{value}{suffix}" if value is not None else "unknown"
@@ -66,6 +86,7 @@ def build_system_prompt(request: AnalysisRequest) -> str:
     followup_templates = ctx.get("followup_templates") or {}
     species = ctx.get("species", "")
     ai_monitoring_rules = ctx.get("ai_monitoring_rules")
+    followup_answers_block = _format_followup_answers_block(ctx.get("followup_answers"))
 
     species_rules_block = _build_species_rules_block(species, ai_monitoring_rules, care_notes, followup_templates)
 
@@ -84,6 +105,9 @@ PLANT CONTEXT:
 RECENT HISTORY:
 {recent_history}
 
+FOLLOW-UP ANSWERS FROM USER:
+{followup_answers_block}
+
 SPECIES-SPECIFIC RULES:
 {species_rules_block}
 
@@ -97,6 +121,7 @@ Does the visual state match the plant's known requirements? Identify any mismatc
 
 STAGE 3 - Historical context:
 Is there a trend - improvement, decline, or stable? Does the history explain what you see?
+If follow-up answers were provided, integrate them as hard context.
 
 STAGE 4 - Conclusion:
 Based on the above reasoning, return ONLY valid JSON (no other text).

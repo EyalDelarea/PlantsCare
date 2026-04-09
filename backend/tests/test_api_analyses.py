@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.models import AIAnalysis, Balcony, Planter, Plant, User
+from app.models import AIAnalysis, Balcony, FollowupAnswer, Planter, Plant, User
 from app.tasks import analysis as analysis_tasks
 
 
@@ -111,3 +111,85 @@ def test_get_analysis_returns_simplified_error_message(client, db):
 
     assert response.status_code == 200
     assert response.json()["error_message"] == "מנוע ה-AI לא זמין כרגע. אפשר לנסות שוב בעוד רגע."
+
+
+def test_submit_followup_answer_saves_answer_and_dispatches_rerun(client, db, monkeypatch):
+    analysis = _seed(db)
+    analysis.follow_up_questions = [
+        {
+            "question": "האם המצע עדיין יבש?",
+            "reason": "אימות לפני המלצה",
+            "options": ["כן", "לא"],
+        }
+    ]
+    analysis.status = "done"
+    db.commit()
+
+    dispatched: list[int] = []
+    monkeypatch.setattr(analysis_tasks.run_analysis, "delay", lambda analysis_id: dispatched.append(analysis_id))
+
+    response = client.post(
+        f"/api/analyses/{analysis.id}/followup-answers",
+        json={"answer_text": "כן, יבש מאוד"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "pending"
+    assert dispatched == [analysis.id]
+
+    saved_answer = (
+        db.query(FollowupAnswer)
+        .filter(FollowupAnswer.analysis_id == analysis.id)
+        .order_by(FollowupAnswer.id.desc())
+        .first()
+    )
+    assert saved_answer is not None
+    assert saved_answer.question_text == "האם המצע עדיין יבש?"
+    assert saved_answer.answer_text == "כן, יבש מאוד"
+
+
+def test_submit_followup_answer_uses_explicit_question_text(client, db, monkeypatch):
+    analysis = _seed(db)
+    analysis.follow_up_questions = []
+    db.commit()
+
+    dispatched: list[int] = []
+    monkeypatch.setattr(analysis_tasks.run_analysis, "delay", lambda analysis_id: dispatched.append(analysis_id))
+
+    response = client.post(
+        f"/api/analyses/{analysis.id}/followup-answers",
+        json={
+            "question_text": "האם הכתמים מתפשטים?",
+            "answer_text": "לא",
+        },
+    )
+
+    assert response.status_code == 200
+    assert dispatched == [analysis.id]
+    saved_answer = db.query(FollowupAnswer).filter(FollowupAnswer.analysis_id == analysis.id).first()
+    assert saved_answer is not None
+    assert saved_answer.question_text == "האם הכתמים מתפשטים?"
+
+
+def test_submit_followup_answer_rejects_when_no_question_available(client, db):
+    analysis = _seed(db)
+    analysis.follow_up_questions = []
+    db.commit()
+
+    response = client.post(
+        f"/api/analyses/{analysis.id}/followup-answers",
+        json={"answer_text": "תשובה"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "No follow-up question is available for this analysis"
+
+
+def test_submit_followup_answer_404(client, db):
+    response = client.post(
+        "/api/analyses/99999/followup-answers",
+        json={"question_text": "Q", "answer_text": "A"},
+    )
+
+    assert response.status_code == 404

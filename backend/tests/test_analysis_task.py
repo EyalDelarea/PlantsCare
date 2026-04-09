@@ -11,6 +11,7 @@ from app.models import (
     Balcony,
     CareProfile,
     DailyLog,
+    FollowupAnswer,
     PhotoEntry,
     Plant,
     PlantStatusHistory,
@@ -274,6 +275,38 @@ def test_run_analysis_includes_plant_age_context(db, monkeypatch):
     ]
 
 
+def test_run_analysis_prefers_attached_photos_for_orphan_analysis(db, monkeypatch):
+    _patch_task_runtime(monkeypatch, db)
+    analysis = _make_analysis(db)
+
+    orphan_photo = PhotoEntry(
+        daily_log_id=None,
+        plant_id=analysis.plant_id,
+        planter_id=analysis.planter_id,
+        storage_key="photos/orphan-review.jpg",
+        image_url="https://example.com/photos/orphan-review.jpg",
+        thumbnail_url="https://example.com/photos/orphan-review-thumb.jpg",
+        thumbnail_key="photos/orphan-review-thumb.jpg",
+        mime_type="image/jpeg",
+        capture_date=FakeDate(2026, 4, 6),
+        view_type="review",
+    )
+    db.add(orphan_photo)
+    db.flush()
+
+    analysis.daily_log_id = None
+    analysis.photos = [orphan_photo]
+    db.commit()
+
+    captured_request = _capture_request(db, monkeypatch, analysis.id)
+    assert captured_request is not None
+    assert captured_request.image_urls == [
+        "https://example.com/photos/orphan-review.jpg?expires_in=3600"
+    ]
+    assert captured_request.notes is None
+    assert captured_request.temperature_c is None
+
+
 def _make_analysis_with_species(db, *, species: str, care_notes=None, followup_templates=None, ai_monitoring_rules=None) -> AIAnalysis:
     """Helper to create an analysis for a plant with a specific species."""
     user = User(username=f"user-{species[:8]}", hashed_password="x")
@@ -423,3 +456,32 @@ def test_extra_context_includes_species_and_new_fields(db, monkeypatch):
     assert ctx["care_notes"] == ["עמיד לבצורת"]
     assert ctx["followup_templates"] == followup
     assert ctx["ai_monitoring_rules"] == monitoring
+
+
+def test_run_analysis_includes_followup_answers_context(db, monkeypatch):
+    _patch_task_runtime(monkeypatch, db)
+    analysis = _make_analysis(db)
+
+    db.add_all(
+        [
+            FollowupAnswer(
+                analysis_id=analysis.id,
+                question_text="האם המצע יבש?",
+                answer_text="כן",
+            ),
+            FollowupAnswer(
+                analysis_id=analysis.id,
+                question_text="האם זה השתפר מהבוקר?",
+                answer_text="לא",
+            ),
+        ]
+    )
+    db.commit()
+
+    request = _capture_request(db, monkeypatch, analysis.id)
+
+    assert request is not None
+    assert request.extra_context["followup_answers"] == [
+        {"question": "האם המצע יבש?", "answer": "כן"},
+        {"question": "האם זה השתפר מהבוקר?", "answer": "לא"},
+    ]

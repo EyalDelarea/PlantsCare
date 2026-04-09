@@ -4,6 +4,7 @@ import type {
   DailyLogCreate,
   DailyLogRead,
   DailyLogUpdate,
+  FollowupAnswerCreate,
   PlantDetailRead,
   PlantRead,
   PlantStatusHistoryRead,
@@ -123,6 +124,11 @@ export const balconyApi = {
     apiRequest<AIAnalysisRead>(`/analyses/${analysisId}/retry`, {
       method: "POST",
     }),
+  submitFollowupAnswer: (analysisId: number, payload: FollowupAnswerCreate) =>
+    apiRequest<AIAnalysisRead>(`/analyses/${analysisId}/followup-answers`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   getLogs: () => apiFetch<DailyLogRead[]>("/logs"),
   getLog: (logId: number) => apiFetch<DailyLogRead>(`/logs/${logId}`),
   updateLog: (logId: number, payload: DailyLogUpdate) =>
@@ -145,7 +151,9 @@ export const balconyApi = {
     apiRequest<void>(`/watering-events/${eventId}`, { method: "DELETE" }),
   uploadPhotos: async (payload: PhotoUploadCreate) => {
     const formData = new FormData();
-    formData.set("daily_log_id", String(payload.daily_log_id));
+    if (payload.daily_log_id != null) {
+      formData.set("daily_log_id", String(payload.daily_log_id));
+    }
     if (payload.plant_id != null) {
       formData.set("plant_id", String(payload.plant_id));
     }

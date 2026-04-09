@@ -90,9 +90,21 @@ export interface AIAnalysisRead {
   recommended_action: string | null;
   uncertainty: string | null;
   confidence: number | null;
-  follow_up_questions: unknown[];
+  follow_up_questions: Array<
+    | string
+    | {
+        question?: string | null;
+        reason?: string | null;
+        options?: string[];
+      }
+  >;
   request_better_photo: boolean;
   created_at: string;
+}
+
+export interface FollowupAnswerCreate {
+  answer_text: string;
+  question_text?: string | null;
 }
 
 export interface WateringHistoryRead {
@@ -196,6 +208,7 @@ export interface PhotoEntryRead {
   daily_log_id: number | null;
   plant_id: number | null;
   planter_id: number | null;
+  analysis_id: number | null;
   storage_key: string;
   image_url: string | null;
   thumbnail_url: string | null;
@@ -213,6 +226,7 @@ export interface DailyLogCreate {
   temperature_c?: number | null;
   completion_status?: string;
   plant_ids: number[];
+  photo_ids?: number[];
 }
 
 export interface DailyLogUpdate {
@@ -223,6 +237,7 @@ export interface DailyLogUpdate {
   temperature_c?: number | null;
   completion_status?: string;
   plant_ids?: number[];
+  photo_ids?: number[];
 }
 
 export interface WateringEventCreate {
@@ -237,7 +252,7 @@ export interface WateringEventCreate {
 
 export interface PhotoUploadCreate {
   capture_date?: string | null;
-  daily_log_id: number;
+  daily_log_id?: number | null;
   plant_id?: number | null;
   planter_id?: number | null;
   view_type?: string | null;

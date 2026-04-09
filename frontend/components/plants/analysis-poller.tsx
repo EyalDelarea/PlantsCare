@@ -9,6 +9,7 @@ import type { AIAnalysisRead } from "@/lib/types";
 interface AnalysisPollerProps {
   analysisId: number;
   onUpdate: (analysis: AIAnalysisRead) => void;
+  refreshOnDone?: boolean;
 }
 
 const POLL_INTERVAL_MS = 5000;
@@ -17,6 +18,7 @@ const ACTIVE_STATUSES = new Set(["pending", "running"]);
 export function AnalysisPoller({
   analysisId,
   onUpdate,
+  refreshOnDone = true,
 }: AnalysisPollerProps) {
   const router = useRouter();
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -36,7 +38,9 @@ export function AnalysisPoller({
 
         if (analysis.status === "done") {
           stop();
-          router.refresh();
+          if (refreshOnDone) {
+            router.refresh();
+          }
           return;
         }
 
@@ -52,7 +56,7 @@ export function AnalysisPoller({
     void poll();
 
     return stop;
-  }, [analysisId, onUpdate, router]);
+  }, [analysisId, onUpdate, refreshOnDone, router]);
 
   return null;
 }
