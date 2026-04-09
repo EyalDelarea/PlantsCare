@@ -1,6 +1,6 @@
 from datetime import date
 
-from app.models import DailyLog
+from app.models import DailyLog, PhotoEntry
 
 from .test_api_read import seed_contract_data
 
@@ -102,3 +102,85 @@ def test_patch_log_not_found(client, db):
     )
 
     assert response.status_code == 404
+
+
+def test_create_log_links_orphan_photo_entries(client, db):
+    seed_contract_data(db)
+    orphan_photo = PhotoEntry(
+        daily_log_id=None,
+        plant_id=1,
+        planter_id=1,
+        storage_key="photos/orphan-before-finalize.jpg",
+        image_url="https://example.com/orphan-before-finalize.jpg",
+        thumbnail_url="https://example.com/orphan-before-finalize-thumb.jpg",
+        thumbnail_key="thumbs/orphan-before-finalize.jpg",
+        mime_type="image/jpeg",
+        capture_date=date(2026, 4, 7),
+        view_type="review",
+    )
+    db.add(orphan_photo)
+    db.commit()
+    db.refresh(orphan_photo)
+    assert orphan_photo.daily_log_id is None
+
+    create_response = client.post(
+        "/api/logs",
+        json={
+            "date": "2026-04-07",
+            "summary": "בדיקה עם צילום יתום",
+            "completion_status": "done",
+            "plant_ids": [1],
+            "photo_ids": [orphan_photo.id],
+        },
+    )
+
+    assert create_response.status_code == 201
+    created = create_response.json()
+    assert created["photo_count"] == 1
+    assert len(created["photo_urls"]) == 1
+
+    db.refresh(orphan_photo)
+    assert orphan_photo.daily_log_id == created["id"]
+
+
+def test_update_log_links_orphan_photo_entries(client, db):
+    seed_contract_data(db)
+    create_response = client.post(
+        "/api/logs",
+        json={
+            "date": "2026-04-08",
+            "summary": "טיוטה ללא תמונות",
+            "completion_status": "draft",
+            "plant_ids": [1],
+        },
+    )
+    assert create_response.status_code == 201
+    log_id = create_response.json()["id"]
+
+    orphan_photo = PhotoEntry(
+        daily_log_id=None,
+        plant_id=1,
+        planter_id=1,
+        storage_key="photos/orphan-link-update.jpg",
+        image_url="https://example.com/orphan-link-update.jpg",
+        thumbnail_url="https://example.com/orphan-link-update-thumb.jpg",
+        thumbnail_key="thumbs/orphan-link-update.jpg",
+        mime_type="image/jpeg",
+        capture_date=date(2026, 4, 8),
+        view_type="review",
+    )
+    db.add(orphan_photo)
+    db.commit()
+    db.refresh(orphan_photo)
+
+    update_response = client.patch(
+        f"/api/logs/{log_id}",
+        json={"photo_ids": [orphan_photo.id], "completion_status": "done"},
+    )
+    assert update_response.status_code == 200
+    updated = update_response.json()
+    assert updated["photo_count"] == 1
+    assert len(updated["photo_urls"]) == 1
+
+    db.refresh(orphan_photo)
+    assert orphan_photo.daily_log_id == log_id

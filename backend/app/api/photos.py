@@ -64,6 +64,28 @@ def _thumbnail_bytes(data: bytes) -> bytes | None:
         return None
 
 
+def _resolve_plant_with_planter(
+    db: Session,
+    *,
+    plant_id: int,
+    planter_id: int | None,
+) -> tuple[Plant, int]:
+    plant = db.execute(
+        select(Plant).options(selectinload(Plant.planter)).where(Plant.id == plant_id)
+    ).scalars().first()
+    if plant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+
+    resolved_planter_id = planter_id if planter_id is not None else plant.planter_id
+    if resolved_planter_id != plant.planter_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Plant and planter do not match",
+        )
+
+    return plant, resolved_planter_id
+
+
 def _resolve_log_with_plant(
     db: Session,
     *,
@@ -79,18 +101,11 @@ def _resolve_log_with_plant(
     if log is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Log not found")
 
-    plant = db.execute(
-        select(Plant).options(selectinload(Plant.planter)).where(Plant.id == plant_id)
-    ).scalars().first()
-    if plant is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
-
-    resolved_planter_id = planter_id if planter_id is not None else plant.planter_id
-    if resolved_planter_id != plant.planter_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Plant and planter do not match",
-        )
+    plant, resolved_planter_id = _resolve_plant_with_planter(
+        db,
+        plant_id=plant_id,
+        planter_id=planter_id,
+    )
 
     if not any(existing.id == plant.id for existing in log.plants):
         log.plants.append(plant)
@@ -197,7 +212,7 @@ def _upsert_initial_review(
 
 @router.post("", response_model=list[PhotoEntryRead], status_code=status.HTTP_201_CREATED)
 async def upload_photos(
-    daily_log_id: int = Form(...),
+    daily_log_id: int | None = Form(None),
     plant_id: int = Form(...),
     planter_id: int | None = Form(None),
     capture_date: date | None = Form(None),
@@ -212,12 +227,20 @@ async def upload_photos(
             detail="At least one file is required",
         )
 
-    log, plant, resolved_planter_id = _resolve_log_with_plant(
-        db,
-        daily_log_id=daily_log_id,
-        plant_id=plant_id,
-        planter_id=planter_id,
-    )
+    log: DailyLog | None = None
+    if daily_log_id is not None:
+        log, plant, resolved_planter_id = _resolve_log_with_plant(
+            db,
+            daily_log_id=daily_log_id,
+            plant_id=plant_id,
+            planter_id=planter_id,
+        )
+    else:
+        plant, resolved_planter_id = _resolve_plant_with_planter(
+            db,
+            plant_id=plant_id,
+            planter_id=planter_id,
+        )
 
     stored_entries: list[PhotoEntry] = []
 
@@ -241,20 +264,23 @@ async def upload_photos(
         key = _build_storage_key(plant.slug, upload.filename, content_type)
 
         try:
+            metadata = {
+                "plant_slug": plant.slug,
+            }
+            if log is not None:
+                metadata["daily_log_id"] = str(log.id)
+
             storage.upload_bytes(
                 key,
                 file_bytes,
                 content_type=content_type,
-                metadata={
-                    "plant_slug": plant.slug,
-                    "daily_log_id": str(log.id),
-                },
+                metadata=metadata,
             )
         except StorageError as exc:
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
         photo = PhotoEntry(
-            daily_log_id=log.id,
+            daily_log_id=log.id if log is not None else None,
             plant_id=plant.id,
             planter_id=resolved_planter_id,
             storage_key=key,
@@ -290,36 +316,38 @@ async def upload_photos(
 
         stored_entries.append(photo)
 
-    existing_photo_count = db.execute(
-        select(PhotoEntry)
-        .where(PhotoEntry.daily_log_id == log.id, PhotoEntry.plant_id == plant.id)
-        .order_by(PhotoEntry.id.desc())
-    ).scalars().all()
+    if log is not None:
+        existing_photo_count = db.execute(
+            select(PhotoEntry)
+            .where(PhotoEntry.daily_log_id == log.id, PhotoEntry.plant_id == plant.id)
+            .order_by(PhotoEntry.id.desc())
+        ).scalars().all()
 
-    _upsert_initial_review(
-        db,
-        log=log,
-        plant=plant,
-        planter_id=resolved_planter_id,
-        capture_date=capture_date,
-        photo_count=len(existing_photo_count),
-    )
+        _upsert_initial_review(
+            db,
+            log=log,
+            plant=plant,
+            planter_id=resolved_planter_id,
+            capture_date=capture_date,
+            photo_count=len(existing_photo_count),
+        )
 
     db.commit()
 
-    from app.tasks.analysis import run_analysis as _run_analysis
+    if log is not None:
+        from app.tasks.analysis import run_analysis as _run_analysis
 
-    pending_analysis = (
-        db.execute(
-            select(AIAnalysis)
-            .where(AIAnalysis.daily_log_id == log.id, AIAnalysis.plant_id == plant.id)
-            .order_by(AIAnalysis.id.desc())
+        pending_analysis = (
+            db.execute(
+                select(AIAnalysis)
+                .where(AIAnalysis.daily_log_id == log.id, AIAnalysis.plant_id == plant.id)
+                .order_by(AIAnalysis.id.desc())
+            )
+            .scalars()
+            .first()
         )
-        .scalars()
-        .first()
-    )
-    if pending_analysis is not None:
-        _run_analysis.delay(pending_analysis.id)
+        if pending_analysis is not None:
+            _run_analysis.delay(pending_analysis.id)
 
     for photo in stored_entries:
         db.refresh(photo)

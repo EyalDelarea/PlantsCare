@@ -211,6 +211,7 @@ export interface DailyLogCreate {
   temperature_c?: number | null;
   completion_status?: string;
   plant_ids: number[];
+  photo_ids?: number[];
 }
 
 export interface DailyLogUpdate {
@@ -221,6 +222,7 @@ export interface DailyLogUpdate {
   temperature_c?: number | null;
   completion_status?: string;
   plant_ids?: number[];
+  photo_ids?: number[];
 }
 
 export interface WateringEventCreate {
@@ -235,7 +237,7 @@ export interface WateringEventCreate {
 
 export interface PhotoUploadCreate {
   capture_date?: string | null;
-  daily_log_id: number;
+  daily_log_id?: number | null;
   plant_id?: number | null;
   planter_id?: number | null;
   view_type?: string | null;

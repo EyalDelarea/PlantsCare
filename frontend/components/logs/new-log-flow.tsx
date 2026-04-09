@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { PhotoCaptureActions } from "@/components/ui/photo-capture-actions";
@@ -109,10 +108,6 @@ function mergePhotos(existing: PhotoEntryRead[], incoming: PhotoEntryRead[]) {
   );
 }
 
-function haveSameEventTags(left: LogEventTag[], right: LogEventTag[]) {
-  return left.length === right.length && left.every((tag, index) => tag === right[index]);
-}
-
 export function NewLogFlow({
   initialPlantDetail,
   initialPlantSlug,
@@ -148,7 +143,6 @@ export function NewLogFlow({
   const [isReviewing, setIsReviewing] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const pendingPhotosRef = useRef<PendingPhoto[]>([]);
-  const draftLogRef = useRef<DailyLogRead | null>(null);
   const savedPhotosRef = useRef<PhotoEntryRead[]>([]);
   const immediateWateringEventIdRef = useRef<number | null>(null);
 
@@ -174,10 +168,6 @@ export function NewLogFlow({
   useEffect(() => {
     pendingPhotosRef.current = pendingPhotos;
   }, [pendingPhotos]);
-
-  useEffect(() => {
-    draftLogRef.current = draftLog;
-  }, [draftLog]);
 
   useEffect(() => {
     savedPhotosRef.current = savedPhotos;
@@ -313,47 +303,6 @@ export function NewLogFlow({
     }
   }
 
-  async function syncDraftContext(log: DailyLogRead) {
-    const nextUserNotes = optionalNote.trim() || null;
-
-    if (
-      log.user_notes === nextUserNotes &&
-      haveSameEventTags(log.event_tags ?? [], eventTags)
-    ) {
-      return log;
-    }
-
-    const updated = await balconyApi.updateLog(log.id, {
-      user_notes: nextUserNotes,
-      event_tags: eventTags,
-    });
-    setDraftLog(updated);
-    draftLogRef.current = updated;
-    return updated;
-  }
-
-  async function ensureDraftLog() {
-    if (!plantDetail || !selectedPlant) {
-      throw new Error("צריך לבחור צמח לפני יצירת טיוטה.");
-    }
-
-    if (draftLogRef.current) {
-      return draftLogRef.current;
-    }
-
-    const created = await balconyApi.createLog({
-      date: logDate,
-      summary: `בדיקת צילום עבור ${plantDetail.name_he}`,
-      user_notes: optionalNote.trim() || null,
-      event_tags: eventTags,
-      completion_status: "draft",
-      plant_ids: [selectedPlant.id],
-    });
-    setDraftLog(created);
-    draftLogRef.current = created;
-    return created;
-  }
-
   async function uploadAndReview(batch: PendingPhoto[]) {
     if (!plantDetail || !selectedPlant || !selectedPlanter) {
       setFlowError("צריך לבחור אדנית וצמח לפני שמצרפים תמונה.");
@@ -367,21 +316,17 @@ export function NewLogFlow({
     setIsReviewing(true);
 
     try {
-      const draft = await ensureDraftLog();
-      const log = await syncDraftContext(draft);
       const uploaded = await balconyApi.uploadPhotos({
         capture_date: logDate,
-        daily_log_id: log.id,
         files: batch.map((photo) => photo.file),
         plant_id: plantDetail.id,
         planter_id: selectedPlanter.id,
         view_type: batch.length > 1 ? "multi" : "review",
       });
 
-      const [freshPlant, logs, freshLog] = await Promise.all([
+      const [freshPlant, logs] = await Promise.all([
         balconyApi.getPlant(selectedPlant.slug),
         balconyApi.getLogs(),
-        balconyApi.getLog(log.id),
       ]);
 
       const mergedPhotos = mergePhotos(savedPhotosRef.current, uploaded);
@@ -391,8 +336,6 @@ export function NewLogFlow({
 
       setAllLogs(logs);
       setPlantDetail(freshPlant);
-      setDraftLog(freshLog);
-      draftLogRef.current = freshLog;
       setSavedPhotos(mergedPhotos);
       setLatestUploadedPhotos(uploaded);
       savedPhotosRef.current = mergedPhotos;
@@ -406,8 +349,8 @@ export function NewLogFlow({
       clearPendingBatch(batch.map((photo) => photo.id));
       setFlowMessage(
         uploaded.length > 1
-          ? `${uploaded.length} תמונות נשמרו ומנותחות עכשיו עבור ${freshPlant.name_he}.`
-          : `התמונה נשמרה ומנותחת עכשיו עבור ${freshPlant.name_he}.`,
+          ? `${uploaded.length} תמונות נשמרו עבור ${freshPlant.name_he}.`
+          : `התמונה נשמרה עבור ${freshPlant.name_he}.`,
       );
     } catch (error) {
       setFlowError(error instanceof Error ? error.message : "לא הצלחנו לשמור את התמונות.");
@@ -441,7 +384,8 @@ export function NewLogFlow({
       return;
     }
 
-    if (!draftLog) {
+    const photoIds = savedPhotosRef.current.map((photo) => photo.id);
+    if (!photoIds.length) {
       setFlowError("צריך לשמור לפחות תמונה אחת לשרת לפני שממשיכים.");
       return;
     }
@@ -481,7 +425,7 @@ export function NewLogFlow({
           : null,
       ].filter(Boolean);
 
-      const updatedLog = await balconyApi.updateLog(draftLog.id, {
+      const baseLogPayload = {
         date: logDate,
         summary: `בדיקה חדשה עבור ${plantDetail.name_he}`,
         user_notes: noteLines.length ? noteLines.join("\n") : null,
@@ -489,7 +433,11 @@ export function NewLogFlow({
         temperature_c: temperatureToSave,
         completion_status: "done",
         plant_ids: [selectedPlant.id],
-      });
+        photo_ids: photoIds,
+      };
+      const updatedLog = draftLog
+        ? await balconyApi.updateLog(draftLog.id, baseLogPayload)
+        : await balconyApi.createLog(baseLogPayload);
 
       if (watered && immediateWateringEventIdRef.current === null) {
         await balconyApi.createWateringEvent({
@@ -619,11 +567,20 @@ export function NewLogFlow({
         </section>
       ) : null}
 
-      {flowMessage ? (
+      {isReviewing && (
+        <section className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 px-4 py-3 text-sm font-semibold text-secondary animate-pulse">
+          <div className="flex items-center gap-2">
+            <Icon className="h-4 w-4 animate-spin" name="sync" />
+            {flowMessage || "מנתחים את התמונות..."}
+          </div>
+        </section>
+      )}
+
+      {flowMessage && !isReviewing && (
         <section className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 px-4 py-3 text-sm font-semibold text-secondary">
           {flowMessage}
         </section>
-      ) : null}
+      )}
 
       {flowError ? (
         <section className="rounded-[1.35rem] border border-caution/25 bg-caution/10 px-4 py-3 text-sm font-semibold text-caution">
@@ -1143,7 +1100,7 @@ export function NewLogFlow({
         <div className="mt-4 hidden flex-col gap-3 sm:flex sm:flex-row">
           <Button
             className="w-full sm:w-auto"
-            disabled={isFinalizing || !draftLog || !review?.readyToContinue}
+            disabled={isFinalizing || savedPhotos.length === 0 || !review?.readyToContinue}
             onClick={handleContinue}
           >
             <Icon name={nextPlant ? "send" : "check_circle"} />
@@ -1191,7 +1148,7 @@ export function NewLogFlow({
       <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-surface/95 px-4 pb-3 pt-3 backdrop-blur sm:hidden" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
         <Button
           className="w-full"
-          disabled={isFinalizing || !draftLog || !review?.readyToContinue}
+          disabled={isFinalizing || savedPhotos.length === 0 || !review?.readyToContinue}
           onClick={handleContinue}
         >
           <Icon name={nextPlant ? "send" : "check_circle"} />
