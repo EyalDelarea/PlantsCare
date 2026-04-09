@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import type { ImportPhotoState, PlantRead } from "@/lib/types";
@@ -8,6 +9,8 @@ interface PhotoCardProps {
   photo: ImportPhotoState;
   plants: PlantRead[];
   activePlantId: number | null;
+  onPaintStart: () => void;
+  onPaintPhoto: (photoId: string) => void;
   onPlantChange: (photoId: string, plantId: number | null) => void;
 }
 
@@ -25,16 +28,47 @@ const statusColor: Record<ImportPhotoState["status"], string> = {
   error: "text-error",
 };
 
-export function PhotoCard({ photo, plants, activePlantId, onPlantChange }: PhotoCardProps) {
+export function PhotoCard({
+  photo,
+  plants,
+  activePlantId,
+  onPaintStart,
+  onPaintPhoto,
+  onPlantChange,
+}: PhotoCardProps) {
+  const suppressClickRef = useRef(false);
   const icon = statusIcon[photo.status];
   const assignedPlant = plants.find((p) => p.id === photo.plantId) ?? null;
   const isInteractive = photo.status !== "uploading" && photo.status !== "done";
 
-  function handleClick() {
+  function assignActivePlant() {
     if (!isInteractive) return;
-    if (activePlantId !== null) {
+    if (activePlantId !== null && photo.plantId !== activePlantId) {
       onPlantChange(photo.id, activePlantId);
     }
+  }
+
+  function handleClick() {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+
+    assignActivePlant();
+  }
+
+  function handlePointerDown(e: React.PointerEvent) {
+    if (!isInteractive || activePlantId === null) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+
+    suppressClickRef.current = true;
+    onPaintStart();
+    assignActivePlant();
+  }
+
+  function handlePointerEnter() {
+    if (!isInteractive || activePlantId === null) return;
+    onPaintPhoto(photo.id);
   }
 
   function handleDrop(e: React.DragEvent) {
@@ -54,24 +88,31 @@ export function PhotoCard({ photo, plants, activePlantId, onPlantChange }: Photo
       className={cn(
         "relative flex flex-col rounded-[10px] border bg-white shadow-paper transition-all",
         hasActivePlant
-          ? "cursor-pointer border-primary/60 ring-2 ring-primary/30 hover:ring-primary/60"
+          ? "cursor-pointer touch-none border-primary/60 ring-2 ring-primary/30 hover:ring-primary/60"
           : assignedPlant
             ? "border-secondary/40"
             : "border-outline-soft/30",
       )}
       role={hasActivePlant ? "button" : undefined}
       tabIndex={hasActivePlant ? 0 : undefined}
+      onPointerDown={handlePointerDown}
+      onPointerEnter={handlePointerEnter}
       onDragOver={(e) => { if (isInteractive) e.preventDefault(); }}
       onDrop={handleDrop}
       onClick={handleClick}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleClick(); }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          assignActivePlant();
+        }
+      }}
     >
       {/* Thumbnail */}
       <div className="relative aspect-square overflow-hidden rounded-t-[10px] bg-surface-low">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           alt={photo.file.name}
           className="h-full w-full object-cover"
+          draggable={false}
           src={photo.previewUrl}
         />
         {/* Status overlay */}
@@ -100,6 +141,7 @@ export function PhotoCard({ photo, plants, activePlantId, onPlantChange }: Photo
                 className="shrink-0 text-on-surface-muted hover:text-error"
                 type="button"
                 aria-label="הסר שיוך"
+                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => { e.stopPropagation(); onPlantChange(photo.id, null); }}
               >
                 <Icon className="text-xs" name="close" />
@@ -108,7 +150,7 @@ export function PhotoCard({ photo, plants, activePlantId, onPlantChange }: Photo
           </div>
         ) : (
           <p className="text-center text-[10px] text-on-surface-muted/60">
-            {hasActivePlant ? "לחץ לשיוך" : "גרור צמח"}
+            {hasActivePlant ? "לחץ או גרור לשיוך" : "גרור צמח"}
           </p>
         )}
       </div>

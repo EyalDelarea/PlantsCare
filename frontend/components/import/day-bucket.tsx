@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import { Icon } from "@/components/ui/icon";
 import { PhotoCard } from "@/components/import/photo-card";
 import { cn, formatHebrewDate } from "@/lib/utils";
@@ -9,7 +9,9 @@ import type { DayBucketData, PlantRead } from "@/lib/types";
 interface DayBucketProps {
   bucket: DayBucketData;
   plants: PlantRead[];
+  activePlantId: number | null;
   onDateChange: (oldDate: string, newDate: string) => void;
+  onActivePlantChange: (plantId: number | null) => void;
   onPlantChange: (date: string, photoId: string, plantId: number | null) => void;
   onWateringChange: (date: string, plantId: number, checked: boolean) => void;
   onNotesChange: (date: string, notes: string) => void;
@@ -18,24 +20,50 @@ interface DayBucketProps {
 export function DayBucket({
   bucket,
   plants,
+  activePlantId,
   onDateChange,
+  onActivePlantChange,
   onPlantChange,
   onWateringChange,
   onNotesChange,
 }: DayBucketProps) {
-  const [activePlantId, setActivePlantId] = useState<number | null>(null);
+  const isPaintingRef = useRef(false);
 
   const errorCount = bucket.photos.filter((p) => p.status === "error").length;
   const doneCount = bucket.photos.filter((p) => p.status === "done").length;
   const activePlant = plants.find((p) => p.id === activePlantId) ?? null;
 
+  useEffect(() => {
+    function stopPainting() {
+      isPaintingRef.current = false;
+    }
+
+    document.addEventListener("pointerup", stopPainting);
+    document.addEventListener("pointercancel", stopPainting);
+
+    return () => {
+      document.removeEventListener("pointerup", stopPainting);
+      document.removeEventListener("pointercancel", stopPainting);
+    };
+  }, []);
+
   function handlePlantPillClick(plantId: number) {
-    setActivePlantId((prev) => (prev === plantId ? null : plantId));
+    onActivePlantChange(activePlantId === plantId ? null : plantId);
   }
 
   function handlePhotoPlantChange(photoId: string, plantId: number | null) {
     onPlantChange(bucket.date, photoId, plantId);
     // Don't clear activePlantId so user can keep assigning the same plant
+  }
+
+  function handlePaintStart() {
+    if (activePlantId === null) return;
+    isPaintingRef.current = true;
+  }
+
+  function handlePaintPhoto(photoId: string) {
+    if (!isPaintingRef.current || activePlantId === null) return;
+    handlePhotoPlantChange(photoId, activePlantId);
   }
 
   return (
@@ -70,7 +98,7 @@ export function DayBucket({
 
       {/* Plant palette — drag or tap to assign */}
       {bucket.photos.length > 0 && (
-        <div className="mb-3">
+        <div className="sticky top-11 z-10 -mx-4 mb-3 bg-surface-plain px-4 py-2 lg:top-0">
           <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-on-surface-muted">
             {activePlant
               ? `משייך: ${activePlant.name_he} — לחץ שוב לביטול`
@@ -104,13 +132,20 @@ export function DayBucket({
 
       {/* Photo grid */}
       {bucket.photos.length > 0 && (
-        <div className="mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+        <div
+          className={cn(
+            "mb-4 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6",
+            activePlantId !== null && "select-none touch-none",
+          )}
+        >
           {bucket.photos.map((photo) => (
             <PhotoCard
               key={photo.id}
               activePlantId={activePlantId}
               photo={photo}
               plants={plants}
+              onPaintPhoto={handlePaintPhoto}
+              onPaintStart={handlePaintStart}
               onPlantChange={handlePhotoPlantChange}
             />
           ))}
