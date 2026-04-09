@@ -85,6 +85,15 @@ def read_watering_events(db: Session = Depends(get_db)) -> list[WateringEventRea
     return [_serialize_watering_event(row) for row in rows]
 
 
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_watering_event(event_id: int, db: Session = Depends(get_db)) -> None:
+    event = db.get(WateringEvent, event_id)
+    if event is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Watering event not found")
+    db.delete(event)
+    db.commit()
+
+
 @router.post("", response_model=WateringEventRead, status_code=status.HTTP_201_CREATED)
 def create_watering_event(payload: WateringEventCreate, db: Session = Depends(get_db)) -> WateringEventRead:
     resolved_planter_id = _resolve_planter_id(db, payload.plant_id, payload.planter_id)
