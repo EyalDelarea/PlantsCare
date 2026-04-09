@@ -4,7 +4,7 @@ import { readFileDate, groupFilesByDate, fileToDateString } from "@/lib/exif";
 vi.mock("exifr");
 
 describe("fileToDateString", () => {
-  it("returns ISO date string from lastModified when no EXIF (sync fallback)", () => {
+  it("returns local-date string from lastModified when no EXIF (sync fallback)", () => {
     const file = new File(["x"], "photo.jpg", {
       type: "image/jpeg",
       lastModified: new Date("2026-04-07T10:00:00Z").getTime(),
