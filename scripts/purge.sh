@@ -5,15 +5,18 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "[1/4] Starting required services..."
+# shellcheck source=./lib/frontend-deps.sh
+source "$ROOT_DIR/scripts/lib/frontend-deps.sh"
+
+echo "[1/5] Starting required services..."
 docker compose up -d postgres minio backend >/dev/null
 
-echo "[2/4] Waiting for Postgres..."
+echo "[2/5] Waiting for Postgres..."
 until docker compose exec -T postgres pg_isready -U balcony -d balcony >/dev/null 2>&1; do
   sleep 1
 done
 
-echo "[3/4] Removing stored photo objects from MinIO..."
+echo "[3/5] Removing stored photo objects from MinIO..."
 docker compose exec -T backend python - <<'PY'
 from app.services.storage import StorageError, get_storage_service
 
@@ -36,8 +39,11 @@ except StorageError as exc:
     print(f"Skipping storage purge: {exc}")
 PY
 
-echo "[4/4] Resetting database data to the fixed balcony seed..."
+echo "[4/5] Resetting database data to the fixed balcony seed..."
 docker compose exec -T backend python -m seed.seed >/dev/null
 
+echo "[5/5] Clearing frontend cache volumes..."
+clear_frontend_volumes
+
 echo "Purge complete."
-echo "The balcony structure was restored, and operational data was cleared."
+echo "The balcony structure was restored, operational data was cleared, and frontend Docker caches were reset."
