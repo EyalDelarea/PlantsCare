@@ -186,3 +186,39 @@ export const authApi = {
   me: () => apiFetch<User>("/me"),
   getSettings: () => apiFetch<SystemSettings>("/settings"),
 };
+
+export const importApi = {
+  createLog: (date: string, notes: string, plantIds: number[]) =>
+    apiRequest<DailyLogRead>("/logs", {
+      method: "POST",
+      body: JSON.stringify({
+        date,
+        user_notes: notes || null,
+        plant_ids: plantIds,
+      } satisfies DailyLogCreate),
+    }),
+
+  uploadPhoto: (file: File, plantId: number, captureDate: string, logId: number) =>
+    apiRequest<PhotoEntryRead[]>("/photos", {
+      method: "POST",
+      body: (() => {
+        const fd = new FormData();
+        fd.set("plant_id", String(plantId));
+        fd.set("capture_date", captureDate);
+        fd.set("daily_log_id", String(logId));
+        fd.append("files", file);
+        return fd;
+      })(),
+    }),
+
+  createWateringEvent: (plantId: number, date: string, logId: number) =>
+    apiRequest<WateringEventRead>("/watering-events", {
+      method: "POST",
+      body: JSON.stringify({
+        plant_id: plantId,
+        date,
+        daily_log_id: logId,
+        watered: true,
+      } satisfies WateringEventCreate),
+    }),
+};

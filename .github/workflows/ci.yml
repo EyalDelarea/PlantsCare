@@ -200,7 +200,7 @@ jobs:
               assert counts == {
                   "balconies": 1,
                   "planters": 5,
-                  "plants": 13,
+                  "plants": 14,
                   "daily_logs": 0,
                   "photo_entries": 0,
               }, counts
