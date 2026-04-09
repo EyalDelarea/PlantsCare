@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { InlineFollowupQuestionPanel } from "@/components/logs/inline-followup-question-panel";
+import { AnalysisPoller } from "@/components/plants/analysis-poller";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { PhotoCaptureActions } from "@/components/ui/photo-capture-actions";
@@ -116,10 +117,6 @@ function mergePhotos(existing: PhotoEntryRead[], incoming: PhotoEntryRead[]) {
   );
 }
 
-function haveSameEventTags(left: LogEventTag[], right: LogEventTag[]) {
-  return left.length === right.length && left.every((tag, index) => tag === right[index]);
-}
-
 function normalizeFollowupQuestion(value: unknown): NormalizedFollowupQuestion | null {
   if (typeof value === "string") {
     const question = value.trim();
@@ -145,7 +142,6 @@ function normalizeFollowupQuestion(value: unknown): NormalizedFollowupQuestion |
     options,
   };
 }
-
 export function NewLogFlow({
   initialPlantDetail,
   initialPlantSlug,
@@ -162,7 +158,6 @@ export function NewLogFlow({
   const [allLogs, setAllLogs] = useState<DailyLogRead[]>([]);
   const [optionalNote, setOptionalNote] = useState("");
   const [eventTags, setEventTags] = useState<LogEventTag[]>([]);
-  const [analysisSnapshot, setAnalysisSnapshot] = useState<AIAnalysisRead | null>(null);
   const [followupAnswerDraft, setFollowupAnswerDraft] = useState("");
   const [followupError, setFollowupError] = useState<string | null>(null);
   const [isSubmittingFollowup, setIsSubmittingFollowup] = useState(false);
@@ -172,6 +167,10 @@ export function NewLogFlow({
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [savedPhotos, setSavedPhotos] = useState<PhotoEntryRead[]>([]);
   const [latestUploadedPhotos, setLatestUploadedPhotos] = useState<PhotoEntryRead[]>([]);
+  const [currentAnalysisId, setCurrentAnalysisId] = useState<number | null>(
+    initialPlantDetail?.analysis_id ?? null,
+  );
+  const [currentAnalysis, setCurrentAnalysis] = useState<AIAnalysisRead | null>(null);
   const [draftLog, setDraftLog] = useState<DailyLogRead | null>(null);
   const [plantLogCount, setPlantLogCount] = useState(0);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -184,7 +183,6 @@ export function NewLogFlow({
   const [isReviewing, setIsReviewing] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const pendingPhotosRef = useRef<PendingPhoto[]>([]);
-  const draftLogRef = useRef<DailyLogRead | null>(null);
   const savedPhotosRef = useRef<PhotoEntryRead[]>([]);
   const immediateWateringEventIdRef = useRef<number | null>(null);
 
@@ -194,11 +192,12 @@ export function NewLogFlow({
   const selectedPlant =
     planterPlants.find((plant) => plant.slug === selectedPlantSlug) ?? null;
   const nextPlant = getNextPlant(planterPlants, selectedPlantSlug);
-  const analysisStatus = analysisSnapshot?.status ?? plantDetail?.analysis_status ?? null;
+  const isLogDateLocked = savedPhotos.length > 0 || draftLog !== null;
+  const analysisStatus = currentAnalysis?.status ?? plantDetail?.analysis_status ?? null;
   const isAnalysisRunning = analysisStatus === "pending" || analysisStatus === "running";
 
   const firstFollowupQuestion = useMemo(() => {
-    const analysisQuestion = normalizeFollowupQuestion(analysisSnapshot?.follow_up_questions?.[0]);
+    const analysisQuestion = normalizeFollowupQuestion(currentAnalysis?.follow_up_questions?.[0]);
     if (analysisQuestion) {
       return analysisQuestion;
     }
@@ -211,33 +210,42 @@ export function NewLogFlow({
       question: plantDetail.follow_up_questions[0],
       options: [],
     };
-  }, [analysisSnapshot?.follow_up_questions, plantDetail?.follow_up_questions]);
+  }, [currentAnalysis?.follow_up_questions, plantDetail?.follow_up_questions]);
 
   const review: PlantPhotoReview | null = useMemo(
-    () => {
-      if (!plantDetail) {
-        return null;
-      }
-
-      return buildPlantPhotoReview({
-        plant: {
-          ...plantDetail,
-          follow_up_questions: firstFollowupQuestion ? [firstFollowupQuestion.question] : [],
-        },
-        savedPhotoCount: savedPhotos.length,
-        plantLogCount,
-      });
-    },
-    [firstFollowupQuestion, plantDetail, plantLogCount, savedPhotos.length],
+    () =>
+      plantDetail
+        ? buildPlantPhotoReview({
+            analysis: currentAnalysis,
+            analysisId: currentAnalysisId,
+            analysisStatus,
+            plant: {
+              ...plantDetail,
+              follow_up_questions: firstFollowupQuestion ? [firstFollowupQuestion.question] : [],
+            },
+            savedPhotoCount: savedPhotos.length,
+            plantLogCount,
+          })
+        : null,
+    [
+      analysisStatus,
+      currentAnalysis,
+      currentAnalysisId,
+      firstFollowupQuestion,
+      plantDetail,
+      plantLogCount,
+      savedPhotos.length,
+    ],
   );
+
+  const handleAnalysisUpdate = useCallback((analysis: AIAnalysisRead) => {
+    setCurrentAnalysisId(analysis.id);
+    setCurrentAnalysis(analysis);
+  }, []);
 
   useEffect(() => {
     pendingPhotosRef.current = pendingPhotos;
   }, [pendingPhotos]);
-
-  useEffect(() => {
-    draftLogRef.current = draftLog;
-  }, [draftLog]);
 
   useEffect(() => {
     savedPhotosRef.current = savedPhotos;
@@ -276,12 +284,15 @@ export function NewLogFlow({
   useEffect(() => {
     if (!selectedPlantSlug) {
       setPlantDetail(null);
-      setAnalysisSnapshot(null);
+      setCurrentAnalysisId(null);
+      setCurrentAnalysis(null);
       return;
     }
 
     if (initialPlantDetail?.slug === selectedPlantSlug) {
       setPlantDetail(initialPlantDetail);
+      setCurrentAnalysisId(initialPlantDetail.analysis_id);
+      setCurrentAnalysis(null);
       setDetailError(null);
       return;
     }
@@ -294,7 +305,8 @@ export function NewLogFlow({
       .then((response) => {
         if (!cancelled) {
           setPlantDetail(response);
-          setAnalysisSnapshot(null);
+          setCurrentAnalysisId(response.analysis_id);
+          setCurrentAnalysis(null);
         }
       })
       .catch((error) => {
@@ -309,18 +321,17 @@ export function NewLogFlow({
   }, [initialPlantDetail, selectedPlantSlug]);
 
   useEffect(() => {
-    const analysisId = plantDetail?.analysis_id;
-    if (!analysisId) {
-      setAnalysisSnapshot(null);
+    if (!currentAnalysisId) {
+      setCurrentAnalysis(null);
       return;
     }
 
     let cancelled = false;
     balconyApi
-      .getAnalysis(analysisId)
+      .getAnalysis(currentAnalysisId)
       .then((analysis) => {
         if (!cancelled) {
-          setAnalysisSnapshot(analysis);
+          setCurrentAnalysis(analysis);
         }
       })
       .catch(() => {});
@@ -328,52 +339,16 @@ export function NewLogFlow({
     return () => {
       cancelled = true;
     };
-  }, [plantDetail?.analysis_id]);
-
-  useEffect(() => {
-    const analysisId = plantDetail?.analysis_id;
-    if (!analysisId || !isAnalysisRunning) {
-      return;
-    }
-
-    let cancelled = false;
-    const poll = async () => {
-      try {
-        const analysis = await balconyApi.getAnalysis(analysisId);
-        if (cancelled) {
-          return;
-        }
-        setAnalysisSnapshot(analysis);
-
-        if (analysis.status === "done") {
-          const freshPlant = await balconyApi.getPlant(selectedPlantSlug);
-          if (!cancelled) {
-            setPlantDetail(freshPlant);
-          }
-        }
-      } catch {
-        // Ignore transient network failures and retry on the next interval.
-      }
-    };
-
-    const intervalId = setInterval(() => {
-      void poll();
-    }, 5000);
-
-    void poll();
-    return () => {
-      cancelled = true;
-      clearInterval(intervalId);
-    };
-  }, [isAnalysisRunning, plantDetail?.analysis_id, selectedPlantSlug]);
+  }, [currentAnalysisId]);
 
   useEffect(() => {
     immediateWateringEventIdRef.current = null;
     setDraftLog(null);
     setSavedPhotos([]);
     setLatestUploadedPhotos([]);
+    setCurrentAnalysisId(null);
+    setCurrentAnalysis(null);
     setPlantLogCount(0);
-    setAnalysisSnapshot(null);
     setFollowupAnswerDraft("");
     setFollowupError(null);
     setOptionalNote("");
@@ -436,47 +411,6 @@ export function NewLogFlow({
     }
   }
 
-  async function syncDraftContext(log: DailyLogRead) {
-    const nextUserNotes = optionalNote.trim() || null;
-
-    if (
-      log.user_notes === nextUserNotes &&
-      haveSameEventTags(log.event_tags ?? [], eventTags)
-    ) {
-      return log;
-    }
-
-    const updated = await balconyApi.updateLog(log.id, {
-      user_notes: nextUserNotes,
-      event_tags: eventTags,
-    });
-    setDraftLog(updated);
-    draftLogRef.current = updated;
-    return updated;
-  }
-
-  async function ensureDraftLog() {
-    if (!plantDetail || !selectedPlant) {
-      throw new Error("צריך לבחור צמח לפני יצירת טיוטה.");
-    }
-
-    if (draftLogRef.current) {
-      return draftLogRef.current;
-    }
-
-    const created = await balconyApi.createLog({
-      date: logDate,
-      summary: `בדיקת צילום עבור ${plantDetail.name_he}`,
-      user_notes: optionalNote.trim() || null,
-      event_tags: eventTags,
-      completion_status: "draft",
-      plant_ids: [selectedPlant.id],
-    });
-    setDraftLog(created);
-    draftLogRef.current = created;
-    return created;
-  }
-
   async function uploadAndReview(batch: PendingPhoto[]) {
     if (!plantDetail || !selectedPlant || !selectedPlanter) {
       setFlowError("צריך לבחור אדנית וצמח לפני שמצרפים תמונה.");
@@ -490,22 +424,28 @@ export function NewLogFlow({
     setIsReviewing(true);
 
     try {
-      const draft = await ensureDraftLog();
-      const log = await syncDraftContext(draft);
       const uploaded = await balconyApi.uploadPhotos({
         capture_date: logDate,
-        daily_log_id: log.id,
         files: batch.map((photo) => photo.file),
         plant_id: plantDetail.id,
         planter_id: selectedPlanter.id,
         view_type: batch.length > 1 ? "multi" : "review",
       });
+      const uploadedAnalysisId =
+        uploaded.find((photo) => photo.analysis_id !== null)?.analysis_id ?? null;
 
-      const [freshPlant, logs, freshLog] = await Promise.all([
+      const [freshPlant, logs, uploadedAnalysis] = await Promise.all([
         balconyApi.getPlant(selectedPlant.slug),
         balconyApi.getLogs(),
-        balconyApi.getLog(log.id),
+        uploadedAnalysisId
+          ? balconyApi.getAnalysis(uploadedAnalysisId).catch(() => null)
+          : Promise.resolve(null),
       ]);
+      const resolvedAnalysisId = uploadedAnalysisId ?? freshPlant.analysis_id ?? null;
+      let resolvedAnalysis = uploadedAnalysis;
+      if (!resolvedAnalysis && resolvedAnalysisId) {
+        resolvedAnalysis = await balconyApi.getAnalysis(resolvedAnalysisId).catch(() => null);
+      }
 
       const mergedPhotos = mergePhotos(savedPhotosRef.current, uploaded);
       const logsForPlant = logs.filter((item) =>
@@ -514,13 +454,12 @@ export function NewLogFlow({
 
       setAllLogs(logs);
       setPlantDetail(freshPlant);
-      setDraftLog(freshLog);
-      draftLogRef.current = freshLog;
+      setCurrentAnalysisId(resolvedAnalysisId);
+      setCurrentAnalysis(resolvedAnalysis);
       setSavedPhotos(mergedPhotos);
       setLatestUploadedPhotos(uploaded);
       savedPhotosRef.current = mergedPhotos;
       setPlantLogCount(logsForPlant);
-      setAnalysisSnapshot(null);
       setFollowupAnswerDraft("");
       setFollowupError(null);
       setLastUploadReceipt({
@@ -532,8 +471,8 @@ export function NewLogFlow({
       clearPendingBatch(batch.map((photo) => photo.id));
       setFlowMessage(
         uploaded.length > 1
-          ? `${uploaded.length} תמונות נשמרו ומנותחות עכשיו עבור ${freshPlant.name_he}.`
-          : `התמונה נשמרה ומנותחת עכשיו עבור ${freshPlant.name_he}.`,
+          ? `${uploaded.length} תמונות נשמרו עבור ${freshPlant.name_he}.`
+          : `התמונה נשמרה עבור ${freshPlant.name_he}.`,
       );
     } catch (error) {
       setFlowError(error instanceof Error ? error.message : "לא הצלחנו לשמור את התמונות.");
@@ -567,7 +506,8 @@ export function NewLogFlow({
       return;
     }
 
-    if (!draftLog) {
+    const photoIds = savedPhotosRef.current.map((photo) => photo.id);
+    if (!photoIds.length) {
       setFlowError("צריך לשמור לפחות תמונה אחת לשרת לפני שממשיכים.");
       return;
     }
@@ -606,7 +546,7 @@ export function NewLogFlow({
           : null,
       ].filter(Boolean);
 
-      const updatedLog = await balconyApi.updateLog(draftLog.id, {
+      const baseLogPayload = {
         date: logDate,
         summary: `בדיקה חדשה עבור ${plantDetail.name_he}`,
         user_notes: noteLines.length ? noteLines.join("\n") : null,
@@ -614,7 +554,11 @@ export function NewLogFlow({
         temperature_c: temperatureToSave,
         completion_status: "done",
         plant_ids: [selectedPlant.id],
-      });
+        photo_ids: photoIds,
+      };
+      const updatedLog = draftLog
+        ? await balconyApi.updateLog(draftLog.id, baseLogPayload)
+        : await balconyApi.createLog(baseLogPayload);
 
       if (watered && immediateWateringEventIdRef.current === null) {
         await balconyApi.createWateringEvent({
@@ -655,7 +599,6 @@ export function NewLogFlow({
         setWatered(false);
         setOptionalNote("");
         setEventTags([]);
-        setAnalysisSnapshot(null);
         setFollowupAnswerDraft("");
         setFollowupError(null);
         setTemperatureValue("");
@@ -674,7 +617,7 @@ export function NewLogFlow({
   }
 
   async function handleSubmitFollowupAnswer() {
-    if (!analysisSnapshot || !firstFollowupQuestion || isSubmittingFollowup) {
+    if (!currentAnalysis || !firstFollowupQuestion || isSubmittingFollowup) {
       return;
     }
 
@@ -688,11 +631,12 @@ export function NewLogFlow({
     setIsSubmittingFollowup(true);
 
     try {
-      const updatedAnalysis = await balconyApi.submitFollowupAnswer(analysisSnapshot.id, {
+      const updatedAnalysis = await balconyApi.submitFollowupAnswer(currentAnalysis.id, {
         question_text: firstFollowupQuestion.question,
         answer_text: answerText,
       });
-      setAnalysisSnapshot(updatedAnalysis);
+      setCurrentAnalysisId(updatedAnalysis.id);
+      setCurrentAnalysis(updatedAnalysis);
       setFollowupAnswerDraft("");
       setFlowMessage("התשובה נשמרה. מעדכנים עכשיו את הסקירה לפי המידע החדש.");
     } catch (error) {
@@ -704,6 +648,14 @@ export function NewLogFlow({
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 overflow-x-hidden sm:space-y-5">
+      {currentAnalysisId && review?.state === "waiting_analysis" ? (
+        <AnalysisPoller
+          analysisId={currentAnalysisId}
+          onUpdate={handleAnalysisUpdate}
+          refreshOnDone={false}
+        />
+      ) : null}
+
       <section className="space-y-3">
         <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted sm:text-sm">
           {selectedPlanter?.name ?? "בחר אדנית"} · {selectedPlant?.name_he ?? "בחר צמח"}
@@ -775,11 +727,20 @@ export function NewLogFlow({
         </section>
       ) : null}
 
-      {flowMessage ? (
+      {isReviewing && (
+        <section className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 px-4 py-3 text-sm font-semibold text-secondary animate-pulse">
+          <div className="flex items-center gap-2">
+            <Icon className="h-4 w-4 animate-spin" name="sync" />
+            {flowMessage || "מנתחים את התמונות..."}
+          </div>
+        </section>
+      )}
+
+      {flowMessage && !isReviewing && (
         <section className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 px-4 py-3 text-sm font-semibold text-secondary">
           {flowMessage}
         </section>
-      ) : null}
+      )}
 
       {flowError ? (
         <section className="rounded-[1.35rem] border border-caution/25 bg-caution/10 px-4 py-3 text-sm font-semibold text-caution">
@@ -792,10 +753,10 @@ export function NewLogFlow({
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <input
             className="studio-field w-full max-w-[200px]"
-            disabled={!!draftLog}
+            disabled={isLogDateLocked}
             max={TODAY}
             onChange={(e) => setLogDate(e.target.value)}
-            title={draftLog ? "לא ניתן לשנות תאריך לאחר שהצילום הראשון נשמר" : undefined}
+            title={isLogDateLocked ? "לא ניתן לשנות תאריך לאחר שהצילום הראשון נשמר" : undefined}
             type="date"
             value={logDate}
           />
@@ -808,7 +769,7 @@ export function NewLogFlow({
           )}
         </div>
         {(() => {
-          const existing = allLogs.filter((log) => log.date === logDate && !draftLog);
+          const existing = allLogs.filter((log) => log.date === logDate && !isLogDateLocked);
           return existing.length > 0 ? (
             <p className="mt-3 text-sm font-semibold text-caution">
               <Icon className="ml-1 inline text-base" name="info" />
@@ -818,7 +779,7 @@ export function NewLogFlow({
             </p>
           ) : null;
         })()}
-        {draftLog ? (
+        {isLogDateLocked ? (
           <p className="mt-3 text-xs text-on-surface-muted">
             תאריך נעול לאחר שמירת הצילום הראשון.
           </p>
@@ -1150,6 +1111,26 @@ export function NewLogFlow({
             />
           ) : null}
 
+          {review?.state === "waiting_analysis" ? (
+            <div className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold text-secondary">
+                <span className="h-2 w-2 rounded-full bg-secondary animate-pulse" />
+                הניתוח עדיין רץ ברקע
+              </div>
+              <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                אפשר להמשיך לערוך הערות ואירועים תוך כדי. ברגע שהתוצאה תהיה מוכנה, הסקירה כאן
+                תתעדכן אוטומטית.
+              </p>
+            </div>
+          ) : null}
+
+          {review?.state === "analysis_error" ? (
+            <div className="rounded-[1.35rem] border border-caution/25 bg-caution/10 p-4">
+              <p className="font-semibold text-caution">ניתוח התמונה לא הושלם</p>
+              <p className="mt-2 text-sm leading-6 text-on-surface-muted">{review.summary}</p>
+            </div>
+          ) : null}
+
           {review?.state === "ready" ? (
             <div className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 p-4">
               <p className="font-semibold text-secondary">צילום אחד מספיק כרגע</p>
@@ -1301,7 +1282,7 @@ export function NewLogFlow({
         <div className="mt-4 hidden flex-col gap-3 sm:flex sm:flex-row">
           <Button
             className="w-full sm:w-auto"
-            disabled={isFinalizing || !draftLog || !review?.readyToContinue}
+            disabled={isFinalizing || savedPhotos.length === 0 || !review?.readyToContinue}
             onClick={handleContinue}
           >
             <Icon name={nextPlant ? "send" : "check_circle"} />
@@ -1317,6 +1298,8 @@ export function NewLogFlow({
           <p className="mt-3 text-sm text-on-surface-muted">
             {review?.state === "needs_context"
               ? "לפני השליחה צריך להשיב על השאלה שמופיעה בסקירה."
+              : review?.state === "waiting_analysis"
+                ? "הצילום נשמר, וכרגע מחכים שהניתוח יסתיים לפני שליחה לצמח הבא."
               : "קודם צריך לשמור צילום אחד כדי לשלוח."}
           </p>
         ) : null}
@@ -1351,7 +1334,7 @@ export function NewLogFlow({
       <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-surface/95 px-4 pb-3 pt-3 backdrop-blur sm:hidden" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
         <Button
           className="w-full"
-          disabled={isFinalizing || !draftLog || !review?.readyToContinue}
+          disabled={isFinalizing || savedPhotos.length === 0 || !review?.readyToContinue}
           onClick={handleContinue}
         >
           <Icon name={nextPlant ? "send" : "check_circle"} />

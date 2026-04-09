@@ -1,4 +1,4 @@
-import type { PlantDetailRead } from "@/lib/types";
+import type { AIAnalysisRead, PlantDetailRead } from "@/lib/types";
 import { relativeDays } from "@/lib/utils";
 
 export interface PhotoReviewItem {
@@ -14,7 +14,12 @@ export interface PlantPhotoReview {
   headline: string;
   readyToContinue: boolean;
   requestedPhotos: string[];
-  state: "needs_more_photos" | "needs_context" | "ready";
+  state:
+    | "needs_more_photos"
+    | "needs_context"
+    | "waiting_analysis"
+    | "analysis_error"
+    | "ready";
   summary: string;
 }
 
@@ -22,6 +27,33 @@ interface BuildPlantPhotoReviewInput {
   plant: PlantDetailRead;
   savedPhotoCount: number;
   plantLogCount: number;
+  analysis: AIAnalysisRead | null;
+  analysisId: number | null;
+  analysisStatus: string | null;
+}
+
+function extractFollowUpQuestion(
+  analysis: AIAnalysisRead | null,
+  plant: PlantDetailRead,
+): string | null {
+  if (analysis) {
+    for (const item of analysis.follow_up_questions) {
+      if (typeof item === "string" && item.trim()) {
+        return item;
+      }
+      if (
+        item &&
+        typeof item === "object" &&
+        "question" in item &&
+        typeof item.question === "string" &&
+        item.question.trim()
+      ) {
+        return item.question;
+      }
+    }
+  }
+
+  return plant.follow_up_questions[0] ?? null;
 }
 
 export function buildPhotoReview(
@@ -99,6 +131,9 @@ export function buildPlantPhotoReview({
   plant,
   savedPhotoCount,
   plantLogCount,
+  analysis,
+  analysisId,
+  analysisStatus,
 }: BuildPlantPhotoReviewInput): PlantPhotoReview {
   const contextNotes = [
     plant.last_watered
@@ -112,8 +147,10 @@ export function buildPlantPhotoReview({
   if (plant.issues[0]) {
     contextNotes.push(`סימן הדגל כרגע: ${plant.issues[0]}.`);
   }
-  if (plant.follow_up_questions[0]) {
-    contextNotes.push(`שאלת אימות פתוחה: ${plant.follow_up_questions[0]}`);
+
+  const followUpQuestion = extractFollowUpQuestion(analysis, plant);
+  if (followUpQuestion) {
+    contextNotes.push(`שאלת אימות פתוחה: ${followUpQuestion}`);
   }
 
   if (savedPhotoCount === 0) {
@@ -128,22 +165,81 @@ export function buildPlantPhotoReview({
     };
   }
 
-  if (plant.follow_up_questions[0]) {
+  const effectiveStatus = analysis?.status ?? analysisStatus ?? null;
+  if (effectiveStatus === "pending" || effectiveStatus === "running") {
+    contextNotes.push(
+      "הצילום נשמר והניתוח של הצילום האחרון רץ עכשיו ברקע. התוצאה תופיע כאן ברגע שתהיה מוכנה.",
+    );
+    return {
+      state: "waiting_analysis",
+      headline: "הסקירה המיידית בתהליך",
+      summary:
+        "הצילום כבר עלה ונקשר לצמח. אפשר להמשיך לעדכן הערות בזמן שהניתוח מסתיים, ואז לשלוח.",
+      requestedPhotos: [],
+      contextNotes,
+      followUpQuestion: null,
+      readyToContinue: false,
+    };
+  }
+
+  if (effectiveStatus === "error") {
+    return {
+      state: "analysis_error",
+      headline: "הסקירה המיידית נכשלה",
+      summary:
+        analysis?.error_message ??
+        "לא הצלחנו להשלים את ניתוח התמונה כרגע. נסה לצלם שוב בעוד רגע.",
+      requestedPhotos: [],
+      contextNotes,
+      followUpQuestion: null,
+      readyToContinue: false,
+    };
+  }
+
+  const observationNotes = (analysis?.observations ?? [])
+    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    .slice(0, 2);
+  for (const observation of observationNotes) {
+    contextNotes.push(`תצפית מהבדיקה: ${observation}`);
+  }
+
+  const issueNotes = (analysis?.issues ?? [])
+    .filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    .slice(0, 2);
+  for (const issue of issueNotes) {
+    contextNotes.push(`נקודה למעקב: ${issue}`);
+  }
+
+  if (analysis?.recommended_action) {
+    contextNotes.push(`המלצת המשך: ${analysis.recommended_action}`);
+  }
+
+  if (analysis?.confidence != null) {
+    contextNotes.push(`רמת ודאות משוערת: ${Math.round(analysis.confidence * 100)}%.`);
+  }
+
+  if (!effectiveStatus && analysisId) {
+    contextNotes.push("הניתוח נשמר ומעודכן דרך מזהה הסקירה של הצילום האחרון.");
+  }
+
+  if (followUpQuestion) {
     return {
       state: "needs_context",
       headline: "צריך מענה קצר לפני שליחה",
       summary:
+        analysis?.ai_summary ??
         plant.ai_summary ??
         `כדי לדייק את הסקירה של ${plant.name_he}, צריך להשיב קודם על שאלה אחת קצרה.`,
       requestedPhotos: [],
       contextNotes,
-      followUpQuestion: plant.follow_up_questions[0],
+      followUpQuestion,
       readyToContinue: false,
     };
   }
 
   const hasKnownIssue = Boolean(plant.issues[0]);
   const reviewSummary =
+    analysis?.ai_summary ??
     plant.ai_summary ??
     (plant.status === "ללא נתונים"
       ? `זו בדיקה ראשונה של ${plant.name_he}. התמונה נשמרה וכרגע אפשר להמשיך גם עם צילום אחד בלבד.`

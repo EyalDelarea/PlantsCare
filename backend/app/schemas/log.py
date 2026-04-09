@@ -72,6 +72,22 @@ class DailyLogBase(APIModel):
 
 class DailyLogCreate(DailyLogBase):
     plant_ids: list[int] = Field(default_factory=list)
+    photo_ids: list[int] = Field(default_factory=list)
+
+    @field_validator("photo_ids")
+    @classmethod
+    def validate_photo_ids(cls, value: list[int]) -> list[int]:
+        seen: set[int] = set()
+        normalized: list[int] = []
+        for photo_id in value:
+            normalized_id = int(photo_id)
+            if normalized_id <= 0:
+                raise ValueError("photo_ids must contain positive integers")
+            if normalized_id in seen:
+                continue
+            seen.add(normalized_id)
+            normalized.append(normalized_id)
+        return normalized
 
 
 class DailyLogUpdate(APIModel):
@@ -82,6 +98,7 @@ class DailyLogUpdate(APIModel):
     temperature_c: Optional[int] = None
     completion_status: Optional[str] = None
     plant_ids: Optional[list[int]] = None
+    photo_ids: Optional[list[int]] = None
 
     @field_validator("event_tags")
     @classmethod
@@ -89,6 +106,23 @@ class DailyLogUpdate(APIModel):
         if value is None:
             return None
         return _normalize_event_tags(value)
+
+    @field_validator("photo_ids")
+    @classmethod
+    def validate_optional_photo_ids(cls, value: Optional[list[int]]) -> Optional[list[int]]:
+        if value is None:
+            return None
+        seen: set[int] = set()
+        normalized: list[int] = []
+        for photo_id in value:
+            normalized_id = int(photo_id)
+            if normalized_id <= 0:
+                raise ValueError("photo_ids must contain positive integers")
+            if normalized_id in seen:
+                continue
+            seen.add(normalized_id)
+            normalized.append(normalized_id)
+        return normalized
 
 
 class DailyLogRead(DailyLogBase):

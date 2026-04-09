@@ -151,7 +151,9 @@ export const balconyApi = {
     apiRequest<void>(`/watering-events/${eventId}`, { method: "DELETE" }),
   uploadPhotos: async (payload: PhotoUploadCreate) => {
     const formData = new FormData();
-    formData.set("daily_log_id", String(payload.daily_log_id));
+    if (payload.daily_log_id != null) {
+      formData.set("daily_log_id", String(payload.daily_log_id));
+    }
     if (payload.plant_id != null) {
       formData.set("plant_id", String(payload.plant_id));
     }

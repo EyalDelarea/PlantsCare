@@ -82,6 +82,8 @@ def test_upload_photos_persists_entries_and_streams_assets(client, db, monkeypat
         assert latest_analysis.follow_up_questions == []
         assert latest_analysis.status == "pending"
         assert dispatched == [latest_analysis.id]
+        assert body[0]["analysis_id"] == latest_analysis.id
+        assert body[1]["analysis_id"] == latest_analysis.id
 
         latest_status = (
             db.query(PlantStatusHistory)
@@ -123,5 +125,51 @@ def test_upload_photos_rejects_mismatched_planter(client, db):
 
         assert response.status_code == 400
         assert response.json()["detail"] == "Plant and planter do not match"
+    finally:
+        app.dependency_overrides.pop(get_storage, None)
+
+
+def test_upload_photos_supports_orphan_entries_before_log_finalize(client, db, monkeypatch):
+    seed_contract_data(db)
+    fake_storage = FakeStorage()
+    dispatched: list[int] = []
+    app.dependency_overrides[get_storage] = lambda: fake_storage
+    monkeypatch.setattr(photos_api, "_thumbnail_bytes", lambda data: b"fake-thumbnail")
+    monkeypatch.setattr(analysis_tasks.run_analysis, "delay", lambda analysis_id: dispatched.append(analysis_id))
+
+    try:
+        response = client.post(
+            "/api/photos",
+            data={
+                "plant_id": "1",
+                "planter_id": "1",
+                "capture_date": "2026-04-07",
+                "view_type": "wide",
+            },
+            files=[("files", ("orphan.png", sample_png_bytes(), "image/png"))],
+        )
+
+        assert response.status_code == 201
+        body = response.json()
+        assert len(body) == 1
+        assert body[0]["daily_log_id"] is None
+        assert body[0]["thumbnail_url"].startswith("/api/backend/photos/")
+
+        orphan = db.query(PhotoEntry).order_by(PhotoEntry.id.desc()).first()
+        assert orphan is not None
+        assert orphan.daily_log_id is None
+        assert orphan.plant_id == 1
+        assert orphan.planter_id == 1
+        latest_analysis = (
+            db.query(AIAnalysis)
+            .filter(AIAnalysis.plant_id == 1, AIAnalysis.daily_log_id.is_(None))
+            .order_by(AIAnalysis.id.desc())
+            .first()
+        )
+        assert latest_analysis is not None
+        assert latest_analysis.status == "pending"
+        assert latest_analysis.photos == [orphan]
+        assert body[0]["analysis_id"] == latest_analysis.id
+        assert dispatched == [latest_analysis.id]
     finally:
         app.dependency_overrides.pop(get_storage, None)
