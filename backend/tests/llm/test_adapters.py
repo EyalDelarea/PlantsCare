@@ -153,6 +153,24 @@ def test_build_system_prompt_requests_hebrew_output():
     assert "Hebrew" in prompt
 
 
+def test_build_system_prompt_includes_followup_answers_block():
+    request = AnalysisRequest(
+        plant_slug="test",
+        extra_context={
+            "followup_answers": [
+                {"question": "האם המצע יבש?", "answer": "כן, יבש"},
+                {"question": "האם זה חדש?", "answer": "כן"},
+            ]
+        },
+    )
+
+    prompt = build_system_prompt(request)
+
+    assert "FOLLOW-UP ANSWERS FROM USER" in prompt
+    assert "האם המצע יבש?" in prompt
+    assert "כן, יבש" in prompt
+
+
 def test_parse_analysis_response_valid_json():
     raw = """{
       "status": "healthy",

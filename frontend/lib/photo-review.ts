@@ -128,6 +128,20 @@ export function buildPlantPhotoReview({
     };
   }
 
+  if (plant.follow_up_questions[0]) {
+    return {
+      state: "needs_context",
+      headline: "צריך מענה קצר לפני שליחה",
+      summary:
+        plant.ai_summary ??
+        `כדי לדייק את הסקירה של ${plant.name_he}, צריך להשיב קודם על שאלה אחת קצרה.`,
+      requestedPhotos: [],
+      contextNotes,
+      followUpQuestion: plant.follow_up_questions[0],
+      readyToContinue: false,
+    };
+  }
+
   const hasKnownIssue = Boolean(plant.issues[0]);
   const reviewSummary =
     plant.ai_summary ??
@@ -136,10 +150,6 @@ export function buildPlantPhotoReview({
       : hasKnownIssue
         ? `בתמונה של ${plant.name_he} עדיין שווה לעקוב אחרי ${plant.issues[0]}, אבל אין צורך לחייב עכשיו עוד צילום לפני השליחה.`
         : `התמונה של ${plant.name_he} נשמרה ונראית מספיקה לבדיקה הראשונית כרגע.`);
-
-  if (plant.follow_up_questions[0]) {
-    contextNotes.push(`אפשר לבדוק אחר כך: ${plant.follow_up_questions[0]}`);
-  }
 
   return {
     state: "ready",

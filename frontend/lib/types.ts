@@ -90,8 +90,20 @@ export interface AIAnalysisRead {
   recommended_action: string | null;
   uncertainty: string | null;
   confidence: number | null;
-  follow_up_questions: unknown[];
+  follow_up_questions: Array<
+    | string
+    | {
+        question?: string | null;
+        reason?: string | null;
+        options?: string[];
+      }
+  >;
   created_at: string;
+}
+
+export interface FollowupAnswerCreate {
+  answer_text: string;
+  question_text?: string | null;
 }
 
 export interface WateringHistoryRead {

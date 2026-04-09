@@ -11,6 +11,7 @@ from app.models import (
     Balcony,
     CareProfile,
     DailyLog,
+    FollowupAnswer,
     PhotoEntry,
     Plant,
     PlantStatusHistory,
@@ -423,3 +424,32 @@ def test_extra_context_includes_species_and_new_fields(db, monkeypatch):
     assert ctx["care_notes"] == ["עמיד לבצורת"]
     assert ctx["followup_templates"] == followup
     assert ctx["ai_monitoring_rules"] == monitoring
+
+
+def test_run_analysis_includes_followup_answers_context(db, monkeypatch):
+    _patch_task_runtime(monkeypatch, db)
+    analysis = _make_analysis(db)
+
+    db.add_all(
+        [
+            FollowupAnswer(
+                analysis_id=analysis.id,
+                question_text="האם המצע יבש?",
+                answer_text="כן",
+            ),
+            FollowupAnswer(
+                analysis_id=analysis.id,
+                question_text="האם זה השתפר מהבוקר?",
+                answer_text="לא",
+            ),
+        ]
+    )
+    db.commit()
+
+    request = _capture_request(db, monkeypatch, analysis.id)
+
+    assert request is not None
+    assert request.extra_context["followup_answers"] == [
+        {"question": "האם המצע יבש?", "answer": "כן"},
+        {"question": "האם זה השתפר מהבוקר?", "answer": "לא"},
+    ]

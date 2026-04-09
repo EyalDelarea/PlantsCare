@@ -91,4 +91,18 @@ describe("photo review", () => {
     expect(review.state).toBe("ready");
     expect(review.readyToContinue).toBe(true);
   });
+
+  it("requires answering one follow-up question before continue", () => {
+    const review = buildPlantPhotoReview({
+      plant: makePlant({
+        follow_up_questions: ["האם המצע עדיין יבש?"],
+      }),
+      savedPhotoCount: 1,
+      plantLogCount: 2,
+    });
+
+    expect(review.state).toBe("needs_context");
+    expect(review.followUpQuestion).toBe("האם המצע עדיין יבש?");
+    expect(review.readyToContinue).toBe(false);
+  });
 });
