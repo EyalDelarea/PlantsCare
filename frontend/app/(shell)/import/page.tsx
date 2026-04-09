@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ActivePlantBadge } from "@/components/import/active-plant-badge";
 import { DropZone } from "@/components/import/drop-zone";
 import { DayBucket } from "@/components/import/day-bucket";
 import { PlantSetupSection } from "@/components/import/plant-setup-section";
@@ -15,9 +16,15 @@ function makeId() {
   return Math.random().toString(36).slice(2);
 }
 
+interface ActiveAssignment {
+  date: string;
+  plantId: number;
+}
+
 export default function ImportPage() {
   const [plants, setPlants] = useState<PlantRead[]>([]);
   const [buckets, setBuckets] = useState<DayBucketData[]>([]);
+  const [activeAssignment, setActiveAssignment] = useState<ActiveAssignment | null>(null);
   const [importing, setImporting] = useState(false);
   const [queueAnalysis, setQueueAnalysis] = useState(false);
   const [summary, setSummary] = useState<{ ok: number; fail: number } | null>(null);
@@ -82,6 +89,17 @@ export default function ImportPage() {
     setBuckets((prev) =>
       prev.map((b) => (b.date === oldDate ? { ...b, date: newDate } : b)),
     );
+    setActiveAssignment((prev) =>
+      prev?.date === oldDate ? { ...prev, date: newDate } : prev,
+    );
+  }
+
+  function handleActivePlantChange(date: string, plantId: number | null) {
+    setActiveAssignment((prev) => {
+      if (plantId === null) return null;
+      if (prev?.date === date && prev.plantId === plantId) return null;
+      return { date, plantId };
+    });
   }
 
   function handlePlantChange(date: string, photoId: string, plantId: number | null) {
@@ -238,6 +256,7 @@ export default function ImportPage() {
     (n, b) => n + b.photos.filter((p) => p.plantId !== null && p.status === "idle").length,
     0,
   );
+  const activePlant = plants.find((plant) => plant.id === activeAssignment?.plantId) ?? null;
   const readyBuckets = buckets.filter(
     (b) =>
       b.photos.some((p) => p.plantId !== null && p.status === "idle") ||
@@ -279,8 +298,10 @@ export default function ImportPage() {
           {buckets.map((bucket) => (
             <DayBucket
               key={bucket.date}
+              activePlantId={activeAssignment?.date === bucket.date ? activeAssignment.plantId : null}
               bucket={bucket}
               plants={plants}
+              onActivePlantChange={(plantId) => handleActivePlantChange(bucket.date, plantId)}
               onDateChange={handleDateChange}
               onNotesChange={handleNotesChange}
               onPlantChange={handlePlantChange}
@@ -288,6 +309,13 @@ export default function ImportPage() {
             />
           ))}
         </div>
+      )}
+
+      {activePlant && (
+        <ActivePlantBadge
+          plantName={activePlant.name_he}
+          onDismiss={() => setActiveAssignment(null)}
+        />
       )}
 
       {/* Bottom action bar */}
