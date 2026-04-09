@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { groupFilesByDate, fileToDateString } from "@/lib/exif";
+import { describe, expect, it, vi } from "vitest";
+import { readFileDate, groupFilesByDate, fileToDateString } from "@/lib/exif";
+
+vi.mock("exifr");
 
 describe("fileToDateString", () => {
   it("returns ISO date string from lastModified when no EXIF (sync fallback)", () => {
@@ -9,6 +11,18 @@ describe("fileToDateString", () => {
     });
     const result = fileToDateString(file.lastModified);
     expect(result).toBe("2026-04-07");
+  });
+});
+
+describe("readFileDate", () => {
+  it("falls back to lastModified when exifr throws", async () => {
+    const exifr = await import("exifr");
+    vi.mocked(exifr.default.parse).mockRejectedValueOnce(new Error("no EXIF"));
+    const file = new File(["x"], "photo.jpg", {
+      type: "image/jpeg",
+      lastModified: new Date("2026-04-07T10:00:00Z").getTime(),
+    });
+    expect(await readFileDate(file)).toBe("2026-04-07");
   });
 });
 
