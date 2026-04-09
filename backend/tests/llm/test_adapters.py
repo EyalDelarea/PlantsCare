@@ -151,6 +151,7 @@ def test_build_system_prompt_requests_hebrew_output():
     prompt = build_system_prompt(request)
 
     assert "Hebrew" in prompt
+    assert 'reason exactly to "request_better_photo"' in prompt
 
 
 def test_parse_analysis_response_valid_json():

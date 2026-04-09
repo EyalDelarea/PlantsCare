@@ -194,7 +194,13 @@ def seed_contract_data(db):
                 confidence_score=0.78,
                 recommended_action="להשקות לעומק ולבדוק שוב בערב.",
                 uncertainty="עדיין לא ברור אם החום או תדירות ההשקיה הם הגורם העיקרי.",
-                follow_up_questions=["האם הנפילה נשארת גם בערב?"],
+                follow_up_questions=[
+                    {
+                        "question": "אפשר לצלם זווית נוספת של מרכז הצמח?",
+                        "reason": "request_better_photo",
+                        "options": [],
+                    }
+                ],
                 requires_followup=True,
                 status="done",
                 raw_response="{}",
@@ -399,6 +405,7 @@ def test_get_plant_returns_detail_payload(client, db):
     assert body["metrics"]["temperature_c"] == 29
     assert body["analysis_id"] is not None
     assert body["analysis_status"] == "done"
+    assert body["request_better_photo"] is True
     assert body["timeline"][0]["label"] == "נפילת בוקר"
     assert body["recommended_action"] == "להשקות לעומק ולבדוק שוב בערב."
 

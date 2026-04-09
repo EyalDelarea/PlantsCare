@@ -19,6 +19,7 @@ from app.schemas import (
     PlantUpdate,
     WateringHistoryRead,
 )
+from app.services.analysis_signals import has_request_better_photo_signal
 from app.services.photo_urls import versioned_photo_url
 
 router = APIRouter()
@@ -279,6 +280,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
         .all()
     ]
     gallery = [entry for photo in photo_entries if (entry := _gallery_entry(photo)) is not None]
+    follow_up_questions = analysis.follow_up_questions if analysis else None
 
     base.update(
         {
@@ -296,9 +298,8 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
             "recommended_action": analysis.recommended_action if analysis else None,
             "confidence": analysis.confidence_score if analysis else None,
             "uncertainty": analysis.uncertainty if analysis else None,
-            "follow_up_questions": _normalize_follow_up_questions(
-                analysis.follow_up_questions if analysis else None
-            ),
+            "follow_up_questions": _normalize_follow_up_questions(follow_up_questions),
+            "request_better_photo": has_request_better_photo_signal(follow_up_questions),
             "care_profile": (
                 CareProfileRead(
                     id=plant.care_profile.id,

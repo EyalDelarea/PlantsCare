@@ -101,6 +101,8 @@ Is there a trend - improvement, decline, or stable? Does the history explain wha
 STAGE 4 - Conclusion:
 Based on the above reasoning, return ONLY valid JSON (no other text).
 Write all user-facing string fields (summary, observations, issues, recommended_action, uncertainty) in Hebrew.
+If you need another image angle before concluding, add a follow-up question and set its reason exactly to "request_better_photo".
+For normal clarification questions, keep reason as a short Hebrew explanation.
 
 Return this exact JSON shape:
 {{"status":"healthy|caution|stress|critical","summary":"...","observations":["..."],"issues":["..."],"recommended_action":"...","uncertainty":"...","confidence":0.0,"follow_up_questions":[{{"question":"...","reason":"...","options":["..."]}}]}}"""

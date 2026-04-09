@@ -44,6 +44,7 @@ function makePlant(overrides: Partial<PlantDetailRead> = {}): PlantDetailRead {
     confidence: 0.58,
     uncertainty: null,
     follow_up_questions: [],
+    request_better_photo: false,
     care_profile: null,
     metrics: null,
     timeline: [],

@@ -47,6 +47,13 @@ def _seed(db) -> AIAnalysis:
 def test_get_analysis_returns_data(client, db):
     analysis = _seed(db)
     analysis.raw_response = '{"status":"healthy"}'
+    analysis.follow_up_questions = [
+        {
+            "question": "צריך עוד זווית של העלים?",
+            "reason": "request_better_photo",
+            "options": [],
+        }
+    ]
     db.commit()
 
     response = client.get(f"/api/analyses/{analysis.id}")
@@ -58,6 +65,7 @@ def test_get_analysis_returns_data(client, db):
     assert data["error_message"] is None
     assert data["ai_summary"] == "Plant is healthy"
     assert data["confidence"] == 0.9
+    assert data["request_better_photo"] is True
 
 
 def test_get_analysis_404(client, db):
