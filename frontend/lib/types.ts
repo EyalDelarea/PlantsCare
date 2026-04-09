@@ -268,3 +268,26 @@ export interface User {
 export interface SystemSettings {
   ai_provider: string;
 }
+
+// ── Historical Import ──────────────────────────────────────────────────
+
+export type PhotoImportStatus = "idle" | "uploading" | "done" | "error";
+
+export interface ImportPhotoState {
+  id: string;           // client-side uuid for React keys
+  file: File;
+  previewUrl: string;
+  plantId: number | null;
+  status: PhotoImportStatus;
+  errorMessage: string | null;
+  photoEntryId: number | null;
+}
+
+export interface DayBucketData {
+  date: string;         // YYYY-MM-DD, user-editable
+  photos: ImportPhotoState[];
+  wateredPlantIds: Set<number>;
+  notes: string;
+  logId: number | null; // set after log is created
+  logError: string | null;
+}
