@@ -240,6 +240,7 @@ async def upload_photos(
     planter_id: int | None = Form(None),
     capture_date: date | None = Form(None),
     view_type: str | None = Form(None),
+    queue_analysis: bool = Form(default=True),
     files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
     storage: StorageService = Depends(get_storage),
@@ -386,7 +387,7 @@ async def upload_photos(
     db.commit()
 
     analysis_id = pending_analysis.id if pending_analysis is not None else None
-    if pending_analysis is not None:
+    if pending_analysis is not None and queue_analysis:
         from app.tasks.analysis import run_analysis as _run_analysis
 
         _run_analysis.delay(pending_analysis.id)

@@ -20,7 +20,7 @@ export default function ImportPage() {
   const [buckets, setBuckets] = useState<DayBucketData[]>([]);
   const [importing, setImporting] = useState(false);
   const [queueAnalysis, setQueueAnalysis] = useState(false);
-  const [summary, setSummary] = useState<{ ok: number; fail: number } | null>(null);
+  const [summary, setSummary] = useState<{ ok: number; fail: number; analysisQueued?: number } | null>(null);
   const previewUrls = useRef<string[]>([]);
 
   useEffect(() => {
@@ -205,6 +205,7 @@ export default function ImportPage() {
                 photo.plantId as number,
                 bucket.date,
                 logId as number,
+                false,  // don't auto-trigger analysis during bulk import
               );
               updatePhotoStatus(bucket.date, photo.id, "done", {
                 photoEntryId: entry.id,
@@ -230,6 +231,33 @@ export default function ImportPage() {
     }
 
     setSummary({ ok: totalOk, fail: totalFail });
+
+    if (queueAnalysis && totalOk > 0) {
+      // Collect unique (plant_id, log_id) pairs from done photos
+      const analysisItems: Array<{ plant_id: number; log_id: number | null }> = [];
+      const seen = new Set<string>();
+      for (const bucket of buckets) {
+        for (const photo of bucket.photos) {
+          if (photo.status === "done" && photo.plantId !== null) {
+            const logId = bucket.logId;
+            const key = `${photo.plantId}-${logId}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              analysisItems.push({ plant_id: photo.plantId, log_id: logId ?? null });
+            }
+          }
+        }
+      }
+      if (analysisItems.length > 0) {
+        try {
+          await importApi.queueBatchAnalysis(analysisItems, 30);
+          setSummary((prev) => prev ? { ...prev, analysisQueued: analysisItems.length } : prev);
+        } catch {
+          // non-fatal
+        }
+      }
+    }
+
     setImporting(false);
   }
 
@@ -336,8 +364,8 @@ export default function ImportPage() {
           }`}
         >
           {summary.fail === 0
-            ? `✓ ${summary.ok} תמונות יובאו בהצלחה`
-            : `${summary.ok} תמונות יובאו בהצלחה, ${summary.fail} נכשלו — ניתן לנסות שוב`}
+            ? `✓ ${summary.ok} תמונות יובאו בהצלחה${summary.analysisQueued ? ` · ${summary.analysisQueued} ניתוחות עומדים בתור` : ""}`
+            : `${summary.ok} תמונות יובאו בהצלחה, ${summary.fail} נכשלו — ניתן לנסות שוב${summary.analysisQueued ? ` · ${summary.analysisQueued} ניתוחות עומדים בתור` : ""}`}
         </div>
       )}
     </div>

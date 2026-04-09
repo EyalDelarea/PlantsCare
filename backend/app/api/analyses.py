@@ -5,10 +5,11 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.deps import get_db
-from app.models import AIAnalysis, FollowupAnswer
+from app.models import AIAnalysis, FollowupAnswer, Plant
 from app.services.analysis_errors import simplify_analysis_error
 from app.services.analysis_signals import has_request_better_photo_signal
 
@@ -142,3 +143,80 @@ def submit_followup_answer(
     db.refresh(analysis)
     run_analysis.delay(analysis.id)
     return _serialize_analysis(analysis)
+
+
+class QueueBatchItem(BaseModel):
+    plant_id: int
+    log_id: Optional[int] = None
+
+
+class QueueBatchRequest(BaseModel):
+    items: list[QueueBatchItem]
+    stagger_seconds: int = Field(default=30, ge=0, le=300)
+
+
+class QueueBatchResponseItem(BaseModel):
+    analysis_id: int
+    plant_id: int
+    eta_seconds: int
+
+
+@router.post("/queue-batch", response_model=list[QueueBatchResponseItem])
+def queue_batch_analyses(
+    payload: QueueBatchRequest,
+    db: Session = Depends(get_db),
+) -> list[QueueBatchResponseItem]:
+    from app.tasks.analysis import run_analysis as _run_analysis
+
+    # Deduplicate by (plant_id, log_id)
+    seen: set[tuple[int, Optional[int]]] = set()
+    unique_items: list[QueueBatchItem] = []
+    for item in payload.items:
+        key = (item.plant_id, item.log_id)
+        if key not in seen:
+            seen.add(key)
+            unique_items.append(item)
+
+    results: list[QueueBatchResponseItem] = []
+    for i, item in enumerate(unique_items):
+        plant = db.get(Plant, item.plant_id)
+        if plant is None:
+            continue
+
+        # Find or create analysis record
+        analysis = db.execute(
+            select(AIAnalysis)
+            .where(
+                AIAnalysis.plant_id == item.plant_id,
+                AIAnalysis.daily_log_id == item.log_id,
+            )
+            .order_by(AIAnalysis.id.desc())
+        ).scalars().first()
+
+        if analysis is None:
+            analysis = AIAnalysis(
+                plant_id=item.plant_id,
+                planter_id=plant.planter_id,
+                daily_log_id=item.log_id,
+                status="pending",
+                raw_response=None,
+            )
+            db.add(analysis)
+            db.flush()
+        else:
+            analysis.status = "pending"
+            analysis.raw_response = None
+
+        db.commit()
+        db.refresh(analysis)
+
+        eta = i * payload.stagger_seconds
+        _run_analysis.apply_async(args=[analysis.id], countdown=eta)
+
+        results.append(QueueBatchResponseItem(
+            analysis_id=analysis.id,
+            plant_id=item.plant_id,
+            eta_seconds=eta,
+        ))
+
+    return results
