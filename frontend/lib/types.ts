@@ -194,6 +194,7 @@ export interface PhotoEntryRead {
   daily_log_id: number | null;
   plant_id: number | null;
   planter_id: number | null;
+  analysis_id: number | null;
   storage_key: string;
   image_url: string | null;
   thumbnail_url: string | null;

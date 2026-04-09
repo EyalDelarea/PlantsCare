@@ -91,20 +91,26 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
     if plant is None:
         raise RuntimeError(f"Plant {analysis.plant_id} not found")
 
-    photo_filters = [PhotoEntry.plant_id == analysis.plant_id]
-    if analysis.daily_log_id is not None:
-        photo_filters.append(PhotoEntry.daily_log_id == analysis.daily_log_id)
+    photos = sorted(
+        analysis.photos,
+        key=lambda photo: (photo.uploaded_at, photo.id),
+        reverse=True,
+    )[:3]
+    if not photos:
+        photo_filters = [PhotoEntry.plant_id == analysis.plant_id]
+        if analysis.daily_log_id is not None:
+            photo_filters.append(PhotoEntry.daily_log_id == analysis.daily_log_id)
 
-    photos = (
-        db.execute(
-            select(PhotoEntry)
-            .where(*photo_filters)
-            .order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc())
-            .limit(3)
+        photos = (
+            db.execute(
+                select(PhotoEntry)
+                .where(*photo_filters)
+                .order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc())
+                .limit(3)
+            )
+            .scalars()
+            .all()
         )
-        .scalars()
-        .all()
-    )
 
     storage = get_storage_service()
     image_urls: list[str] = []

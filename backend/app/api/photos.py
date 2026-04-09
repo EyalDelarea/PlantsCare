@@ -27,7 +27,7 @@ def _proxy_asset_path(photo_id: int, variant: str) -> str:
     return f"/api/backend/photos/{photo_id}/{variant}"
 
 
-def _serialize_photo(photo: PhotoEntry) -> PhotoEntryRead:
+def _serialize_photo(photo: PhotoEntry, *, analysis_id: int | None = None) -> PhotoEntryRead:
     image_url = versioned_photo_url(photo.image_url or _proxy_asset_path(photo.id, "image"), photo.uploaded_at)
     thumbnail_url = versioned_photo_url(photo.thumbnail_url or photo.image_url or _proxy_asset_path(photo.id, "image"), photo.uploaded_at)
     return PhotoEntryRead(
@@ -35,6 +35,7 @@ def _serialize_photo(photo: PhotoEntry) -> PhotoEntryRead:
         daily_log_id=photo.daily_log_id,
         plant_id=photo.plant_id,
         planter_id=photo.planter_id,
+        analysis_id=analysis_id,
         storage_key=photo.storage_key,
         image_url=image_url,
         thumbnail_url=thumbnail_url,
@@ -210,6 +211,28 @@ def _upsert_initial_review(
     status_entry.tone = "primary"
 
 
+def _latest_analysis_photos(
+    db: Session,
+    *,
+    plant_id: int,
+    daily_log_id: int | None,
+    capture_date: date | None,
+) -> list[PhotoEntry]:
+    query = select(PhotoEntry).where(PhotoEntry.plant_id == plant_id)
+    if daily_log_id is not None:
+        query = query.where(PhotoEntry.daily_log_id == daily_log_id)
+    else:
+        query = query.where(PhotoEntry.daily_log_id.is_(None))
+        if capture_date is not None:
+            query = query.where(PhotoEntry.capture_date == capture_date)
+
+    return (
+        db.execute(query.order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc()).limit(3))
+        .scalars()
+        .all()
+    )
+
+
 @router.post("", response_model=list[PhotoEntryRead], status_code=status.HTTP_201_CREATED)
 async def upload_photos(
     daily_log_id: int | None = Form(None),
@@ -316,6 +339,7 @@ async def upload_photos(
 
         stored_entries.append(photo)
 
+    pending_analysis: AIAnalysis | None = None
     if log is not None:
         existing_photo_count = db.execute(
             select(PhotoEntry)
@@ -331,12 +355,6 @@ async def upload_photos(
             capture_date=capture_date,
             photo_count=len(existing_photo_count),
         )
-
-    db.commit()
-
-    if log is not None:
-        from app.tasks.analysis import run_analysis as _run_analysis
-
         pending_analysis = (
             db.execute(
                 select(AIAnalysis)
@@ -346,13 +364,37 @@ async def upload_photos(
             .scalars()
             .first()
         )
-        if pending_analysis is not None:
-            _run_analysis.delay(pending_analysis.id)
+    else:
+        pending_analysis = AIAnalysis(
+            daily_log_id=None,
+            plant_id=plant.id,
+            planter_id=resolved_planter_id,
+            status="pending",
+            raw_response=None,
+        )
+        db.add(pending_analysis)
+        db.flush()
+
+    if pending_analysis is not None:
+        pending_analysis.photos = _latest_analysis_photos(
+            db,
+            plant_id=plant.id,
+            daily_log_id=log.id if log is not None else None,
+            capture_date=capture_date,
+        )
+
+    db.commit()
+
+    analysis_id = pending_analysis.id if pending_analysis is not None else None
+    if pending_analysis is not None:
+        from app.tasks.analysis import run_analysis as _run_analysis
+
+        _run_analysis.delay(pending_analysis.id)
 
     for photo in stored_entries:
         db.refresh(photo)
 
-    return [_serialize_photo(photo) for photo in stored_entries]
+    return [_serialize_photo(photo, analysis_id=analysis_id) for photo in stored_entries]
 
 
 def _load_photo_or_404(db: Session, photo_id: int) -> PhotoEntry:

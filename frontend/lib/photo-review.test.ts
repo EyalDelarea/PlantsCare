@@ -72,6 +72,9 @@ describe("photo review", () => {
       plant: makePlant(),
       savedPhotoCount: 0,
       plantLogCount: 0,
+      analysis: null,
+      analysisId: null,
+      analysisStatus: null,
     });
 
     expect(review.state).toBe("needs_more_photos");
@@ -86,9 +89,39 @@ describe("photo review", () => {
       }),
       savedPhotoCount: 1,
       plantLogCount: 2,
+      analysis: {
+        id: 23,
+        status: "done",
+        error_message: null,
+        ai_summary: "הסקירה הושלמה מהצילום האחרון.",
+        observations: [],
+        issues: [],
+        recommended_action: null,
+        uncertainty: null,
+        confidence: 0.88,
+        follow_up_questions: [],
+        created_at: "2026-04-09T09:30:00Z",
+      },
+      analysisId: 23,
+      analysisStatus: "done",
     });
 
     expect(review.state).toBe("ready");
     expect(review.readyToContinue).toBe(true);
+    expect(review.summary).toContain("הסקירה הושלמה");
+  });
+
+  it("keeps the review blocked while analysis is still running", () => {
+    const review = buildPlantPhotoReview({
+      plant: makePlant(),
+      savedPhotoCount: 1,
+      plantLogCount: 1,
+      analysis: null,
+      analysisId: 88,
+      analysisStatus: "running",
+    });
+
+    expect(review.state).toBe("waiting_analysis");
+    expect(review.readyToContinue).toBe(false);
   });
 });
