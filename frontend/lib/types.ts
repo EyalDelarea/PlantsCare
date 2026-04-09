@@ -193,7 +193,7 @@ export interface DailyLogRead {
   date: string;
   summary: string | null;
   user_notes: string | null;
-  event_tags: LogEventTag[];
+  event_tags: LogEventTag[] | null;
   temperature_c: number | null;
   completion_status: string;
   created_at: string;
