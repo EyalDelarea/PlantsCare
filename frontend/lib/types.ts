@@ -104,6 +104,7 @@ export interface WateringHistoryRead {
 export interface PlantDetailRead extends PlantRead {
   analysis_id: number | null;
   analysis_status: string | null;
+  trend?: string | null;
   planter: PlanterRefRead | null;
   active: boolean;
   toxicity_warning: string | null;

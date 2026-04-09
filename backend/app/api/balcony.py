@@ -23,6 +23,8 @@ from app.services.photo_urls import versioned_photo_url
 
 router = APIRouter()
 
+STATUS_SCORE = {"healthy": 0, "caution": 1, "stress": 2, "critical": 3}
+
 STATUS_PRIORITY = {
     "ללא נתונים": -1,
     "חיוני": 0,
@@ -32,6 +34,33 @@ STATUS_PRIORITY = {
     "צמא": 4,
     "עומס חום": 5,
 }
+
+
+def _compute_trend(db: Session, plant_id: int, n: int = 5) -> str | None:
+    analyses = (
+        db.execute(
+            select(AIAnalysis)
+            .where(AIAnalysis.plant_id == plant_id, AIAnalysis.status.in_(STATUS_SCORE))
+            .order_by(AIAnalysis.created_at.desc())
+            .limit(n)
+        )
+        .scalars()
+        .all()
+    )
+    if len(analyses) < 2:
+        return None
+    # oldest first
+    ordered = list(reversed(analyses))
+    first_half = ordered[: len(ordered) // 2]
+    second_half = ordered[len(ordered) // 2 :]
+    avg_first = sum(STATUS_SCORE.get(a.status, 1) for a in first_half) / len(first_half)
+    avg_second = sum(STATUS_SCORE.get(a.status, 1) for a in second_half) / len(second_half)
+    diff = avg_second - avg_first
+    if diff < -0.3:
+        return "משתפר"
+    if diff > 0.3:
+        return "מדרדר"
+    return "יציב"
 
 
 def _photo_display_url(photo: PhotoEntry | None) -> str | None:
@@ -255,6 +284,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
         {
             "analysis_id": analysis.id if analysis else None,
             "analysis_status": analysis.status if analysis else None,
+            "trend": _compute_trend(db, plant.id),
             "planter": PlanterRefRead.model_validate(planter) if planter else None,
             "active": plant.active,
             "toxicity_warning": plant.toxicity_warning,
