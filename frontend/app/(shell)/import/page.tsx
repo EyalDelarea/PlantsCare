@@ -114,6 +114,22 @@ export default function ImportPage() {
     updateBucket(date, { notes });
   }
 
+  function handleAddWateringDay() {
+    const today = (() => {
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    })();
+    setBuckets((prev) => {
+      if (prev.some((b) => b.date === today)) return prev;
+      const next: typeof prev = [
+        { date: today, photos: [], wateredPlantIds: new Set(), notes: "", logId: null, logError: null },
+        ...prev,
+      ];
+      return next.sort((a, b) => (a.date < b.date ? 1 : -1));
+    });
+  }
+
   function updatePhotoStatus(
     date: string,
     photoId: string,
@@ -144,10 +160,18 @@ export default function ImportPage() {
       const photosToUpload = bucket.photos.filter(
         (p) => p.status !== "done" && p.plantId !== null,
       );
-      if (photosToUpload.length === 0) continue;
+      const hasWatering = bucket.wateredPlantIds.size > 0;
+
+      // Skip buckets with nothing to do
+      if (photosToUpload.length === 0 && !hasWatering) continue;
 
       // Collect all unique plant IDs for this day's log
-      const plantIds = [...new Set(photosToUpload.map((p) => p.plantId as number))];
+      const plantIds = [
+        ...new Set([
+          ...photosToUpload.map((p) => p.plantId as number),
+          ...bucket.wateredPlantIds,
+        ]),
+      ];
 
       // Create the daily log for this day
       let logId = bucket.logId;
@@ -213,6 +237,11 @@ export default function ImportPage() {
     (n, b) => n + b.photos.filter((p) => p.plantId !== null && p.status === "idle").length,
     0,
   );
+  const readyBuckets = buckets.filter(
+    (b) =>
+      b.photos.some((p) => p.plantId !== null && p.status === "idle") ||
+      b.wateredPlantIds.size > 0,
+  ).length;
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -234,6 +263,14 @@ export default function ImportPage() {
 
       {/* Section B: Drop zone */}
       <DropZone disabled={importing} onFiles={handleFiles} />
+
+      {/* Add watering-only day */}
+      <div className="flex justify-end">
+        <Button disabled={importing} variant="secondary" onClick={handleAddWateringDay}>
+          <Icon name="water_drop" />
+          הוסף יום השקיה ללא תמונות
+        </Button>
+      </div>
 
       {/* Day buckets */}
       {buckets.length > 0 && (
@@ -257,7 +294,9 @@ export default function ImportPage() {
         <div className="sticky bottom-0 z-20 flex items-center justify-between gap-4 rounded-[14px] border border-outline-soft/30 bg-white p-4 shadow-paper">
           <div className="flex items-center gap-4">
             <span className="text-sm text-on-surface-muted">
-              {readyPhotos} מתוך {totalPhotos} תמונות מוכנות לייבוא
+              {readyPhotos > 0
+                ? `${readyPhotos} מתוך ${totalPhotos} תמונות מוכנות`
+                : `${readyBuckets} ימים עם נתוני השקיה`}
             </span>
             <label className="flex cursor-pointer items-center gap-2 text-sm text-on-surface-muted">
               <input
@@ -270,7 +309,7 @@ export default function ImportPage() {
             </label>
           </div>
 
-          <Button disabled={importing || readyPhotos === 0} onClick={handleImport}>
+          <Button disabled={importing || (readyPhotos === 0 && readyBuckets === 0)} onClick={handleImport}>
             {importing ? (
               <>
                 <Icon className="animate-spin text-sm" name="progress_activity" />
