@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AICardHeader } from "@/components/plants/ai-card-header";
 import { PhotoTimeline } from "@/components/plants/photo-lightbox";
 import { PlantedAtEditor } from "@/components/plants/planted-at-editor";
+import { QuickCaptureTrigger } from "@/components/plants/quick-capture-trigger";
 import { ReadState } from "@/components/read-state";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -112,10 +113,7 @@ export default async function PlantDetailPage({
               <Icon name="compare" />
               השוואה
             </Button>
-            <Button className="w-full sm:w-auto" href={captureHref} variant="secondary">
-              <Icon name="photo_camera" />
-              צלם עכשיו
-            </Button>
+            <QuickCaptureTrigger plant={plant} />
           </div>
         </section>
 

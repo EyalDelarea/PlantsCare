@@ -149,6 +149,8 @@ export const balconyApi = {
     }),
   deleteWateringEvent: (eventId: number): Promise<void> =>
     apiRequest<void>(`/watering-events/${eventId}`, { method: "DELETE" }),
+  deletePhoto: (photoId: number): Promise<void> =>
+    apiRequest<void>(`/photos/${photoId}`, { method: "DELETE" }),
   uploadPhotos: async (payload: PhotoUploadCreate) => {
     const formData = new FormData();
     if (payload.daily_log_id != null) {
@@ -198,7 +200,7 @@ export const importApi = {
       } satisfies DailyLogCreate),
     }),
 
-  uploadPhoto: (file: File, plantId: number, captureDate: string, logId: number) =>
+  uploadPhoto: (file: File, plantId: number, captureDate: string, logId: number, queueAnalysis = true) =>
     apiRequest<PhotoEntryRead[]>("/photos", {
       method: "POST",
       body: (() => {
@@ -206,10 +208,20 @@ export const importApi = {
         fd.set("plant_id", String(plantId));
         fd.set("capture_date", captureDate);
         fd.set("daily_log_id", String(logId));
+        fd.set("queue_analysis", String(queueAnalysis));
         fd.append("files", file);
         return fd;
       })(),
     }),
+
+  queueBatchAnalysis: (items: Array<{ plant_id: number; log_id: number | null }>, staggerSeconds = 30) =>
+    apiRequest<Array<{ analysis_id: number; plant_id: number; eta_seconds: number }>>(
+      "/analyses/queue-batch",
+      {
+        method: "POST",
+        body: JSON.stringify({ items, stagger_seconds: staggerSeconds }),
+      },
+    ),
 
   createWateringEvent: (plantId: number, date: string, logId: number) =>
     apiRequest<WateringEventRead>("/watering-events", {

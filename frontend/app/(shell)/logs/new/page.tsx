@@ -5,20 +5,21 @@ import { balconyApi } from "@/lib/api";
 export default async function NewLogPage({
   searchParams,
 }: {
-  searchParams?: { plant?: string; planter?: string };
+  searchParams?: Promise<{ plant?: string; planter?: string }>;
 }) {
   try {
+    const resolvedParams = await searchParams;
     const [planters, plants] = await Promise.all([
       balconyApi.getPlanters(),
       balconyApi.getPlants(),
     ]);
 
-    const initialPlantSlug = searchParams?.plant;
+    const initialPlantSlug = resolvedParams?.plant;
     const initialPlantDetail = initialPlantSlug
       ? await balconyApi.getPlant(initialPlantSlug)
       : null;
     const derivedPlanterId =
-      searchParams?.planter ??
+      resolvedParams?.planter ??
       (initialPlantDetail ? String(initialPlantDetail.planter_id) : undefined);
 
     return (

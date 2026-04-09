@@ -240,6 +240,7 @@ async def upload_photos(
     planter_id: int | None = Form(None),
     capture_date: date | None = Form(None),
     view_type: str | None = Form(None),
+    queue_analysis: bool = Form(default=True),
     files: list[UploadFile] = File(...),
     db: Session = Depends(get_db),
     storage: StorageService = Depends(get_storage),
@@ -386,7 +387,7 @@ async def upload_photos(
     db.commit()
 
     analysis_id = pending_analysis.id if pending_analysis is not None else None
-    if pending_analysis is not None:
+    if pending_analysis is not None and queue_analysis:
         from app.tasks.analysis import run_analysis as _run_analysis
 
         _run_analysis.delay(pending_analysis.id)
@@ -425,6 +426,29 @@ def _stream_photo_bytes(
         media_type=media_type,
         headers={"Cache-Control": "private, no-store, max-age=0"},
     )
+
+
+@router.delete("/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_photo(
+    photo_id: int,
+    db: Session = Depends(get_db),
+    storage: StorageService = Depends(get_storage),
+) -> None:
+    photo = _load_photo_or_404(db, photo_id)
+    # Delete main image from storage
+    if photo.storage_key:
+        try:
+            storage.delete(photo.storage_key)
+        except Exception:
+            pass  # best-effort; proceed with DB delete
+    # Delete thumbnail from storage (only if separate key)
+    if photo.thumbnail_key and photo.thumbnail_key != photo.storage_key:
+        try:
+            storage.delete(photo.thumbnail_key)
+        except Exception:
+            pass
+    db.delete(photo)
+    db.commit()
 
 
 @router.get("/{photo_id}/image")
