@@ -98,6 +98,7 @@ export interface AIAnalysisRead {
         options?: string[];
       }
   >;
+  request_better_photo: boolean;
   created_at: string;
 }
 
@@ -128,6 +129,7 @@ export interface PlantDetailRead extends PlantRead {
   confidence: number | null;
   uncertainty: string | null;
   follow_up_questions: string[];
+  request_better_photo: boolean;
   care_profile: CareProfileRead | null;
   metrics: MetricsRead | null;
   timeline: PlantStatusHistoryRead[];

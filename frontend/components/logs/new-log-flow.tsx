@@ -185,6 +185,7 @@ export function NewLogFlow({
   const pendingPhotosRef = useRef<PendingPhoto[]>([]);
   const savedPhotosRef = useRef<PhotoEntryRead[]>([]);
   const immediateWateringEventIdRef = useRef<number | null>(null);
+  const takeAnotherPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   const planterPlants = getPlanterPlants(plants, selectedPlanterId);
   const selectedPlanter =
@@ -237,6 +238,10 @@ export function NewLogFlow({
       savedPhotos.length,
     ],
   );
+  const showTakeAnotherPhotoCta = Boolean(plantDetail?.request_better_photo);
+  const takeAnotherPhotoPrompt =
+    plantDetail?.follow_up_questions[0] ??
+    "כדי לדייק את הסקירה כדאי לצלם את אותו צמח מזווית נוספת.";
 
   const handleAnalysisUpdate = useCallback((analysis: AIAnalysisRead) => {
     setCurrentAnalysisId(analysis.id);
@@ -498,6 +503,19 @@ export function NewLogFlow({
 
     setPendingPhotos((current) => [...current, ...nextPhotos]);
     void uploadAndReview(nextPhotos);
+  }
+
+  function handleTakeAnotherPhotoSelect(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    addPendingPhotos(files, "camera");
+    event.target.value = "";
+  }
+
+  function openTakeAnotherPhotoPicker() {
+    if (isReviewing || isFinalizing || !selectedPlant) {
+      return;
+    }
+    takeAnotherPhotoInputRef.current?.click();
   }
 
   async function handleContinue() {
@@ -1079,6 +1097,30 @@ export function NewLogFlow({
             </p>
           </div>
 
+          {showTakeAnotherPhotoCta ? (
+            <div className="rounded-[1.35rem] border border-primary/20 bg-primary/[0.05] p-4">
+              <p className="font-semibold text-primary">נדרשת זווית נוספת לדיוק הניתוח</p>
+              <p className="mt-2 text-sm leading-6 text-on-surface">{takeAnotherPhotoPrompt}</p>
+              <Button
+                className="mt-4 w-full sm:w-auto"
+                disabled={isReviewing || isFinalizing || !selectedPlant}
+                onClick={openTakeAnotherPhotoPicker}
+              >
+                <Icon name="photo_camera" />
+                צלם זווית נוספת
+              </Button>
+              <input
+                ref={takeAnotherPhotoInputRef}
+                accept="image/*"
+                capture="environment"
+                className="sr-only"
+                disabled={isReviewing || isFinalizing || !selectedPlant}
+                onChange={handleTakeAnotherPhotoSelect}
+                type="file"
+              />
+            </div>
+          ) : null}
+
           {review?.state === "needs_more_photos" ? (
             <div className="rounded-[1.35rem] bg-surface-plain p-4">
               <p className="font-semibold">הפעולה הבאה</p>
@@ -1131,7 +1173,7 @@ export function NewLogFlow({
             </div>
           ) : null}
 
-          {review?.state === "ready" ? (
+          {review?.state === "ready" && !showTakeAnotherPhotoCta ? (
             <div className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 p-4">
               <p className="font-semibold text-secondary">צילום אחד מספיק כרגע</p>
               <p className="mt-2 text-sm leading-6 text-on-surface-muted">
