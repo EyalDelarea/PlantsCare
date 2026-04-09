@@ -59,5 +59,8 @@ docker-compose.override.yml
 # Superpowers
 .superpowers/
 
+# Git worktrees
+.worktrees/
+
 # macOS
 .DS_Store
