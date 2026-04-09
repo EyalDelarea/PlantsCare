@@ -15,6 +15,10 @@ const navItems = [
   { key: "settings", href: "/settings", label: "הגדרות", icon: "settings" },
 ];
 
+const desktopOnlyNavItems = [
+  { key: "import", href: "/import", label: "ייבוא נתונים", icon: "cloud_upload" },
+];
+
 const sectionTitles: Record<string, string> = {
   dashboard: "סקירה",
   planters: "אדניות",
@@ -22,6 +26,7 @@ const sectionTitles: Record<string, string> = {
   logs: "יומן",
   settings: "הגדרות",
   compare: "השוואה",
+  import: "ייבוא נתונים",
 };
 
 export function AppShell({
@@ -50,6 +55,24 @@ export function AppShell({
             <nav className="pointer-events-none absolute inset-x-0 flex justify-center px-48">
               <div className="pointer-events-auto flex items-center gap-1">
                 {navItems.map((item) => {
+                  const active = activeSection === item.key;
+                  return (
+                    <Link
+                      key={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "rounded-lg px-3 py-1.5 text-sm font-medium transition",
+                        active
+                          ? "bg-background text-primary"
+                          : "text-on-surface-muted hover:bg-background hover:text-on-surface",
+                      )}
+                      href={item.href}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+                {desktopOnlyNavItems.map((item) => {
                   const active = activeSection === item.key;
                   return (
                     <Link
