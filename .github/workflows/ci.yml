@@ -130,8 +130,6 @@ jobs:
     timeout-minutes: 20
     env:
       COMPOSE_PROJECT_NAME: plantscare-ci-db-${{ github.run_id }}-${{ github.run_attempt }}
-      POSTGRES_PORT: "55432"
-      DATABASE_URL: postgresql://balcony:balcony@127.0.0.1:55432/balcony
       REDIS_URL: redis://127.0.0.1:6379/0
       MINIO_ENDPOINT: 127.0.0.1:9000
       MINIO_ACCESS_KEY: minioadmin
@@ -147,6 +145,18 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+
+      - name: Allocate free PostgreSQL port
+        run: |
+          PORT="$($PYTHON_BIN - <<'PY'
+          import socket
+          with socket.socket() as sock:
+              sock.bind(("127.0.0.1", 0))
+              print(sock.getsockname()[1])
+          PY
+          )"
+          echo "POSTGRES_PORT=$PORT" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql://balcony:balcony@127.0.0.1:$PORT/balcony" >> "$GITHUB_ENV"
 
       - name: Start PostgreSQL
         run: docker compose up -d postgres
@@ -219,8 +229,6 @@ jobs:
     timeout-minutes: 30
     env:
       COMPOSE_PROJECT_NAME: plantscare-ci-ui-${{ github.run_id }}-${{ github.run_attempt }}
-      POSTGRES_PORT: "55433"
-      DATABASE_URL: postgresql://balcony:balcony@127.0.0.1:55433/balcony
       REDIS_URL: redis://127.0.0.1:6379/0
       MINIO_ENDPOINT: 127.0.0.1:9000
       MINIO_ACCESS_KEY: minioadmin
@@ -237,6 +245,18 @@ jobs:
         uses: actions/checkout@v6
         with:
           persist-credentials: false
+
+      - name: Allocate free PostgreSQL port
+        run: |
+          PORT="$($PYTHON_BIN - <<'PY'
+          import socket
+          with socket.socket() as sock:
+              sock.bind(("127.0.0.1", 0))
+              print(sock.getsockname()[1])
+          PY
+          )"
+          echo "POSTGRES_PORT=$PORT" >> "$GITHUB_ENV"
+          echo "DATABASE_URL=postgresql://balcony:balcony@127.0.0.1:$PORT/balcony" >> "$GITHUB_ENV"
 
       - name: Start PostgreSQL
         run: docker compose up -d postgres
