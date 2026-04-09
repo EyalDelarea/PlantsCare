@@ -148,19 +148,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Select free PostgreSQL port
-        run: |
-          PORT="$($PYTHON_BIN - <<'PY'
-          import socket
-
-          with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-              sock.bind(("127.0.0.1", 0))
-              print(sock.getsockname()[1])
-          PY
-          )"
-          echo "POSTGRES_PORT=$PORT" >> "$GITHUB_ENV"
-          echo "DATABASE_URL=postgresql://balcony:balcony@127.0.0.1:$PORT/balcony" >> "$GITHUB_ENV"
-
       - name: Start PostgreSQL
         run: docker compose up -d postgres
 
