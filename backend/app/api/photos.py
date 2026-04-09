@@ -27,7 +27,7 @@ def _proxy_asset_path(photo_id: int, variant: str) -> str:
     return f"/api/backend/photos/{photo_id}/{variant}"
 
 
-def _serialize_photo(photo: PhotoEntry) -> PhotoEntryRead:
+def _serialize_photo(photo: PhotoEntry, *, analysis_id: int | None = None) -> PhotoEntryRead:
     image_url = versioned_photo_url(photo.image_url or _proxy_asset_path(photo.id, "image"), photo.uploaded_at)
     thumbnail_url = versioned_photo_url(photo.thumbnail_url or photo.image_url or _proxy_asset_path(photo.id, "image"), photo.uploaded_at)
     return PhotoEntryRead(
@@ -35,6 +35,7 @@ def _serialize_photo(photo: PhotoEntry) -> PhotoEntryRead:
         daily_log_id=photo.daily_log_id,
         plant_id=photo.plant_id,
         planter_id=photo.planter_id,
+        analysis_id=analysis_id,
         storage_key=photo.storage_key,
         image_url=image_url,
         thumbnail_url=thumbnail_url,
@@ -318,13 +319,14 @@ async def upload_photos(
         .scalars()
         .first()
     )
+    analysis_id = pending_analysis.id if pending_analysis is not None else None
     if pending_analysis is not None:
         _run_analysis.delay(pending_analysis.id)
 
     for photo in stored_entries:
         db.refresh(photo)
 
-    return [_serialize_photo(photo) for photo in stored_entries]
+    return [_serialize_photo(photo, analysis_id=analysis_id) for photo in stored_entries]
 
 
 def _load_photo_or_404(db: Session, photo_id: int) -> PhotoEntry:

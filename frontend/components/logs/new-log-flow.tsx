@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { AnalysisPoller } from "@/components/plants/analysis-poller";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { PhotoCaptureActions } from "@/components/ui/photo-capture-actions";
@@ -12,6 +13,7 @@ import {
   type PlantPhotoReview,
 } from "@/lib/photo-review";
 import type {
+  AIAnalysisRead,
   DailyLogRead,
   HealthStatus,
   LogEventTag,
@@ -136,6 +138,10 @@ export function NewLogFlow({
   const [pendingPhotos, setPendingPhotos] = useState<PendingPhoto[]>([]);
   const [savedPhotos, setSavedPhotos] = useState<PhotoEntryRead[]>([]);
   const [latestUploadedPhotos, setLatestUploadedPhotos] = useState<PhotoEntryRead[]>([]);
+  const [currentAnalysisId, setCurrentAnalysisId] = useState<number | null>(
+    initialPlantDetail?.analysis_id ?? null,
+  );
+  const [currentAnalysis, setCurrentAnalysis] = useState<AIAnalysisRead | null>(null);
   const [draftLog, setDraftLog] = useState<DailyLogRead | null>(null);
   const [plantLogCount, setPlantLogCount] = useState(0);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -163,13 +169,21 @@ export function NewLogFlow({
     () =>
       plantDetail
         ? buildPlantPhotoReview({
+            analysis: currentAnalysis,
+            analysisId: currentAnalysisId,
+            analysisStatus: currentAnalysis?.status ?? plantDetail.analysis_status,
             plant: plantDetail,
             savedPhotoCount: savedPhotos.length,
             plantLogCount,
           })
         : null,
-    [plantDetail, plantLogCount, savedPhotos.length],
+    [currentAnalysis, currentAnalysisId, plantDetail, plantLogCount, savedPhotos.length],
   );
+
+  const handleAnalysisUpdate = useCallback((analysis: AIAnalysisRead) => {
+    setCurrentAnalysisId(analysis.id);
+    setCurrentAnalysis(analysis);
+  }, []);
 
   useEffect(() => {
     pendingPhotosRef.current = pendingPhotos;
@@ -221,6 +235,8 @@ export function NewLogFlow({
 
     if (initialPlantDetail?.slug === selectedPlantSlug) {
       setPlantDetail(initialPlantDetail);
+      setCurrentAnalysisId(initialPlantDetail.analysis_id);
+      setCurrentAnalysis(null);
       setDetailError(null);
       return;
     }
@@ -233,6 +249,8 @@ export function NewLogFlow({
       .then((response) => {
         if (!cancelled) {
           setPlantDetail(response);
+          setCurrentAnalysisId(response.analysis_id);
+          setCurrentAnalysis(null);
         }
       })
       .catch((error) => {
@@ -251,6 +269,8 @@ export function NewLogFlow({
     setDraftLog(null);
     setSavedPhotos([]);
     setLatestUploadedPhotos([]);
+    setCurrentAnalysisId(null);
+    setCurrentAnalysis(null);
     setPlantLogCount(0);
     setVerificationAnswer("");
     setOptionalNote("");
@@ -377,12 +397,22 @@ export function NewLogFlow({
         planter_id: selectedPlanter.id,
         view_type: batch.length > 1 ? "multi" : "review",
       });
+      const uploadedAnalysisId =
+        uploaded.find((photo) => photo.analysis_id !== null)?.analysis_id ?? null;
 
-      const [freshPlant, logs, freshLog] = await Promise.all([
+      const [freshPlant, logs, freshLog, uploadedAnalysis] = await Promise.all([
         balconyApi.getPlant(selectedPlant.slug),
         balconyApi.getLogs(),
         balconyApi.getLog(log.id),
+        uploadedAnalysisId
+          ? balconyApi.getAnalysis(uploadedAnalysisId).catch(() => null)
+          : Promise.resolve(null),
       ]);
+      const resolvedAnalysisId = uploadedAnalysisId ?? freshPlant.analysis_id ?? null;
+      let resolvedAnalysis = uploadedAnalysis;
+      if (!resolvedAnalysis && resolvedAnalysisId) {
+        resolvedAnalysis = await balconyApi.getAnalysis(resolvedAnalysisId).catch(() => null);
+      }
 
       const mergedPhotos = mergePhotos(savedPhotosRef.current, uploaded);
       const logsForPlant = logs.filter((item) =>
@@ -391,6 +421,8 @@ export function NewLogFlow({
 
       setAllLogs(logs);
       setPlantDetail(freshPlant);
+      setCurrentAnalysisId(resolvedAnalysisId);
+      setCurrentAnalysis(resolvedAnalysis);
       setDraftLog(freshLog);
       draftLogRef.current = freshLog;
       setSavedPhotos(mergedPhotos);
@@ -548,6 +580,14 @@ export function NewLogFlow({
 
   return (
     <div className="mx-auto max-w-4xl space-y-4 overflow-x-hidden sm:space-y-5">
+      {currentAnalysisId && review?.state === "waiting_analysis" ? (
+        <AnalysisPoller
+          analysisId={currentAnalysisId}
+          onUpdate={handleAnalysisUpdate}
+          refreshOnDone={false}
+        />
+      ) : null}
+
       <section className="space-y-3">
         <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted sm:text-sm">
           {selectedPlanter?.name ?? "בחר אדנית"} · {selectedPlant?.name_he ?? "בחר צמח"}
@@ -992,6 +1032,26 @@ export function NewLogFlow({
             </div>
           ) : null}
 
+          {review?.state === "waiting_analysis" ? (
+            <div className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold text-secondary">
+                <span className="h-2 w-2 rounded-full bg-secondary animate-pulse" />
+                הניתוח עדיין רץ ברקע
+              </div>
+              <p className="mt-2 text-sm leading-6 text-on-surface-muted">
+                אפשר להמשיך לערוך הערות ואירועים תוך כדי. ברגע שהתוצאה תהיה מוכנה, הסקירה כאן
+                תתעדכן אוטומטית.
+              </p>
+            </div>
+          ) : null}
+
+          {review?.state === "analysis_error" ? (
+            <div className="rounded-[1.35rem] border border-caution/25 bg-caution/10 p-4">
+              <p className="font-semibold text-caution">ניתוח התמונה לא הושלם</p>
+              <p className="mt-2 text-sm leading-6 text-on-surface-muted">{review.summary}</p>
+            </div>
+          ) : null}
+
           {review?.state === "ready" ? (
             <div className="rounded-[1.35rem] border border-secondary/20 bg-secondary/10 p-4">
               <p className="font-semibold text-secondary">צילום אחד מספיק כרגע</p>
@@ -1157,7 +1217,9 @@ export function NewLogFlow({
 
         {!review?.readyToContinue ? (
           <p className="mt-3 text-sm text-on-surface-muted">
-            קודם צריך לשמור צילום אחד כדי לשלוח.
+            {review?.state === "waiting_analysis"
+              ? "הצילום נשמר, וכרגע מחכים שהניתוח יסתיים לפני שליחה לצמח הבא."
+              : "קודם צריך לשמור צילום אחד כדי לשלוח."}
           </p>
         ) : null}
 

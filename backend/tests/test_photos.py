@@ -82,6 +82,8 @@ def test_upload_photos_persists_entries_and_streams_assets(client, db, monkeypat
         assert latest_analysis.follow_up_questions == []
         assert latest_analysis.status == "pending"
         assert dispatched == [latest_analysis.id]
+        assert body[0]["analysis_id"] == latest_analysis.id
+        assert body[1]["analysis_id"] == latest_analysis.id
 
         latest_status = (
             db.query(PlantStatusHistory)
