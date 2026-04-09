@@ -7,6 +7,7 @@ import type { ImportPhotoState, PlantRead } from "@/lib/types";
 interface PhotoCardProps {
   photo: ImportPhotoState;
   plants: PlantRead[];
+  activePlantId: number | null;
   onPlantChange: (photoId: string, plantId: number | null) => void;
 }
 
@@ -24,13 +25,49 @@ const statusColor: Record<ImportPhotoState["status"], string> = {
   error: "text-error",
 };
 
-export function PhotoCard({ photo, plants, onPlantChange }: PhotoCardProps) {
+export function PhotoCard({ photo, plants, activePlantId, onPlantChange }: PhotoCardProps) {
   const icon = statusIcon[photo.status];
+  const assignedPlant = plants.find((p) => p.id === photo.plantId) ?? null;
+  const isInteractive = photo.status !== "uploading" && photo.status !== "done";
+
+  function handleClick() {
+    if (!isInteractive) return;
+    if (activePlantId !== null) {
+      onPlantChange(photo.id, activePlantId);
+    }
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    if (!isInteractive) return;
+    const raw = e.dataTransfer.getData("plantId");
+    const plantId = raw ? Number(raw) : null;
+    if (plantId !== null && !isNaN(plantId)) {
+      onPlantChange(photo.id, plantId);
+    }
+  }
+
+  const hasActivePlant = activePlantId !== null && isInteractive;
 
   return (
-    <div className="relative flex flex-col gap-2 rounded-[10px] border border-outline-soft/30 bg-white p-2 shadow-paper">
+    <div
+      className={cn(
+        "relative flex flex-col rounded-[10px] border bg-white shadow-paper transition-all",
+        hasActivePlant
+          ? "cursor-pointer border-primary/60 ring-2 ring-primary/30 hover:ring-primary/60"
+          : assignedPlant
+            ? "border-secondary/40"
+            : "border-outline-soft/30",
+      )}
+      role={hasActivePlant ? "button" : undefined}
+      tabIndex={hasActivePlant ? 0 : undefined}
+      onDragOver={(e) => { if (isInteractive) e.preventDefault(); }}
+      onDrop={handleDrop}
+      onClick={handleClick}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleClick(); }}
+    >
       {/* Thumbnail */}
-      <div className="relative aspect-square overflow-hidden rounded-[8px] bg-surface-low">
+      <div className="relative aspect-square overflow-hidden rounded-t-[10px] bg-surface-low">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           alt={photo.file.name}
@@ -43,28 +80,42 @@ export function PhotoCard({ photo, plants, onPlantChange }: PhotoCardProps) {
             <Icon className={cn("text-2xl text-white", statusColor[photo.status])} name={icon} />
           </div>
         )}
+        {/* Drop hint overlay */}
+        {hasActivePlant && !assignedPlant && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-t-[10px] bg-primary/10">
+            <Icon className="text-xl text-primary" name="add_circle" />
+          </div>
+        )}
       </div>
 
-      {/* Plant picker */}
-      <select
-        className="w-full rounded-[6px] border border-outline-soft/40 bg-white px-2 py-1.5 text-xs font-medium text-on-surface disabled:opacity-50"
-        disabled={photo.status === "uploading" || photo.status === "done"}
-        value={photo.plantId ?? ""}
-        onChange={(e) =>
-          onPlantChange(photo.id, e.target.value ? Number(e.target.value) : null)
-        }
-      >
-        <option value="">בחר צמח...</option>
-        {plants.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name_he} · {p.planter_name}
-          </option>
-        ))}
-      </select>
+      {/* Plant chip or placeholder */}
+      <div className="p-1.5">
+        {assignedPlant ? (
+          <div className="flex items-center justify-between gap-1">
+            <span className="min-w-0 truncate text-[10px] font-semibold text-primary">
+              {assignedPlant.name_he}
+            </span>
+            {isInteractive && (
+              <button
+                className="shrink-0 text-on-surface-muted hover:text-error"
+                type="button"
+                aria-label="הסר שיוך"
+                onClick={(e) => { e.stopPropagation(); onPlantChange(photo.id, null); }}
+              >
+                <Icon className="text-xs" name="close" />
+              </button>
+            )}
+          </div>
+        ) : (
+          <p className="text-center text-[10px] text-on-surface-muted/60">
+            {hasActivePlant ? "לחץ לשיוך" : "גרור צמח"}
+          </p>
+        )}
+      </div>
 
       {/* Error message */}
       {photo.status === "error" && photo.errorMessage && (
-        <p className="text-[10px] leading-4 text-error">{photo.errorMessage}</p>
+        <p className="px-1.5 pb-1.5 text-[10px] leading-4 text-error">{photo.errorMessage}</p>
       )}
     </div>
   );

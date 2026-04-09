@@ -290,7 +290,7 @@ export default function ImportPage() {
       )}
 
       {/* Bottom action bar */}
-      {totalPhotos > 0 && (
+      {(totalPhotos > 0 || readyBuckets > 0) && (
         <div className="sticky bottom-0 z-20 flex items-center justify-between gap-4 rounded-[14px] border border-outline-soft/30 bg-white p-4 shadow-paper">
           <div className="flex items-center gap-4">
             <span className="text-sm text-on-surface-muted">
