@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { PhotoCard } from "@/components/import/photo-card";
 import { cn, formatHebrewDate } from "@/lib/utils";
-import type { DayBucketData, ImportPhotoState, PlantRead } from "@/lib/types";
+import type { DayBucketData, PlantRead } from "@/lib/types";
 
 interface DayBucketProps {
   bucket: DayBucketData;

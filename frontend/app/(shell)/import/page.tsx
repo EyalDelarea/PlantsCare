@@ -29,8 +29,9 @@ export default function ImportPage() {
 
   // Cleanup object URLs on unmount
   useEffect(() => {
+    const urls = previewUrls;
     return () => {
-      for (const url of previewUrls.current) URL.revokeObjectURL(url);
+      for (const url of urls.current) URL.revokeObjectURL(url);
     };
   }, []);
 
