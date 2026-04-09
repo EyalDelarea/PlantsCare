@@ -16,9 +16,10 @@ function formatCompareLabel(
 export default async function ComparePage({
   searchParams,
 }: {
-  searchParams?: { plant?: string; slug?: string };
+  searchParams?: Promise<{ plant?: string; slug?: string }>;
 }) {
-  const selectedSlug = searchParams?.plant ?? searchParams?.slug;
+  const resolvedParams = await searchParams;
+  const selectedSlug = resolvedParams?.plant ?? resolvedParams?.slug;
 
   try {
     const fallbackPlants = selectedSlug ? [] : await balconyApi.getPlants();
