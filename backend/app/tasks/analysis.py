@@ -146,6 +146,16 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
     reference_date = log.date if log else date.today()
     age_days = _plant_age_days(plant.planted_at, as_of=reference_date)
 
+    templates = care.followup_question_templates if care else {}
+    if not templates:
+        templates = {
+            "general": [
+                "האם יש שינוי ניכר מאז הצילום האחרון?",
+                "האם בוצעה השקיה בשבוע האחרון?",
+                "האם הצמח חשוף לשינויי מזג אוויר חריגים?",
+            ]
+        }
+
     return AnalysisRequest(
         plant_slug=plant.slug,
         plant_name_he=plant.name_he,
@@ -161,7 +171,7 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
             "care_heat": care.heat if care else None,
             "care_light": care.light if care else None,
             "care_notes": care.notes if care else [],
-            "followup_templates": care.followup_question_templates if care else None,
+            "followup_templates": templates,
             "ai_monitoring_rules": plant.ai_monitoring_rules,
             "species": plant.species,
             "recent_history": _format_history(db, plant.id),
