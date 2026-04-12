@@ -50,6 +50,22 @@ export function relativeDays(input: string) {
   return `לפני ${days} ימים`;
 }
 
+export function healthStatusColor(status: string | null | undefined): {
+  bg: string;
+  text: string;
+  dot: string;
+} {
+  if (!status) return { bg: "bg-surface-low", text: "text-on-surface-muted", dot: "bg-outline-soft" };
+
+  const s = status.trim();
+  // Green — healthy
+  if (s === "חיוני") return { bg: "bg-secondary/10", text: "text-secondary", dot: "bg-secondary" };
+  // Red — critical
+  if (s === "צמא" || s === "עומס חום") return { bg: "bg-tertiary/10", text: "text-tertiary", dot: "bg-tertiary" };
+  // Yellow — caution (מעקב, לא ודאי, or anything else)
+  return { bg: "bg-caution/10", text: "text-caution", dot: "bg-caution" };
+}
+
 export function routeSection(pathname: string) {
   if (pathname.startsWith("/planters")) return "planters";
   if (pathname.startsWith("/plants")) return "plants";

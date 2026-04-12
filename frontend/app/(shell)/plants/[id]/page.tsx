@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AICardHeader } from "@/components/plants/ai-card-header";
+import { CareTimeline } from "@/components/plants/care-timeline";
 import { PhotoTimeline } from "@/components/plants/photo-lightbox";
 import { PlantedAtEditor } from "@/components/plants/planted-at-editor";
 import { QuickCaptureTrigger } from "@/components/plants/quick-capture-trigger";
@@ -10,33 +11,12 @@ import { Icon } from "@/components/ui/icon";
 import { StatusPill } from "@/components/ui/status-pill";
 import { balconyApi } from "@/lib/api";
 import type { HealthStatus } from "@/lib/types";
-import { cn, formatHebrewDate, percent, relativeDays } from "@/lib/utils";
+import { cn, percent, relativeDays } from "@/lib/utils";
 
 function formatMetric(value: number | null | undefined, suffix = "") {
   return value === null || value === undefined ? "לא זמין" : `${value}${suffix}`;
 }
 
-function getTrendTone(status: string) {
-  const normalized = status.trim().toLowerCase();
-
-  if (["חיוני", "healthy", "secondary", "success"].includes(normalized)) {
-    return "border-secondary/15 bg-secondary/10 text-secondary";
-  }
-
-  if (
-    ["מעקב", "warning", "caution", "tertiary", "primary", "דישון"].includes(normalized)
-  ) {
-    return "border-caution/15 bg-caution/10 text-caution";
-  }
-
-  if (
-    ["צמא", "עומס חום", "stress", "critical", "error"].includes(normalized)
-  ) {
-    return "border-error/15 bg-error/10 text-error";
-  }
-
-  return "border-outline-soft bg-surface-plain text-on-surface-muted";
-}
 
 export default async function PlantDetailPage({
   params,
@@ -45,16 +25,12 @@ export default async function PlantDetailPage({
 }) {
   const { id } = await params;
   try {
-    const [plant, statusHistory] = await Promise.all([
-      balconyApi.getPlant(id),
-      balconyApi.getPlantStatusHistory(id),
-    ]);
+    const plant = await balconyApi.getPlant(id);
 
     const planter = plant.planter;
     const captureHref = planter
       ? `/logs/new?planter=${planter.id}&plant=${plant.slug}`
       : `/logs/new?plant=${plant.slug}`;
-    const timeline = statusHistory.length > 0 ? statusHistory : plant.timeline;
     const gallery =
       plant.gallery.length > 0
         ? plant.gallery
@@ -141,34 +117,9 @@ export default async function PlantDetailPage({
 
           <div className="min-w-0 space-y-8 lg:col-span-5 lg:[direction:rtl]">
             <section className="rounded-[1.4rem] bg-surface-low p-4 shadow-paper sm:rounded-[2rem] sm:p-6">
-              <div className="flex items-center gap-3">
-                <Icon className="text-primary" name="water_drop" />
-                <h2 className="font-headline text-xl font-extrabold sm:text-2xl">היסטוריית השקיה</h2>
-              </div>
-              <div className="mt-5 space-y-3">
-                {plant.watering_history.some((e) => e.watered) ? (
-                  plant.watering_history.filter((e) => e.watered).slice(0, 10).map((event) => (
-                    <div
-                      key={event.id}
-                      className="flex items-start justify-between gap-3 rounded-[1rem] bg-surface-plain p-3"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="mt-0.5 h-2 w-2 rounded-full bg-secondary" />
-                        <div>
-                          <p className="text-sm font-semibold">{formatHebrewDate(event.date)}</p>
-                          {event.notes && (
-                            <p className="mt-0.5 text-xs text-on-surface-muted">{event.notes}</p>
-                          )}
-                        </div>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-secondary/10 px-2 py-0.5 text-xs font-semibold text-secondary">
-                        הושקה
-                      </span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-on-surface-muted">אין היסטוריית השקיה זמינה עדיין.</p>
-                )}
+              <h2 className="font-headline text-xl font-extrabold sm:text-2xl">ציר זמן טיפול</h2>
+              <div className="mt-4">
+                <CareTimeline timeline={plant.timeline ?? []} wateringHistory={plant.watering_history ?? []} />
               </div>
             </section>
 
@@ -305,51 +256,6 @@ export default async function PlantDetailPage({
             </section>
           </div>
 
-          <section className="min-w-0 rounded-[1.4rem] bg-surface-low p-4 shadow-paper sm:rounded-[2rem] sm:p-6 lg:col-span-7 lg:[direction:rtl]">
-            <div className="flex items-center gap-3">
-              <Icon className="text-primary" name="history" />
-              <div>
-                <h2 className="font-headline text-xl font-extrabold sm:text-2xl">מגמת בריאות</h2>
-                <p className="mt-1 text-sm text-on-surface-muted">
-                  מעקב לפי הסטטוסים וההערות שנשמרו לאורך הזמן.
-                </p>
-              </div>
-            </div>
-            <div className="mt-6 space-y-5">
-              {timeline.length > 0 ? (
-                timeline.map((item) => (
-                  <div
-                    key={`${item.date}-${item.id}`}
-                    className="grid gap-4 border-r border-outline-soft/80 pr-5 md:grid-cols-[128px_1fr]"
-                  >
-                    <p className="text-sm font-semibold text-metric text-on-surface-muted">
-                      {formatHebrewDate(item.date)}
-                    </p>
-                    <div className="rounded-[1.4rem] bg-surface-plain p-4 shadow-[inset_0_0_0_1px_rgba(225,191,180,0.24)]">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span
-                          className={cn(
-                            "inline-flex items-center rounded-full border px-3 py-1 text-sm font-semibold",
-                            getTrendTone(item.status),
-                          )}
-                        >
-                          {item.label ?? item.status}
-                        </span>
-                        <span className="text-xs font-semibold uppercase tracking-[0.2em] text-on-surface-muted">
-                          {item.source}
-                        </span>
-                      </div>
-                      <p className="mt-3 text-sm leading-6 text-on-surface-muted">
-                        {item.note ?? "אין הערה נוספת לסטטוס הזה."}
-                      </p>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-on-surface-muted">אין היסטוריית מצב זמינה עדיין.</p>
-              )}
-            </div>
-          </section>
         </div>
 
         <section className="safe-pb fixed bottom-0 left-0 right-0 z-50 hidden border-t border-white/10 bg-on-surface/95 px-4 pb-3 pt-3 text-white backdrop-blur lg:block">

@@ -174,7 +174,9 @@ export default async function PlanterDetailPage({
             </div>
             <div className="rounded-[12px] bg-white/80 p-4">
               <p className="text-sm text-on-surface-muted">סטטוס</p>
-              <p className="mt-2 text-xl font-extrabold text-primary sm:text-2xl">{planter.status}</p>
+              <div className="mt-2">
+                <StatusPill status={planter.status} />
+              </div>
             </div>
             <div className="col-span-2 rounded-[12px] bg-white/80 p-4 sm:col-span-1">
               <p className="text-sm text-on-surface-muted">השקיה אחרונה</p>
