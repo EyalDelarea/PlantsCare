@@ -87,6 +87,26 @@ def build_system_prompt(request: AnalysisRequest) -> str:
     species = ctx.get("species", "")
     ai_monitoring_rules = ctx.get("ai_monitoring_rules")
     followup_answers_block = _format_followup_answers_block(ctx.get("followup_answers"))
+    current_photo_date = ctx.get("current_photo_date")
+    prior_photo_date = ctx.get("prior_photo_date")
+    has_prior_photo = ctx.get("has_prior_photo", False)
+
+    if has_prior_photo and current_photo_date and prior_photo_date:
+        photo_context_block = (
+            f"PHOTO CONTEXT:\n"
+            f"- Current photo (first image): taken on {current_photo_date}\n"
+            f"- Prior photo (last image): taken on {prior_photo_date}\n"
+            f"Compare the two photos and describe visible changes."
+        )
+    elif has_prior_photo and prior_photo_date:
+        photo_context_block = (
+            f"PHOTO CONTEXT:\n"
+            f"- Current photo (first image): most recent\n"
+            f"- Prior photo (last image): taken on {prior_photo_date}\n"
+            f"Compare the two photos and describe visible changes."
+        )
+    else:
+        photo_context_block = "PHOTO CONTEXT:\n- Single photo available — no prior photo for comparison."
 
     species_rules_block = _build_species_rules_block(species, ai_monitoring_rules, care_notes, followup_templates)
 
@@ -101,6 +121,8 @@ PLANT CONTEXT:
 - Temperature: {fmt(request.temperature_c, "°C")} | Soil moisture: {fmt(request.soil_moisture_pct, "%")} | Sun hours: {fmt(request.sun_hours, "h")}
 - Care profile: Watering={care_watering} | Heat={care_heat} | Light={care_light}
 - Care notes: {notes_str}{notes_block}
+
+{photo_context_block}
 
 RECENT HISTORY:
 {recent_history}
@@ -123,14 +145,19 @@ STAGE 3 - Historical context:
 Is there a trend - improvement, decline, or stable? Does the history explain what you see?
 If follow-up answers were provided, integrate them as hard context.
 
+STAGE 3b - Photo comparison (only when a prior photo is provided):
+Compare the current photo with the prior photo. Describe what has visibly changed between the two photos — growth, color shifts, new damage, improved health, etc. Write this in Hebrew.
+If only one photo is available, skip this stage and set observed_changes to null.
+
 STAGE 4 - Conclusion:
 Based on the above reasoning, return ONLY valid JSON (no other text).
-Write all user-facing string fields (summary, observations, issues, recommended_action, uncertainty) in Hebrew.
+Write all user-facing string fields (summary, observations, issues, recommended_action, uncertainty, observed_changes) in Hebrew.
 If you need another image angle before concluding, add a follow-up question and set its reason exactly to "request_better_photo".
 For normal clarification questions, keep reason as a short Hebrew explanation.
 
 Return this exact JSON shape:
-{{"status":"healthy|caution|stress|critical","summary":"...","observations":["..."],"issues":["..."],"recommended_action":"...","uncertainty":"...","confidence":0.0,"follow_up_questions":[{{"question":"...","reason":"...","options":["..."]}}]}}"""
+{{"status":"healthy|caution|stress|critical","summary":"...","observations":["..."],"issues":["..."],"recommended_action":"...","uncertainty":"...","confidence":0.0,"observed_changes":null,"follow_up_questions":[{{"question":"...","reason":"...","options":["..."]}}]}}
+Set observed_changes to a Hebrew string describing visible changes between photos, or null if no prior photo was provided."""
 
 
 def parse_analysis_response(raw: str, *, provider: str) -> AnalysisResult:
@@ -180,6 +207,7 @@ def parse_analysis_response(raw: str, *, provider: str) -> AnalysisResult:
         follow_up_questions=follow_up_questions,
         confidence=confidence,
         raw_response=raw,
+        observed_changes=_coerce_optional_str(data.get("observed_changes")),
     )
 
 

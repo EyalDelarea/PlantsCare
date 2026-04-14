@@ -99,6 +99,7 @@ export interface AIAnalysisRead {
       }
   >;
   request_better_photo: boolean;
+  observed_changes?: string | null;
   created_at: string;
 }
 
@@ -128,6 +129,7 @@ export interface PlantDetailRead extends PlantRead {
   recommended_action: string | null;
   confidence: number | null;
   uncertainty: string | null;
+  observed_changes?: string | null;
   follow_up_questions: string[];
   request_better_photo: boolean;
   care_profile: CareProfileRead | null;
@@ -267,6 +269,11 @@ export interface User {
 
 export interface SystemSettings {
   ai_provider: string;
+  heat_wave_active?: boolean;
+}
+
+export interface HeatWaveSettings {
+  heat_wave_active: boolean;
 }
 
 // ── Historical Import ──────────────────────────────────────────────────

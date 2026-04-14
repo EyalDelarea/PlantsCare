@@ -157,6 +157,13 @@ export default async function PlantDetailPage({
                   </ul>
                 </div>
 
+                {plant.observed_changes && (
+                  <div className="rounded-[1.4rem] bg-surface-plain/80 p-4">
+                    <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">שינויים שנצפו</p>
+                    <p className="mt-3 text-sm leading-7">{plant.observed_changes}</p>
+                  </div>
+                )}
+
                 <div>
                   <p className="text-xs uppercase tracking-[0.25em] text-on-surface-muted">
                     בעיות אפשריות

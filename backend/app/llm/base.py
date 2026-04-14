@@ -39,6 +39,7 @@ class AnalysisResult:
     follow_up_questions: list[FollowupQuestion] = field(default_factory=list)
     confidence: Optional[float] = None
     raw_response: Optional[str] = None
+    observed_changes: Optional[str] = None
 
 
 @runtime_checkable
