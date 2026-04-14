@@ -2,9 +2,21 @@ import Link from "next/link";
 
 import { ReadState } from "@/components/read-state";
 import { StatusPill } from "@/components/ui/status-pill";
-import { balconyApi } from "@/lib/api";
-import type { HealthStatus } from "@/lib/types";
+import { balconyApi, systemSettingsApi } from "@/lib/api";
+import type { HealthStatus, PlantRead } from "@/lib/types";
 import { relativeDays } from "@/lib/utils";
+
+const HEAT_SENSITIVE_SPECIES = [
+  "chrysanthemum morifolium",
+  "thunbergia alata",
+  "tropaeolum majus",
+  "chlorophytum comosum",
+];
+
+function isHeatSensitive(plant: PlantRead): boolean {
+  const species = plant.species.toLowerCase();
+  return HEAT_SENSITIVE_SPECIES.some((s) => species.includes(s));
+}
 
 function formatLastWatered(value: string | null) {
   return value ? relativeDays(value) : "אין רישום";
@@ -12,7 +24,10 @@ function formatLastWatered(value: string | null) {
 
 export default async function PlantsPage() {
   try {
-    const plants = await balconyApi.getPlants();
+    const [plants, heatWaveSettings] = await Promise.all([
+      balconyApi.getPlants(),
+      systemSettingsApi.get().catch(() => ({ heat_wave_active: false })),
+    ]);
 
     if (plants.length === 0) {
       return (
@@ -67,6 +82,12 @@ export default async function PlantsPage() {
                   </div>
                   <StatusPill className="shrink-0 text-xs sm:text-sm" status={plant.status as HealthStatus} />
                 </div>
+                {heatWaveSettings.heat_wave_active && isHeatSensitive(plant) ? (
+                  <div className="flex items-center gap-2 rounded-[10px] border border-[#e65100]/30 bg-[#fff3e0] px-3 py-2 text-xs font-semibold text-[#e65100]">
+                    <span>☀</span>
+                    <span>מזג אוויר חם — בדוק תסמיני עקה</span>
+                  </div>
+                ) : null}
 
                 <p className="text-sm leading-6 text-on-surface-muted">
                   {plant.ai_summary ?? "עדיין אין לצמח הזה תיעוד, צילום או סיכום שמורים."}

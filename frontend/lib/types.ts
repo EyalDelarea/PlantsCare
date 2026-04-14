@@ -267,6 +267,11 @@ export interface User {
 
 export interface SystemSettings {
   ai_provider: string;
+  heat_wave_active?: boolean;
+}
+
+export interface HeatWaveSettings {
+  heat_wave_active: boolean;
 }
 
 // ── Historical Import ──────────────────────────────────────────────────

@@ -5,6 +5,7 @@ import type {
   DailyLogRead,
   DailyLogUpdate,
   FollowupAnswerCreate,
+  HeatWaveSettings,
   PlantDetailRead,
   PlantRead,
   PlantStatusHistoryRead,
@@ -187,6 +188,15 @@ export const authApi = {
     }),
   me: () => apiFetch<User>("/me"),
   getSettings: () => apiFetch<SystemSettings>("/settings"),
+};
+
+export const systemSettingsApi = {
+  get: () => apiFetch<HeatWaveSettings>("/system-settings"),
+  update: (payload: HeatWaveSettings) =>
+    apiRequest<HeatWaveSettings>("/system-settings", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const importApi = {
