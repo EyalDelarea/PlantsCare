@@ -320,7 +320,7 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 2
 
       - name: Print backend logs on failure
         if: failure()
