@@ -166,15 +166,16 @@ def _split_current_and_prior_photos(
 
     current_ids = {p.id for p in current_photos}
 
-    # Find the most-recent photo from a different date.
+    # Only look for prior photos when there is a daily log to establish "current" session context.
     prior_photo: PhotoEntry | None = None
-    for photo in all_photos:
-        if photo.id in current_ids:
-            continue
-        if current_date is not None and _photo_date(photo) == current_date:
-            continue
-        prior_photo = photo
-        break
+    if analysis.daily_log_id is not None:
+        for photo in all_photos:
+            if photo.id in current_ids:
+                continue
+            if current_date is not None and _photo_date(photo) == current_date:
+                continue
+            prior_photo = photo
+            break
 
     return current_photos, prior_photo
 
