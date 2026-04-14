@@ -6,9 +6,21 @@ import { ReadState } from "@/components/read-state";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { StatusPill } from "@/components/ui/status-pill";
-import { balconyApi } from "@/lib/api";
+import { balconyApi, systemSettingsApi } from "@/lib/api";
 import type { BalconyRead, HealthStatus, PlantRead } from "@/lib/types";
 import { relativeDays } from "@/lib/utils";
+
+const HEAT_SENSITIVE_SPECIES = [
+  "chrysanthemum morifolium",
+  "thunbergia alata",
+  "tropaeolum majus",
+  "chlorophytum comosum",
+];
+
+function isHeatSensitive(plant: PlantRead): boolean {
+  const species = plant.species.toLowerCase();
+  return HEAT_SENSITIVE_SPECIES.some((s) => species.includes(s));
+}
 
 const emptyOperationalHighlights = [
   "צילומים יישמרו כאן רק אחרי בדיקות אמיתיות מהשטח.",
@@ -119,7 +131,7 @@ function lastCheckedLabel(days: number | null): string {
   return `נבדק לפני ${days} ימים`;
 }
 
-function AttentionPlantCard({ plant }: { plant: PlantRead }) {
+function AttentionPlantCard({ plant, heatWaveActive }: { plant: PlantRead; heatWaveActive: boolean }) {
   const days = daysSinceCheck(plant.last_checked_at);
   const isOverdue = days !== null && days > 3;
   return (
@@ -159,13 +171,23 @@ function AttentionPlantCard({ plant }: { plant: PlantRead }) {
           <span>{plant.toxicity_warning}</span>
         </div>
       )}
+      {heatWaveActive && isHeatSensitive(plant) ? (
+        <div className="mt-2 flex items-center gap-2 rounded-[10px] border border-[#e65100]/30 bg-[#fff3e0] px-3 py-2 text-xs font-semibold text-[#e65100]">
+          <span>☀</span>
+          <span>מזג אוויר חם — בדוק תסמיני עקה</span>
+        </div>
+      ) : null}
     </article>
   );
 }
 
 export default async function DashboardPage() {
   try {
-    const [balcony, plants] = await Promise.all([balconyApi.getBalcony(), balconyApi.getPlants()]);
+    const [balcony, plants, heatWaveSettings] = await Promise.all([
+      balconyApi.getBalcony(),
+      balconyApi.getPlants(),
+      systemSettingsApi.get().catch(() => ({ heat_wave_active: false })),
+    ]);
     const recentPlants = getRecentPlants(plants);
     const mainPlanters = balcony.planters.filter((planter) => !isCornerTreePlanter(planter));
     const hasOperationalData = plants.some(
@@ -229,7 +251,7 @@ export default async function DashboardPage() {
               {attentionPlants.length > 0 ? (
                 <div className="space-y-3">
                   {attentionPlants.map((plant) => (
-                    <AttentionPlantCard key={plant.id} plant={plant} />
+                    <AttentionPlantCard key={plant.id} heatWaveActive={heatWaveSettings.heat_wave_active} plant={plant} />
                   ))}
                 </div>
               ) : (
