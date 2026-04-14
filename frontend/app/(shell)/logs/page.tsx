@@ -7,6 +7,8 @@ import { balconyApi } from "@/lib/api";
 import { formatHebrewDay } from "@/lib/utils";
 import type { DailyLogRead, LogEventTag } from "@/lib/types";
 
+const STANDALONE_FILTER = "__standalone__";
+
 const LOG_EVENT_LABELS: Record<LogEventTag, string> = {
   fertilized: "דישון",
   repotted: "העברה לעציץ",
@@ -14,6 +16,14 @@ const LOG_EVENT_LABELS: Record<LogEventTag, string> = {
   new_plant_added: "צמח חדש",
   pruned: "גיזום",
 };
+
+function planterFilterValue(planterId: number | null) {
+  return planterId === null ? STANDALONE_FILTER : String(planterId);
+}
+
+function planterLabel(plant: DailyLogRead["plants"][number]) {
+  return plant.planter_name ?? "ללא אדנית";
+}
 
 function readSearchParam(
   value: string | string[] | undefined,
@@ -68,24 +78,25 @@ function matchesActivityKind(log: DailyLogRead, kind: string) {
 export default async function LogsPage({
   searchParams,
 }: {
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   try {
     const logs = await balconyApi.getLogs();
+    const resolvedSearchParams = await searchParams;
 
-    const planterFilter = readSearchParam(searchParams?.planter);
-    const plantFilter = readSearchParam(searchParams?.plant);
-    const kindFilter = readSearchParam(searchParams?.kind);
+    const planterFilter = readSearchParam(resolvedSearchParams?.planter);
+    const plantFilter = readSearchParam(resolvedSearchParams?.plant);
+    const kindFilter = readSearchParam(resolvedSearchParams?.kind);
 
     const planterOptions = Array.from(
       new Map(
         logs
           .flatMap((log) => log.plants)
           .map((plant) => [
-            String(plant.planter_id),
+            planterFilterValue(plant.planter_id),
             {
-              id: String(plant.planter_id),
-              name: plant.planter_name ?? `אדנית ${plant.planter_id}`,
+              id: planterFilterValue(plant.planter_id),
+              name: planterLabel(plant),
             },
           ]),
       ).values(),
@@ -97,7 +108,11 @@ export default async function LogsPage({
           .flatMap((log) => log.plants)
           .map((plant) => [
             plant.slug,
-            { slug: plant.slug, name: plant.name_he, planterId: String(plant.planter_id) },
+            {
+              slug: plant.slug,
+              name: plant.name_he,
+              planterId: planterFilterValue(plant.planter_id),
+            },
           ]),
       ).values(),
     ).sort((left, right) => left.name.localeCompare(right.name, "he"));
@@ -105,7 +120,7 @@ export default async function LogsPage({
     const filteredLogs = logs.filter((log) => {
       const matchesPlanter = !planterFilter
         ? true
-        : log.plants.some((plant) => String(plant.planter_id) === planterFilter);
+        : log.plants.some((plant) => planterFilterValue(plant.planter_id) === planterFilter);
       const matchesPlant = !plantFilter
         ? true
         : log.plants.some((plant) => plant.slug === plantFilter);

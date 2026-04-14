@@ -39,11 +39,11 @@ except StorageError as exc:
     print(f"Skipping storage purge: {exc}")
 PY
 
-echo "[4/5] Resetting database data to the fixed balcony seed..."
+echo "[4/5] Resetting database data from SOURCE_OF_TRUTH_PATH..."
 docker compose exec -T backend python -m seed.seed >/dev/null
 
 echo "[5/5] Clearing frontend cache volumes..."
 clear_frontend_volumes
 
 echo "Purge complete."
-echo "The balcony structure was restored, operational data was cleared, and frontend Docker caches were reset."
+echo "The database was rebuilt from the source-of-truth folder, operational data was cleared, and frontend Docker caches were reset."

@@ -51,7 +51,7 @@ class Plant(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     # String slug used as route param (e.g. "white-chrysanthemum") — must match FE mock-data IDs
     slug: Mapped[str] = mapped_column(String(128), unique=True, nullable=False, index=True)
-    planter_id: Mapped[int] = mapped_column(ForeignKey("planters.id"))
+    planter_id: Mapped[Optional[int]] = mapped_column(ForeignKey("planters.id"))
     position_index: Mapped[int] = mapped_column(Integer)
     # Hebrew position label: ימין / מרכז / שמאל / פינה
     position_label: Mapped[str] = mapped_column(String(32), default="ימין")
@@ -67,7 +67,7 @@ class Plant(Base):
     # Latest known sensor readings — updated after each analysis
     soil_moisture_pct: Mapped[Optional[int]] = mapped_column(Integer)
     sun_hours: Mapped[Optional[float]] = mapped_column(Float)
-    planter: Mapped["Planter"] = relationship(back_populates="plants")
+    planter: Mapped[Optional["Planter"]] = relationship(back_populates="plants")
     care_profile: Mapped[Optional["CareProfile"]] = relationship()
     status_history: Mapped[list["PlantStatusHistory"]] = relationship(
         "PlantStatusHistory", back_populates="plant"

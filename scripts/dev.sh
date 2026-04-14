@@ -89,7 +89,7 @@ PY
 PLANT_COUNT="$(printf '%s\n' "$PLANT_COUNT" | tr -d '\r' | tail -n 1)"
 
 if [ "$PLANT_COUNT" = "0" ]; then
-  echo "[5/6] No plants found. Seeding the fixed balcony layout..."
+  echo "[5/6] No plants found. Seeding from SOURCE_OF_TRUTH_PATH..."
   docker compose exec -T backend python -m seed.seed
 else
   echo "[5/6] Existing balcony data found. Skipping destructive reseed."

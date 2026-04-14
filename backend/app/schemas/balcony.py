@@ -56,7 +56,7 @@ class PlanterRefRead(APIModel):
 class PlantRead(APIModel):
     id: int
     slug: str
-    planter_id: int
+    planter_id: Optional[int] = None
     planter_name: Optional[str] = None
     position_index: int
     position_label: str

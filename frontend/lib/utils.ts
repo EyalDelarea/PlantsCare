@@ -72,6 +72,5 @@ export function routeSection(pathname: string) {
   if (pathname.startsWith("/logs")) return "logs";
   if (pathname.startsWith("/settings")) return "settings";
   if (pathname.startsWith("/compare")) return "compare";
-  if (pathname.startsWith("/import")) return "import";
   return "dashboard";
 }

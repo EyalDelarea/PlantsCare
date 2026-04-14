@@ -210,7 +210,11 @@ def _build_plant_read(db: Session, plant: Plant) -> PlantRead:
     status = _latest_status(db, plant.id)
     photo = _latest_photo(db, plant.id)
     planter_name = plant.planter.name if plant.planter else None
-    location = f"{planter_name} · עמדה {plant.position_label}" if planter_name else f"עמדה {plant.position_label}"
+    location = (
+        f"{planter_name} · עמדה {plant.position_label}"
+        if planter_name
+        else f"ללא אדנית · עמדה {plant.position_label}"
+    )
     analysis = _latest_analysis(db, plant.id)
     return PlantRead(
         id=plant.id,
@@ -380,8 +384,13 @@ def read_plants(db: Session = Depends(get_db)) -> list[PlantRead]:
         db.execute(
             select(Plant)
             .options(selectinload(Plant.planter), selectinload(Plant.care_profile))
-            .join(Planter)
-            .order_by(Planter.order_index.asc(), Plant.position_index.asc(), Plant.id.asc())
+            .outerjoin(Planter)
+            .order_by(
+                Plant.planter_id.is_(None),
+                Planter.order_index.asc(),
+                Plant.position_index.asc(),
+                Plant.id.asc(),
+            )
         )
         .scalars()
         .all()

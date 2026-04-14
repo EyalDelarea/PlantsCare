@@ -63,6 +63,8 @@ interface NormalizedFollowupQuestion {
   question: string;
 }
 
+const STANDALONE_PLANTER_ID = "__standalone__";
+
 const LOG_EVENT_OPTIONS: Array<{ value: LogEventTag; label: string; hint: string }> = [
   {
     value: "fertilized",
@@ -92,8 +94,12 @@ const LOG_EVENT_OPTIONS: Array<{ value: LogEventTag; label: string; hint: string
 ];
 
 
+function planterGroupId(plant: Pick<PlantRead, "planter_id">) {
+  return plant.planter_id === null ? STANDALONE_PLANTER_ID : String(plant.planter_id);
+}
+
 function getPlanterPlants(plants: PlantRead[], planterId: string) {
-  return plants.filter((plant) => String(plant.planter_id) === planterId);
+  return plants.filter((plant) => planterGroupId(plant) === planterId);
 }
 
 function getNextPlant(planterPlants: PlantRead[], currentSlug: string) {
@@ -149,8 +155,12 @@ export function NewLogFlow({
   planters,
   plants,
 }: NewLogFlowProps) {
+  const initialGroupId =
+    initialPlanterId ??
+    (initialPlantDetail ? planterGroupId(initialPlantDetail) : undefined) ??
+    (plants[0] ? planterGroupId(plants[0]) : String(planters[0]?.id ?? ""));
   const [selectedPlanterId, setSelectedPlanterId] = useState(
-    initialPlanterId ?? String(planters[0]?.id ?? ""),
+    initialGroupId,
   );
   const [selectedPlantSlug, setSelectedPlantSlug] = useState(initialPlantSlug ?? "");
   const [plantDetail, setPlantDetail] = useState<PlantDetailRead | null>(initialPlantDetail);
@@ -189,7 +199,9 @@ export function NewLogFlow({
 
   const planterPlants = getPlanterPlants(plants, selectedPlanterId);
   const selectedPlanter =
-    planters.find((planter) => String(planter.id) === selectedPlanterId) ?? null;
+    selectedPlanterId === STANDALONE_PLANTER_ID
+      ? null
+      : planters.find((planter) => String(planter.id) === selectedPlanterId) ?? null;
   const selectedPlant =
     planterPlants.find((plant) => plant.slug === selectedPlantSlug) ?? null;
   const nextPlant = getNextPlant(planterPlants, selectedPlantSlug);
@@ -267,10 +279,10 @@ export function NewLogFlow({
   }, []);
 
   useEffect(() => {
-    if (!selectedPlanterId && planters[0]) {
-      setSelectedPlanterId(String(planters[0].id));
+    if (!selectedPlanterId && plants[0]) {
+      setSelectedPlanterId(planterGroupId(plants[0]));
     }
-  }, [planters, selectedPlanterId]);
+  }, [plants, selectedPlanterId]);
 
   useEffect(() => {
     if (planterPlants.length === 0) {
@@ -417,8 +429,8 @@ export function NewLogFlow({
   }
 
   async function uploadAndReview(batch: PendingPhoto[]) {
-    if (!plantDetail || !selectedPlant || !selectedPlanter) {
-      setFlowError("צריך לבחור אדנית וצמח לפני שמצרפים תמונה.");
+    if (!plantDetail || !selectedPlant) {
+      setFlowError("צריך לבחור צמח לפני שמצרפים תמונה.");
       clearPendingBatch(batch.map((photo) => photo.id));
       return;
     }
@@ -433,7 +445,7 @@ export function NewLogFlow({
         capture_date: logDate,
         files: batch.map((photo) => photo.file),
         plant_id: plantDetail.id,
-        planter_id: selectedPlanter.id,
+        planter_id: selectedPlant.planter_id ?? undefined,
         view_type: batch.length > 1 ? "multi" : "review",
       });
       const uploadedAnalysisId =
@@ -519,7 +531,7 @@ export function NewLogFlow({
   }
 
   async function handleContinue() {
-    if (!plantDetail || !selectedPlant || !selectedPlanter) {
+    if (!plantDetail || !selectedPlant) {
       setFlowError("צריך לבחור צמח לפני שמסיימים את הבדיקה.");
       return;
     }
@@ -582,7 +594,7 @@ export function NewLogFlow({
         await balconyApi.createWateringEvent({
           date: logDate,
           plant_id: plantDetail.id,
-          planter_id: selectedPlanter.id,
+          planter_id: selectedPlant.planter_id ?? undefined,
           daily_log_id: updatedLog.id,
           watered: true,
           until_runoff: false,
@@ -676,7 +688,7 @@ export function NewLogFlow({
 
       <section className="space-y-3">
         <p className="text-metric text-xs font-medium tracking-[0.18em] text-on-surface-muted sm:text-sm">
-          {selectedPlanter?.name ?? "בחר אדנית"} · {selectedPlant?.name_he ?? "בחר צמח"}
+          {selectedPlanter?.name ?? (selectedPlanterId === STANDALONE_PLANTER_ID ? "ללא אדנית" : "בחר אדנית")} · {selectedPlant?.name_he ?? "בחר צמח"}
         </p>
         <h1 className="font-headline text-2xl font-extrabold tracking-tight sm:text-3xl">
           בדיקה חדשה לצמח
@@ -822,6 +834,20 @@ export function NewLogFlow({
               {planter.name}
             </button>
           ))}
+          {plants.some((plant) => plant.planter_id === null) ? (
+            <button
+              className={cn(
+                "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition",
+                selectedPlanterId === STANDALONE_PLANTER_ID
+                  ? "bg-terracotta text-white shadow-paper"
+                  : "bg-surface-plain text-on-surface shadow-[inset_0_0_0_1px_rgba(225,191,180,0.45)]",
+              )}
+              onClick={() => setSelectedPlanterId(STANDALONE_PLANTER_ID)}
+              type="button"
+            >
+              ללא אדנית
+            </button>
+          ) : null}
         </div>
       </section>
 
@@ -956,7 +982,9 @@ export function NewLogFlow({
           {selectedPlant ? (
             <div className="rounded-[1.2rem] bg-surface-plain px-4 py-3 text-sm shadow-[inset_0_0_0_1px_rgba(225,191,180,0.45)]">
               <p className="font-semibold">{selectedPlant.name_he}</p>
-              <p className="mt-1 text-on-surface-muted">{selectedPlanter?.name}</p>
+              <p className="mt-1 text-on-surface-muted">
+                {selectedPlanter?.name ?? (selectedPlant.planter_name ?? "ללא אדנית")}
+              </p>
             </div>
           ) : null}
         </div>

@@ -20,7 +20,7 @@ export default async function NewLogPage({
       : null;
     const derivedPlanterId =
       resolvedParams?.planter ??
-      (initialPlantDetail ? String(initialPlantDetail.planter_id) : undefined);
+      (initialPlantDetail?.planter_id != null ? String(initialPlantDetail.planter_id) : undefined);
 
     return (
       <NewLogFlow
