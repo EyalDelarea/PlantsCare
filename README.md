@@ -28,7 +28,7 @@ cp .env.example .env
 
 2. Review `.env` and leave provider keys blank unless you actively use them.
 
-3. Set `SOURCE_OF_TRUTH_PATH` in `.env` to the absolute host path of your `BalconyPhotos` folder.
+3. Set `SOURCE_OF_TRUTH_PATH` in `.env` to the absolute host path of your `BalconyPhotos` folder (see [Source of Truth](#source-of-truth) below).
 
 4. Start the full local stack:
 
@@ -41,6 +41,84 @@ make dev
 - Frontend: [http://localhost:3000](http://localhost:3000)
 - Backend health: [http://localhost:8000/health](http://localhost:8000/health)
 - MinIO console: [http://localhost:9001](http://localhost:9001)
+
+## Source of Truth
+
+The app is seeded from a local `BalconyPhotos` folder on your machine. The app never writes to this folder — it is read-only.
+
+### Folder structure
+
+```
+BalconyPhotos/
+  plants.json          ← plant metadata, watering events, planting dates
+  אדנית 1/             ← planter folder
+    חרצית/             ← plant folder (matches folder_name in plants.json)
+      7.4/             ← date folder (day.month — year is always current)
+        photo.jpg
+      14.4/
+  אדנית 2/             ← more planters follow the same pattern
+  עץ/                  ← standalone plant (no planter wrapper)
+    7.4/
+    14.4/
+```
+
+Folders starting with `.` are ignored. Any other unexpected root folder will cause an error at seed time.
+
+### plants.json
+
+Minimal example:
+
+```json
+{
+  "balcony": { "name": "My Balcony", "location": "Tel Aviv", "orientation": "south" },
+  "planters": [
+    {
+      "folder_name": "אדנית 1",
+      "order_index": 1,
+      "location_description": null,
+      "plants": [
+        {
+          "folder_name": "חרצית",
+          "name_en": "Chrysanthemum",
+          "name_he": "חרצית",
+          "slug": "chrysanthemum-p1",
+          "species": "Chrysanthemum morifolium",
+          "position_index": 0,
+          "position_label": "ימין",
+          "planted_date": "2026-04-04",
+          "watering_events": ["2026-04-04", "2026-04-12"]
+        }
+      ]
+    }
+  ],
+  "standalone_plants": [
+    {
+      "folder_name": "עץ",
+      "name_en": "Tree", "name_he": "עץ",
+      "slug": "tree",
+      "species": "Olea europaea",
+      "position_index": 0,
+      "position_label": "מרכז",
+      "planted_date": null,
+      "watering_events": []
+    }
+  ]
+}
+```
+
+- `slug` must be unique across all plants in the file.
+- `watering_events` is a list of ISO dates (`YYYY-MM-DD`).
+- `planted_date` is ISO or `null`.
+
+### Re-seeding
+
+After editing `plants.json` or adding photos, wipe and re-seed:
+
+```bash
+docker compose exec -T backend python -m seed.seed
+```
+
+This clears all existing data and reloads from scratch.
 
 ## Local Ollama
 
