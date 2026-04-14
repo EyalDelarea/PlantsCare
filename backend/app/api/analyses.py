@@ -30,6 +30,7 @@ class AIAnalysisRead(BaseModel):
     confidence: Optional[float] = None
     follow_up_questions: list[Any] = Field(default_factory=list)
     request_better_photo: bool = False
+    observed_changes: Optional[str] = None
     created_at: datetime
 
 
@@ -56,6 +57,7 @@ def _serialize_analysis(analysis: AIAnalysis) -> AIAnalysisRead:
         confidence=analysis.confidence_score,
         follow_up_questions=follow_up_questions,
         request_better_photo=has_request_better_photo_signal(follow_up_questions),
+        observed_changes=analysis.observed_changes,
         created_at=analysis.created_at,
     )
 

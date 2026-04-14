@@ -32,6 +32,7 @@ class AIAnalysis(Base):
     requires_followup: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(32), default="pending")
     raw_response: Mapped[Optional[str]] = mapped_column(Text)
+    observed_changes: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     photos: Mapped[list["PhotoEntry"]] = relationship(secondary=analysis_photos, back_populates="analyses")
     followup_answers: Mapped[list["FollowupAnswer"]] = relationship(back_populates="analysis")

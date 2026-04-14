@@ -105,41 +105,109 @@ def _recent_followup_answers(db: Session, analysis_id: int) -> list[dict[str, st
     ]
 
 
+def _split_current_and_prior_photos(
+    db: Session,
+    analysis: AIAnalysis,
+) -> tuple[list[PhotoEntry], PhotoEntry | None]:
+    """Return (current_photos, prior_photo).
+
+    current_photos: up to 2 photos from the log associated with this analysis
+                    (or the most-recent date if no log is attached).
+    prior_photo:    the single most-recent photo from a *different* date,
+                    or None when no such photo exists.
+    """
+    log = _load_daily_log(db, analysis.daily_log_id)
+    current_date: date | None = log.date if log else None
+
+    # Collect all candidate photos for this plant, sorted newest-first.
+    all_photos: list[PhotoEntry] = (
+        db.execute(
+            select(PhotoEntry)
+            .where(PhotoEntry.plant_id == analysis.plant_id)
+            .order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc())
+        )
+        .scalars()
+        .all()
+    )
+
+    # Prefer photos explicitly linked to this analysis if they exist.
+    linked = sorted(
+        analysis.photos,
+        key=lambda p: (p.uploaded_at, p.id),
+        reverse=True,
+    )
+
+    def _photo_date(photo: PhotoEntry) -> date | None:
+        if photo.daily_log_id:
+            log_obj = db.get(DailyLog, photo.daily_log_id)
+            if log_obj:
+                return log_obj.date
+        if photo.uploaded_at:
+            return photo.uploaded_at.date()
+        return None
+
+    # Determine the "current" date bucket.
+    if current_date is None and linked:
+        current_date = _photo_date(linked[0])
+    if current_date is None and all_photos:
+        current_date = _photo_date(all_photos[0])
+
+    # Build current set: photos whose date matches current_date.
+    current_photos: list[PhotoEntry] = []
+    for photo in (linked or all_photos):
+        if _photo_date(photo) == current_date:
+            current_photos.append(photo)
+        if len(current_photos) >= 2:
+            break
+
+    # Fall back to linked/all_photos when current bucket is empty.
+    if not current_photos:
+        current_photos = (linked or all_photos)[:2]
+
+    current_ids = {p.id for p in current_photos}
+
+    # Only look for prior photos when there is a daily log to establish "current" session context.
+    prior_photo: PhotoEntry | None = None
+    if analysis.daily_log_id is not None:
+        for photo in all_photos:
+            if photo.id in current_ids:
+                continue
+            if current_date is not None and _photo_date(photo) == current_date:
+                continue
+            prior_photo = photo
+            break
+
+    return current_photos, prior_photo
+
+
 def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
     plant: Optional[Plant] = db.get(Plant, analysis.plant_id)
     if plant is None:
         raise RuntimeError(f"Plant {analysis.plant_id} not found")
 
-    photos = sorted(
-        analysis.photos,
-        key=lambda photo: (photo.uploaded_at, photo.id),
-        reverse=True,
-    )[:3]
-    if not photos:
-        photo_filters = [PhotoEntry.plant_id == analysis.plant_id]
-        if analysis.daily_log_id is not None:
-            photo_filters.append(PhotoEntry.daily_log_id == analysis.daily_log_id)
-
-        photos = (
-            db.execute(
-                select(PhotoEntry)
-                .where(*photo_filters)
-                .order_by(PhotoEntry.uploaded_at.desc(), PhotoEntry.id.desc())
-                .limit(3)
-            )
-            .scalars()
-            .all()
-        )
+    current_photos, prior_photo = _split_current_and_prior_photos(db, analysis)
 
     storage = get_storage_service()
-    image_urls: list[str] = []
-    for photo in photos:
+
+    def _url(photo: PhotoEntry) -> str | None:
         if not photo.storage_key:
-            continue
+            return None
         try:
-            image_urls.append(storage.get_presigned_url(photo.storage_key))
+            return storage.get_presigned_url(photo.storage_key)
         except Exception:
-            continue
+            return None
+
+    image_urls: list[str] = []
+    for photo in current_photos:
+        url = _url(photo)
+        if url:
+            image_urls.append(url)
+
+    prior_photo_url: str | None = None
+    if prior_photo:
+        prior_photo_url = _url(prior_photo)
+        if prior_photo_url:
+            image_urls.append(prior_photo_url)
 
     care = plant.care_profile
     log = _load_daily_log(db, analysis.daily_log_id)
@@ -155,6 +223,22 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
                 "האם הצמח חשוף לשינויי מזג אוויר חריגים?",
             ]
         }
+
+    def _photo_date_str(photo: PhotoEntry) -> str | None:
+        if photo.daily_log_id:
+            log_obj = db.get(DailyLog, photo.daily_log_id)
+            if log_obj:
+                return str(log_obj.date)
+        if photo.uploaded_at:
+            return str(photo.uploaded_at.date())
+        return None
+
+    current_photo_date: str | None = (
+        _photo_date_str(current_photos[0]) if current_photos else None
+    )
+    prior_photo_date: str | None = (
+        _photo_date_str(prior_photo) if prior_photo else None
+    )
 
     return AnalysisRequest(
         plant_slug=plant.slug,
@@ -180,6 +264,9 @@ def _build_request(db: Session, analysis: AIAnalysis) -> AnalysisRequest:
             "planted_at": str(plant.planted_at) if plant.planted_at else None,
             "plant_age": _format_age(age_days),
             "followup_answers": _recent_followup_answers(db, analysis.id),
+            "current_photo_date": current_photo_date,
+            "prior_photo_date": prior_photo_date,
+            "has_prior_photo": prior_photo is not None,
         },
     )
 
@@ -209,6 +296,7 @@ def _save_result(db: Session, analysis: AIAnalysis, result: AnalysisResult) -> N
     ]
     analysis.requires_followup = bool(result.follow_up_questions)
     analysis.raw_response = result.raw_response
+    analysis.observed_changes = result.observed_changes
     analysis.status = "done"
 
     today = date.today()

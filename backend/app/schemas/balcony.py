@@ -95,6 +95,7 @@ class PlantDetailRead(PlantRead):
     recommended_action: Optional[str] = None
     confidence: Optional[float] = None
     uncertainty: Optional[str] = None
+    observed_changes: Optional[str] = None
     follow_up_questions: list[str] = Field(default_factory=list)
     request_better_photo: bool = False
     care_profile: Optional[CareProfileRead] = None

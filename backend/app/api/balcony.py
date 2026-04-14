@@ -298,6 +298,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
             "recommended_action": analysis.recommended_action if analysis else None,
             "confidence": analysis.confidence_score if analysis else None,
             "uncertainty": analysis.uncertainty if analysis else None,
+            "observed_changes": analysis.observed_changes if analysis else None,
             "follow_up_questions": _normalize_follow_up_questions(follow_up_questions),
             "request_better_photo": has_request_better_photo_signal(follow_up_questions),
             "care_profile": (
