@@ -28,7 +28,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Require screenshots for frontend changes
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const { data: files } = await github.rest.pulls.listFiles({
