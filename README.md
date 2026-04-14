@@ -28,13 +28,15 @@ cp .env.example .env
 
 2. Review `.env` and leave provider keys blank unless you actively use them.
 
-3. Start the full local stack:
+3. Set `SOURCE_OF_TRUTH_PATH` in `.env` to the absolute host path of your `BalconyPhotos` folder.
+
+4. Start the full local stack:
 
 ```bash
 make dev
 ```
 
-4. Open:
+5. Open:
 
 - Frontend: [http://localhost:3000](http://localhost:3000)
 - Backend health: [http://localhost:8000/health](http://localhost:8000/health)

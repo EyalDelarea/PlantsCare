@@ -8,6 +8,21 @@ cd "$ROOT_DIR"
 # shellcheck source=./lib/frontend-deps.sh
 source "$ROOT_DIR/scripts/lib/frontend-deps.sh"
 
+source_of_truth_ready() {
+  docker compose exec -T backend sh -lc 'test -f "${SOURCE_OF_TRUTH_PATH}/plants.json"'
+}
+
+print_source_of_truth_help() {
+  cat >&2 <<'EOF'
+SOURCE_OF_TRUTH_PATH is not configured with a valid BalconyPhotos folder.
+
+Create a local `.env` from `.env.example` and set:
+  SOURCE_OF_TRUTH_PATH=/absolute/path/to/BalconyPhotos
+
+The folder must contain `plants.json` at its root.
+EOF
+}
+
 echo "[1/5] Starting required services..."
 docker compose up -d postgres minio backend >/dev/null
 
@@ -40,6 +55,10 @@ except StorageError as exc:
 PY
 
 echo "[4/5] Resetting database data from SOURCE_OF_TRUTH_PATH..."
+if ! source_of_truth_ready; then
+  print_source_of_truth_help
+  exit 1
+fi
 docker compose exec -T backend python -m seed.seed >/dev/null
 
 echo "[5/5] Clearing frontend cache volumes..."
