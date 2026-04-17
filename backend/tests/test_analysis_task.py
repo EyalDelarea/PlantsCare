@@ -491,15 +491,14 @@ def test_soft_time_limit_sets_error_status(db, monkeypatch):
     from celery.exceptions import SoftTimeLimitExceeded
 
     _patch_task_runtime(monkeypatch, db)
-
     analysis = _make_analysis(db)
 
-    def raise_soft_limit(*args, **kwargs):
-        raise SoftTimeLimitExceeded()
+    with patch("app.tasks.analysis.AnalysisService") as mock_service_cls:
+        mock_service = MagicMock()
+        mock_service_cls.return_value = mock_service
+        mock_service.analyze.side_effect = SoftTimeLimitExceeded()
 
-    monkeypatch.setattr("app.tasks.analysis.AnalysisService.analyze", raise_soft_limit)
-
-    run_analysis(analysis.id)
+        run_analysis(analysis.id)
 
     db.refresh(analysis)
     assert analysis.status == "error"
