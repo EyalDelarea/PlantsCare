@@ -8,6 +8,18 @@ Small local Flask app for managing the `BalconyPhotos` source of truth without t
 - Uses `BalconyPhotos/.staging/` as a safe holding area for uploaded photos
 - Lets you assign staged photos to existing plants before copying them into `{planter}/{plant}/{date}/`
 - Adds new plant folders and appends matching entries to `plants.json`
+- Logs watering events directly to `plants.json` so they survive a database reseed
+
+## Watering events
+
+Since the seed script (`backend/seed/loader.py`) wipes and rebuilds the database from `plants.json` on every run, watering events recorded only in the database are lost after a reseed. The correct way to record a watering is through the **Log Watering** panel in this tool — it appends the date to each selected plant's `watering_events` array in `plants.json` and atomically rewrites the file.
+
+Flow:
+1. Open the tool at [http://localhost:5001](http://localhost:5001)
+2. Pick a date in the **Log Watering** panel
+3. Check the plants that were watered
+4. Click **Log Watering**
+5. Reseed when ready: `docker compose exec -T backend python -m seed.seed`
 
 ## Setup
 

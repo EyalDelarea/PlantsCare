@@ -44,7 +44,7 @@ make dev
 
 ## Source of Truth
 
-The app is seeded from a local `BalconyPhotos` folder on your machine. The app never writes to this folder — it is read-only.
+The app is seeded from a local `BalconyPhotos` folder on your machine. The main app reads this folder — it never writes to it. Use the [SOT Manager tool](#sot-manager-tool) to make changes.
 
 ### Folder structure
 
@@ -119,6 +119,16 @@ docker compose exec -T backend python -m seed.seed
 ```
 
 This clears all existing data and reloads from scratch.
+
+## SOT Manager Tool
+
+`tools/sot-manager/` is a standalone Flask app (port 5001) for editing `BalconyPhotos/` without touching the main app or its database. Use it to:
+
+- **Upload photos** — stages them safely in `.staging/`, then lets you assign and confirm them to the right plant/date folder
+- **Add plants** — creates the folder and appends the entry to `plants.json` in one step
+- **Log watering events** — appends dates to `plants.json` so they persist across reseeds (events stored only in Postgres are wiped on every seed run)
+
+See [`tools/sot-manager/README.md`](tools/sot-manager/README.md) for setup and usage.
 
 ## Local Ollama
 
