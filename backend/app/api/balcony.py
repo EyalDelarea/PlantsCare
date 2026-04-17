@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.api.analyses import AIAnalysisRead, _serialize_analysis
 from app.deps import get_db
 from app.models import AIAnalysis, Balcony, DailyLog, PhotoEntry, Plant, PlantStatusHistory, Planter, WateringEvent
 from app.schemas import (
@@ -419,6 +420,23 @@ def read_plant_gallery(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
     entries = _latest_photo_entries(db, plant.id, limit=limit, offset=offset)
     return [entry for photo in entries if (entry := _gallery_entry(photo)) is not None]
+
+
+@router.get("/plants/{slug}/analyses", response_model=list[AIAnalysisRead])
+def read_plant_analyses(slug: str, db: Session = Depends(get_db)) -> list[AIAnalysisRead]:
+    plant = _load_plant(db, slug)
+    if plant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+    analyses = list(
+        db.execute(
+            select(AIAnalysis)
+            .where(AIAnalysis.plant_id == plant.id)
+            .order_by(AIAnalysis.created_at.desc(), AIAnalysis.id.desc())
+        )
+        .scalars()
+        .all()
+    )
+    return [_serialize_analysis(a) for a in analyses]
 
 
 @router.patch("/plants/{slug}", response_model=PlantDetailRead)

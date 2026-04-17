@@ -478,3 +478,43 @@ def test_patch_plant_rejects_future_planted_at(client, db):
 
     assert response.status_code == 422
     assert response.json()["detail"] == "Plant start date cannot be in the future"
+
+
+def test_get_plant_analyses_returns_list(client, db):
+    from app.models import AIAnalysis, Balcony, Plant, Planter, User
+
+    user = User(username="u_analyses", hashed_password="x")
+    db.add(user)
+    db.flush()
+    balcony = Balcony(name="B", location="TLV", orientation="S", user_id=user.id)
+    db.add(balcony)
+    db.flush()
+    planter = Planter(balcony_id=balcony.id, name="P", order_index=0)
+    db.add(planter)
+    db.flush()
+    plant = Plant(
+        slug="test-analyses-plant",
+        planter_id=planter.id,
+        position_index=0,
+        position_label="ימין",
+        name_en="T",
+        name_he="ט",
+        species="S",
+    )
+    db.add(plant)
+    db.flush()
+
+    for s in ("done", "error", "pending"):
+        db.add(AIAnalysis(plant_id=plant.id, planter_id=planter.id, status=s))
+    db.commit()
+
+    resp = client.get("/api/plants/test-analyses-plant/analyses")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) == 3
+    assert {item["status"] for item in data} == {"done", "error", "pending"}
+
+
+def test_get_plant_analyses_returns_404_for_unknown_plant(client, db):
+    resp = client.get("/api/plants/no-such-plant/analyses")
+    assert resp.status_code == 404
