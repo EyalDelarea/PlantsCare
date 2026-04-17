@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AICardHeader } from "@/components/plants/ai-card-header";
+import { AnalyseButton } from "@/components/plants/analyse-button";
 import { CareTimeline } from "@/components/plants/care-timeline";
 import { PhotoTimeline } from "@/components/plants/photo-lightbox";
 import { PlantedAtEditor } from "@/components/plants/planted-at-editor";
@@ -124,13 +125,16 @@ export default async function PlantDetailPage({
             </section>
 
             <section className="rounded-[1.4rem] border border-tertiary/20 bg-tertiary/10 p-4 shadow-paper backdrop-blur sm:rounded-[2rem] sm:p-6">
-              <div className="flex flex-wrap items-start gap-3">
-                <Icon className="text-tertiary" filled name="auto_awesome" />
-                <h2 className="font-headline text-xl font-extrabold text-caution sm:text-2xl">כרטיס בריאות AI</h2>
-                <AICardHeader
-                  analysisId={plant.analysis_id ?? null}
-                  initialStatus={plant.analysis_status ?? null}
-                />
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-wrap items-start gap-3">
+                  <Icon className="text-tertiary" filled name="auto_awesome" />
+                  <h2 className="font-headline text-xl font-extrabold text-caution sm:text-2xl">כרטיס בריאות AI</h2>
+                  <AICardHeader
+                    analysisId={plant.analysis_id ?? null}
+                    initialStatus={plant.analysis_status ?? null}
+                  />
+                </div>
+                <AnalyseButton plantSlug={plant.slug} />
               </div>
 
               <div className="mt-5 space-y-5">

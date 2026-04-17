@@ -445,6 +445,58 @@ def update_plant(slug: str, payload: PlantUpdate, db: Session = Depends(get_db))
     return _build_plant_detail(db, refreshed)
 
 
+@router.post("/plants/{slug}/analyse")
+def analyse_plant(slug: str, db: Session = Depends(get_db)) -> list[dict]:
+    from app.tasks.analysis import run_analysis as _run_analysis
+    from app.models import AIAnalysis as _AIAnalysis
+
+    plant = _load_plant(db, slug)
+    if plant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+
+    log_ids: list[int | None] = list(
+        db.execute(
+            select(PhotoEntry.daily_log_id)
+            .where(PhotoEntry.plant_id == plant.id)
+            .distinct()
+            .order_by(PhotoEntry.daily_log_id.asc().nullsfirst())
+        ).scalars().all()
+    )
+
+    if not log_ids:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="No photos found for this plant")
+
+    results = []
+    for i, log_id in enumerate(log_ids):
+        existing = db.execute(
+            select(_AIAnalysis)
+            .where(_AIAnalysis.plant_id == plant.id, _AIAnalysis.daily_log_id == log_id)
+            .order_by(_AIAnalysis.id.desc())
+        ).scalars().first()
+
+        if existing is None:
+            analysis = _AIAnalysis(
+                plant_id=plant.id,
+                planter_id=plant.planter_id,
+                daily_log_id=log_id,
+                status="pending",
+                raw_response=None,
+            )
+            db.add(analysis)
+            db.flush()
+        else:
+            analysis = existing
+            analysis.status = "pending"
+            analysis.raw_response = None
+
+        db.commit()
+        db.refresh(analysis)
+        _run_analysis.apply_async(args=[analysis.id], countdown=i * 10)
+        results.append({"analysis_id": analysis.id, "plant_id": plant.id, "log_id": log_id})
+
+    return results
+
+
 @router.get("/plants/{slug}/status-history", response_model=list[PlantStatusHistoryRead])
 def read_plant_status_history(slug: str, db: Session = Depends(get_db)) -> list[PlantStatusHistoryRead]:
     plant = db.execute(select(Plant).where(Plant.slug == slug)).scalars().first()
