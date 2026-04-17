@@ -110,7 +110,7 @@ export default async function PlantDetailPage({
                   פתח השוואה
                 </Link>
               </div>
-              <PhotoTimeline photos={sortedGallery} plantName={plant.name_he} />
+              <PhotoTimeline photos={sortedGallery} plantName={plant.name_he} plantSlug={plant.slug} />
             </section>
 
           </div>

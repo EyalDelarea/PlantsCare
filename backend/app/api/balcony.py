@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -151,12 +151,13 @@ def _latest_check_date(db: Session, plant_id: int) -> date | None:
     return photo.capture_date or photo.uploaded_at.date()
 
 
-def _latest_photo_entries(db: Session, plant_id: int, limit: int = 3) -> list[PhotoEntry]:
+def _latest_photo_entries(db: Session, plant_id: int, limit: int = 20, offset: int = 0) -> list[PhotoEntry]:
     return list(
         db.execute(
             select(PhotoEntry)
             .where(PhotoEntry.plant_id == plant_id)
             .order_by(PhotoEntry.capture_date.desc().nullslast(), PhotoEntry.id.desc())
+            .offset(offset)
             .limit(limit)
         )
         .scalars()
@@ -262,7 +263,7 @@ def _build_plant_detail(db: Session, plant: Plant) -> PlantDetailRead:
     analysis = _latest_analysis(db, plant.id)
     latest_daily_log = _latest_daily_log(db, plant.id)
     status_entry = _latest_status(db, plant.id)
-    photo_entries = _latest_photo_entries(db, plant.id, limit=3)
+    photo_entries = _latest_photo_entries(db, plant.id, limit=20)
     timeline = [
         PlantStatusHistoryRead.model_validate(entry)
         for entry in db.execute(
@@ -404,6 +405,20 @@ def read_plant(slug: str, db: Session = Depends(get_db)) -> PlantDetailRead:
     if plant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
     return _build_plant_detail(db, plant)
+
+
+@router.get("/plants/{slug}/gallery", response_model=list[PlantGalleryEntryRead])
+def read_plant_gallery(
+    slug: str,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> list[PlantGalleryEntryRead]:
+    plant = _load_plant(db, slug)
+    if plant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
+    entries = _latest_photo_entries(db, plant.id, limit=limit, offset=offset)
+    return [entry for photo in entries if (entry := _gallery_entry(photo)) is not None]
 
 
 @router.patch("/plants/{slug}", response_model=PlantDetailRead)

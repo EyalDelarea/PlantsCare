@@ -7,6 +7,7 @@ import type {
   FollowupAnswerCreate,
   HeatWaveSettings,
   PlantDetailRead,
+  PlantGalleryEntryRead,
   PlantRead,
   PlantStatusHistoryRead,
   PlantUpdate,
@@ -117,6 +118,8 @@ export const balconyApi = {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
+  getPlantGallery: (slug: string, offset: number, limit = 20) =>
+    apiFetch<PlantGalleryEntryRead[]>(`/plants/${slug}/gallery?offset=${offset}&limit=${limit}`),
   getPlantStatusHistory: (slug: string) =>
     apiFetch<PlantStatusHistoryRead[]>(`/plants/${slug}/status-history`),
   getAnalysis: (analysisId: number) =>

@@ -6,11 +6,24 @@ import { formatPhotoDateLabel } from "@/lib/utils"
 import { balconyApi } from "@/lib/api"
 import { Icon } from "@/components/ui/icon"
 
-export function PhotoTimeline({ photos, plantName }: { photos: PlantGalleryEntryRead[]; plantName: string }) {
+export function PhotoTimeline({ photos, plantName, plantSlug }: { photos: PlantGalleryEntryRead[]; plantName: string; plantSlug: string }) {
   const [photoList, setPhotoList] = useState(photos)
   const [open, setOpen] = useState<PlantGalleryEntryRead | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(photos.length === 20)
   const router = useRouter()
+
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const next = await balconyApi.getPlantGallery(plantSlug, photoList.length, 20)
+      setPhotoList((prev) => [...prev, ...next])
+      if (next.length < 20) setHasMore(false)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   return (
     <>
@@ -34,6 +47,19 @@ export function PhotoTimeline({ photos, plantName }: { photos: PlantGalleryEntry
           </button>
         ))}
       </div>
+
+      {hasMore && (
+        <div className="mt-3 flex justify-center">
+          <button
+            className="text-sm font-semibold text-primary disabled:opacity-50"
+            disabled={loadingMore}
+            onClick={loadMore}
+            type="button"
+          >
+            {loadingMore ? "טוען..." : "טען עוד"}
+          </button>
+        </div>
+      )}
 
       {open && (
         <div
