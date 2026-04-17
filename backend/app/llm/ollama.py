@@ -45,11 +45,12 @@ class OllamaAdapter:
         payload = self._build_payload(request)
 
         try:
-            with httpx.Client(timeout=120) as client:
+            timeout = httpx.Timeout(connect=30.0, read=600.0, write=30.0, pool=30.0)
+            with httpx.Client(timeout=timeout) as client:
                 response = client.post(
                     f"{self.base_url}/api/chat",
                     json=payload,
-                    timeout=120,
+                    timeout=timeout,
                 )
                 try:
                     response.raise_for_status()
