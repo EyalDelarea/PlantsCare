@@ -120,6 +120,8 @@ export const balconyApi = {
     }),
   getPlantGallery: (slug: string, offset: number, limit = 20) =>
     apiFetch<PlantGalleryEntryRead[]>(`/plants/${slug}/gallery?offset=${offset}&limit=${limit}`),
+  getPlantAnalyses: (slug: string) =>
+    apiFetch<AIAnalysisRead[]>(`/plants/${slug}/analyses`),
   analyseAllPhotos: (slug: string) =>
     apiRequest<Array<{ analysis_id: number; plant_id: number; log_id: number | null }>>(
       `/plants/${slug}/analyse`,

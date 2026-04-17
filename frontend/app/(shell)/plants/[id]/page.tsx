@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AICardHeader } from "@/components/plants/ai-card-header";
 import { AnalyseButton } from "@/components/plants/analyse-button";
+import { AnalysisHistoryPanel } from "@/components/plants/analysis-history-panel";
 import { CareTimeline } from "@/components/plants/care-timeline";
 import { PhotoTimeline } from "@/components/plants/photo-lightbox";
 import { PlantedAtEditor } from "@/components/plants/planted-at-editor";
@@ -26,7 +27,10 @@ export default async function PlantDetailPage({
 }) {
   const { id } = await params;
   try {
-    const plant = await balconyApi.getPlant(id);
+    const [plant, allAnalyses] = await Promise.all([
+      balconyApi.getPlant(id),
+      balconyApi.getPlantAnalyses(id).catch(() => []),
+    ]);
 
     const planter = plant.planter;
     const captureHref = planter
@@ -201,6 +205,8 @@ export default async function PlantDetailPage({
                 </div>
               </div>
             </section>
+
+            <AnalysisHistoryPanel plantSlug={plant.slug} initialAnalyses={allAnalyses} />
 
             <section className="rounded-[1.4rem] bg-surface-low p-4 shadow-paper sm:rounded-[2rem] sm:p-6">
               <h2 className="font-headline text-xl font-extrabold sm:text-2xl">טיפול ומדדים</h2>
