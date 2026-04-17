@@ -50,4 +50,6 @@ else:
         enable_utc=False,
         task_track_started=True,
         broker_connection_retry_on_startup=True,
+        task_soft_time_limit=600,
+        task_time_limit=660,
     )

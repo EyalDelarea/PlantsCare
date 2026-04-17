@@ -328,6 +328,11 @@ def _save_result(db: Session, analysis: AIAnalysis, result: AnalysisResult) -> N
 
 @celery_app.task(name="app.tasks.analysis.run_analysis")
 def run_analysis(analysis_id: int) -> None:
+    try:
+        from celery.exceptions import SoftTimeLimitExceeded as _SoftTimeLimitExceeded
+    except ImportError:
+        _SoftTimeLimitExceeded = None  # type: ignore[assignment,misc]
+
     with SessionLocal() as db:
         analysis: Optional[AIAnalysis] = db.get(AIAnalysis, analysis_id)
         if analysis is None:
@@ -347,5 +352,8 @@ def run_analysis(analysis_id: int) -> None:
             if failed_analysis is None:
                 return
             failed_analysis.status = "error"
-            failed_analysis.raw_response = str(exc)
+            if _SoftTimeLimitExceeded is not None and isinstance(exc, _SoftTimeLimitExceeded):
+                failed_analysis.raw_response = "SoftTimeLimitExceeded: task exceeded time limit"
+            else:
+                failed_analysis.raw_response = str(exc)
             db.commit()

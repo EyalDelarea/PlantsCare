@@ -485,3 +485,23 @@ def test_run_analysis_includes_followup_answers_context(db, monkeypatch):
         {"question": "האם המצע יבש?", "answer": "כן"},
         {"question": "האם זה השתפר מהבוקר?", "answer": "לא"},
     ]
+
+
+def test_soft_time_limit_sets_error_status(db, monkeypatch):
+    from celery.exceptions import SoftTimeLimitExceeded
+
+    _patch_task_runtime(monkeypatch, db)
+
+    analysis = _make_analysis(db)
+
+    def raise_soft_limit(*args, **kwargs):
+        raise SoftTimeLimitExceeded()
+
+    monkeypatch.setattr("app.tasks.analysis.AnalysisService.analyze", raise_soft_limit)
+
+    run_analysis(analysis.id)
+
+    db.refresh(analysis)
+    assert analysis.status == "error"
+    assert analysis.raw_response is not None
+    assert "time" in analysis.raw_response.lower()
