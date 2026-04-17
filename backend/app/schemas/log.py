@@ -35,7 +35,7 @@ class LogPlantRead(APIModel):
     slug: str
     name_he: str
     name_en: str
-    planter_id: int
+    planter_id: Optional[int] = None
     planter_name: Optional[str] = None
     position_index: int
     position_label: str

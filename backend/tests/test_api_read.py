@@ -340,6 +340,37 @@ def test_get_plants_returns_sorted_summaries(client, db):
     assert body[0]["location"] == "אדנית 1 · עמדה ימין"
 
 
+def test_get_plants_includes_standalone_plants(client, db):
+    seed_contract_data(db)
+    spider_profile = db.query(CareProfile).filter_by(species="Chlorophytum comosum").one()
+    standalone = Plant(
+        slug="standalone-tree",
+        planter_id=None,
+        position_index=0,
+        position_label="מרכז",
+        name_en="Tree",
+        name_he="עץ",
+        species="Chlorophytum comosum",
+        care_profile_id=spider_profile.id,
+        toxicity_warning=None,
+        active=True,
+        ai_monitoring_rules={},
+        soil_moisture_pct=None,
+        sun_hours=None,
+    )
+    db.add(standalone)
+    db.commit()
+
+    response = client.get("/api/plants")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body[-1]["slug"] == "standalone-tree"
+    assert body[-1]["planter_id"] is None
+    assert body[-1]["planter_name"] is None
+    assert body[-1]["location"] == "ללא אדנית · עמדה מרכז"
+
+
 def test_plant_read_includes_last_checked_at(client, db):
     seeds = seed_contract_data(db)
 

@@ -70,7 +70,7 @@ def _resolve_plant_with_planter(
     *,
     plant_id: int,
     planter_id: int | None,
-) -> tuple[Plant, int]:
+) -> tuple[Plant, int | None]:
     plant = db.execute(
         select(Plant).options(selectinload(Plant.planter)).where(Plant.id == plant_id)
     ).scalars().first()
@@ -93,7 +93,7 @@ def _resolve_log_with_plant(
     daily_log_id: int,
     plant_id: int,
     planter_id: int | None,
-) -> tuple[DailyLog, Plant, int]:
+) -> tuple[DailyLog, Plant, int | None]:
     log = db.execute(
         select(DailyLog)
         .where(DailyLog.id == daily_log_id)
@@ -145,7 +145,7 @@ def _upsert_initial_review(
     *,
     log: DailyLog,
     plant: Plant,
-    planter_id: int,
+    planter_id: int | None,
     capture_date: date | None,
     photo_count: int,
 ) -> None:

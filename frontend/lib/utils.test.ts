@@ -37,6 +37,6 @@ describe("utils", () => {
     expect(routeSection("/compare?plant=white-chrysanthemum")).toBe("compare");
     expect(routeSection("/plants/white-chrysanthemum")).toBe("plants");
     expect(routeSection("/dashboard")).toBe("dashboard");
-    expect(routeSection("/import")).toBe("import");
+    expect(routeSection("/settings")).toBe("settings");
   });
 });

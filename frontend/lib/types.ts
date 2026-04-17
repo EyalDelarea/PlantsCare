@@ -62,7 +62,7 @@ export interface PlantGalleryEntryRead {
 export interface PlantRead {
   id: number;
   slug: string;
-  planter_id: number;
+  planter_id: number | null;
   planter_name: string | null;
   position_index: number;
   position_label: string;
@@ -168,7 +168,7 @@ export interface LogPlantRead {
   slug: string;
   name_he: string;
   name_en: string;
-  planter_id: number;
+  planter_id: number | null;
   planter_name: string | null;
   position_index: number;
   position_label: string;
@@ -274,27 +274,4 @@ export interface SystemSettings {
 
 export interface HeatWaveSettings {
   heat_wave_active: boolean;
-}
-
-// ── Historical Import ──────────────────────────────────────────────────
-
-export type PhotoImportStatus = "idle" | "uploading" | "done" | "error";
-
-export interface ImportPhotoState {
-  id: string;           // client-side uuid for React keys
-  file: File;
-  previewUrl: string;
-  plantId: number | null;
-  status: PhotoImportStatus;
-  errorMessage: string | null;
-  photoEntryId: number | null;
-}
-
-export interface DayBucketData {
-  date: string;         // YYYY-MM-DD, user-editable
-  photos: ImportPhotoState[];
-  wateredPlantIds: Set<number>;
-  notes: string;
-  logId: number | null; // set after log is created
-  logError: string | null;
 }

@@ -21,7 +21,8 @@ FastAPI backend for the Balcony dashboard. It provides balcony data, logs, water
 - `app/tasks/`: Celery tasks for thumbnails and analysis
 - `app/llm/`: provider adapters and prompt parsing
 - `app/services/storage.py`: MinIO/S3 wrapper
-- `seed/seed.py`: fixed balcony seed data
+- `seed/seed.py`: source-of-truth seed driver
+- `seed/loader.py`: parses `plants.json`, walks the folder tree, and uploads photos to MinIO
 
 ## API Surface In Use
 
@@ -64,7 +65,13 @@ Apply migrations:
 alembic upgrade head
 ```
 
-Seed the fixed balcony layout:
+Set the source-of-truth path first:
+
+```bash
+export SOURCE_OF_TRUTH_PATH=/Users/youruser/Desktop/BalconyPhotos
+```
+
+Then seed from the local folder structure:
 
 ```bash
 python -m seed.seed
@@ -74,11 +81,13 @@ The local seed credentials are configurable through environment variables:
 
 - `SEED_USERNAME`
 - `SEED_PASSWORD`
+- `SOURCE_OF_TRUTH_PATH`
 
 Defaults from the repo template are:
 
 - `admin`
 - `balcony123`
+- `/Users/youruser/Desktop/BalconyPhotos` (example only; set your own local path)
 
 ## Tests
 

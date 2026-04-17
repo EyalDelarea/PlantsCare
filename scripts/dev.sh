@@ -8,6 +8,21 @@ cd "$ROOT_DIR"
 # shellcheck source=./lib/frontend-deps.sh
 source "$ROOT_DIR/scripts/lib/frontend-deps.sh"
 
+source_of_truth_ready() {
+  docker compose exec -T backend sh -lc 'test -f "${SOURCE_OF_TRUTH_PATH}/plants.json"'
+}
+
+print_source_of_truth_help() {
+  cat >&2 <<'EOF'
+SOURCE_OF_TRUTH_PATH is not configured with a valid BalconyPhotos folder.
+
+Create a local `.env` from `.env.example` and set:
+  SOURCE_OF_TRUTH_PATH=/absolute/path/to/BalconyPhotos
+
+The folder must contain `plants.json` at its root.
+EOF
+}
+
 compose_service_running() {
   local service="$1"
   docker compose ps --status running --services 2>/dev/null | grep -qx "$service"
@@ -89,7 +104,11 @@ PY
 PLANT_COUNT="$(printf '%s\n' "$PLANT_COUNT" | tr -d '\r' | tail -n 1)"
 
 if [ "$PLANT_COUNT" = "0" ]; then
-  echo "[5/6] No plants found. Seeding the fixed balcony layout..."
+  if ! source_of_truth_ready; then
+    print_source_of_truth_help
+    exit 1
+  fi
+  echo "[5/6] No plants found. Seeding from SOURCE_OF_TRUTH_PATH..."
   docker compose exec -T backend python -m seed.seed
 else
   echo "[5/6] Existing balcony data found. Skipping destructive reseed."
