@@ -5,7 +5,7 @@ Small local Flask app for managing the `BalconyPhotos` source of truth without t
 ## What it does
 
 - Creates a full zip backup of the source-of-truth folder when a session starts
-- Uses `BalconyPhotos/staging/` as a safe holding area for uploaded photos
+- Uses `BalconyPhotos/.staging/` as a safe holding area for uploaded photos
 - Lets you assign staged photos to existing plants before copying them into `{planter}/{plant}/{date}/`
 - Adds new plant folders and appends matching entries to `plants.json`
 
@@ -39,4 +39,4 @@ Small local Flask app for managing the `BalconyPhotos` source of truth without t
 - `plants.json` must already exist under `SOURCE_OF_TRUTH_PATH`
 - Backups are written next to the source root as `<SOURCE_ROOT_NAME>_backups/backup_YYYYMMDD_HHMMSS.zip`
 - Duplicate target filenames are preserved by adding a numeric suffix instead of overwriting
-- Clicking **Cancel and Clear Staging** only clears `staging/`; it never touches real plant/date folders
+- Clicking **Cancel and Clear Staging** only clears `.staging/`; it never touches real plant/date folders

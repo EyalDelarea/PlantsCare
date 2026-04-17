@@ -89,7 +89,7 @@ def get_backup_root(source_root: Path) -> Path:
 
 
 def get_staging_root(source_root: Path) -> Path:
-    return source_root / "staging"
+    return source_root / ".staging"
 
 
 def get_manifest_path(source_root: Path) -> Path:
