@@ -141,6 +141,7 @@ jobs:
       SECRET_KEY: ci-secret
       SEED_USERNAME: admin
       SEED_PASSWORD: balcony123
+      SOURCE_OF_TRUTH_PATH: ${{ github.workspace }}/.ci-source-of-truth
 
     steps:
       - name: Checkout
@@ -148,8 +149,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Start PostgreSQL
-        run: docker compose up -d postgres
+      - name: Start PostgreSQL and MinIO
+        run: docker compose up -d postgres minio
 
       - name: Wait for PostgreSQL
         run: |
@@ -199,7 +200,7 @@ jobs:
               }
               assert counts == {
                   "balconies": 1,
-                  "planters": 5,
+                  "planters": 4,
                   "plants": 14,
                   "daily_logs": 0,
                   "photo_entries": 0,
@@ -231,6 +232,7 @@ jobs:
       BACKEND_URL: http://127.0.0.1:18000
       NEXT_PUBLIC_API_URL: http://127.0.0.1:18000
       PLAYWRIGHT_BASE_URL: http://127.0.0.1:13000
+      SOURCE_OF_TRUTH_PATH: ${{ github.workspace }}/.ci-source-of-truth
 
     steps:
       - name: Checkout
@@ -238,8 +240,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Start PostgreSQL
-        run: docker compose up -d postgres
+      - name: Start PostgreSQL and MinIO
+        run: docker compose up -d postgres minio
 
       - name: Wait for PostgreSQL
         run: |

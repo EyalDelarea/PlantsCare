@@ -1,0 +1,193 @@
+{
+  "balcony": {
+    "name": "My Balcony",
+    "location": "Tel Aviv",
+    "orientation": "south"
+  },
+  "planters": [
+    {
+      "folder_name": "אדנית 1",
+      "order_index": 1,
+      "location_description": null,
+      "plants": [
+        {
+          "folder_name": "חרצית",
+          "name_en": "Chrysanthemum",
+          "name_he": "חרצית",
+          "slug": "chrysanthemum-p1",
+          "species": "Chrysanthemum morifolium",
+          "position_index": 0,
+          "position_label": "ימין",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "ירקה",
+          "name_en": "Geranium",
+          "name_he": "ירקה",
+          "slug": "geranium-p1",
+          "species": "Pelargonium",
+          "position_index": 1,
+          "position_label": "מרכז",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "כובע הנזיר",
+          "name_en": "Nasturtium",
+          "name_he": "כובע הנזיר",
+          "slug": "nasturtium-p1",
+          "species": "Tropaeolum majus",
+          "position_index": 2,
+          "position_label": "שמאל",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        }
+      ]
+    },
+    {
+      "folder_name": "אדנית 2",
+      "order_index": 2,
+      "location_description": null,
+      "plants": [
+        {
+          "folder_name": "הדס",
+          "name_en": "Myrtle",
+          "name_he": "הדס",
+          "slug": "myrtle-p2",
+          "species": "Myrtus communis",
+          "position_index": 0,
+          "position_label": "ימין",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "ירקה",
+          "name_en": "Geranium",
+          "name_he": "ירקה",
+          "slug": "geranium-p2",
+          "species": "Pelargonium",
+          "position_index": 1,
+          "position_label": "מרכז",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "סוזי שחורה",
+          "name_en": "Black-eyed Susan",
+          "name_he": "סוזי שחורה",
+          "slug": "black-eyed-susan-p2",
+          "species": "Thunbergia alata",
+          "position_index": 2,
+          "position_label": "שמאל",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        }
+      ]
+    },
+    {
+      "folder_name": "אדנית 3",
+      "order_index": 3,
+      "location_description": null,
+      "plants": [
+        {
+          "folder_name": "דיכונדרה ירוקה",
+          "name_en": "Dichondra Green",
+          "name_he": "דיכונדרה ירוקה",
+          "slug": "dichondra-green-p3",
+          "species": "Dichondra repens",
+          "position_index": 0,
+          "position_label": "ימין",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "דיכונדרה כסופה",
+          "name_en": "Dichondra Silver Falls",
+          "name_he": "דיכונדרה כסופה",
+          "slug": "dichondra-silver-p3",
+          "species": "Dichondra argentea",
+          "position_index": 1,
+          "position_label": "מרכז",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "פיטוספורום יפני",
+          "name_en": "Japanese Pittosporum",
+          "name_he": "פיטוספורום יפני",
+          "slug": "pittosporum-p3",
+          "species": "Pittosporum tobira",
+          "position_index": 2,
+          "position_label": "שמאל",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        }
+      ]
+    },
+    {
+      "folder_name": "אדנית 4",
+      "order_index": 4,
+      "location_description": null,
+      "plants": [
+        {
+          "folder_name": "דיכונדרה כסופה",
+          "name_en": "Dichondra Silver Falls",
+          "name_he": "דיכונדרה כסופה",
+          "slug": "dichondra-silver-p4",
+          "species": "Dichondra argentea",
+          "position_index": 0,
+          "position_label": "ימין",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "הדס",
+          "name_en": "Myrtle",
+          "name_he": "הדס",
+          "slug": "myrtle-p4",
+          "species": "Myrtus communis",
+          "position_index": 1,
+          "position_label": "מרכז-ימין",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "חרצית צבעונית",
+          "name_en": "Colorful Chrysanthemum",
+          "name_he": "חרצית צבעונית",
+          "slug": "chrysanthemum-colorful-p4",
+          "species": "Chrysanthemum morifolium",
+          "position_index": 2,
+          "position_label": "מרכז-שמאל",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        },
+        {
+          "folder_name": "סוזי שחורת העין",
+          "name_en": "Black-eyed Susan",
+          "name_he": "סוזי שחורת העין",
+          "slug": "black-eyed-susan-p4",
+          "species": "Thunbergia alata",
+          "position_index": 3,
+          "position_label": "שמאל",
+          "planted_date": "2026-04-04",
+          "watering_events": []
+        }
+      ]
+    }
+  ],
+  "standalone_plants": [
+    {
+      "folder_name": "עץ",
+      "name_en": "Tree",
+      "name_he": "עץ",
+      "slug": "tree",
+      "species": "Olea europaea",
+      "position_index": 0,
+      "position_label": "מרכז",
+      "planted_date": null,
+      "watering_events": []
+    }
+  ]
+}
