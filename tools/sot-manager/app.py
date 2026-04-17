@@ -440,6 +440,23 @@ def validate_slug(slug: str) -> bool:
     return bool(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug))
 
 
+def add_watering_event_to_payload(payload: dict[str, Any], *, slugs: list[str], iso_date: str) -> None:
+    slug_set = set(slugs)
+    all_plants = [
+        plant
+        for planter in payload.get("planters", [])
+        for plant in planter.get("plants", [])
+    ] + payload.get("standalone_plants", [])
+
+    for plant in all_plants:
+        if plant.get("slug") not in slug_set:
+            continue
+        events: list[str] = plant.setdefault("watering_events", [])
+        if iso_date not in events:
+            events.append(iso_date)
+            events.sort()
+
+
 @app.get("/")
 def index():
     ensure_session_initialized()
@@ -730,6 +747,47 @@ def add_plant():
         return redirect(url_for("index"))
 
     flash(f"Created {name_he} and updated plants.json.", "success")
+    return redirect(url_for("index"))
+
+
+@app.post("/watering")
+def add_watering():
+    source_root = require_source_root()
+    if source_root is None:
+        return redirect(url_for("index"))
+
+    try:
+        payload = load_plants_payload(source_root)
+    except json.JSONDecodeError as exc:
+        flash(f"plants.json is invalid JSON: {exc}", "error")
+        return redirect(url_for("index"))
+
+    iso_date = request.form.get("watering_date", "").strip()
+    selected_slugs = request.form.getlist("watering_slugs")
+
+    if not iso_date:
+        flash("Choose a date before logging watering.", "error")
+        return redirect(url_for("index"))
+
+    try:
+        date.fromisoformat(iso_date)
+    except ValueError:
+        flash("Watering date must use YYYY-MM-DD format.", "error")
+        return redirect(url_for("index"))
+
+    if not selected_slugs:
+        flash("Select at least one plant.", "error")
+        return redirect(url_for("index"))
+
+    options_by_slug = {option.slug for option in build_plant_options(payload)}
+    invalid = [s for s in selected_slugs if s not in options_by_slug]
+    if invalid:
+        flash(f"Unknown plant slug(s): {', '.join(invalid)}", "error")
+        return redirect(url_for("index"))
+
+    add_watering_event_to_payload(payload, slugs=selected_slugs, iso_date=iso_date)
+    atomic_write_json(get_plants_json_path(source_root), payload)
+    flash(f"Logged watering on {iso_date} for {len(selected_slugs)} plant(s).", "success")
     return redirect(url_for("index"))
 
 

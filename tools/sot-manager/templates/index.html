@@ -126,7 +126,7 @@
       }
 
       .actions-grid {
-        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
         margin-top: 20px;
         align-items: start;
       }
@@ -628,6 +628,38 @@
 
               <div class="button-row">
                 <button type="submit">Create Plant</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel stack">
+            <div class="section-title">
+              <div>
+                <h2>Log Watering</h2>
+                <p>Append a watering date to one or more plants in <code>plants.json</code>.</p>
+              </div>
+            </div>
+
+            <form method="post" action="{{ url_for('add_watering') }}" class="stack">
+              <label class="field">
+                Date watered
+                <input type="date" name="watering_date" required />
+              </label>
+
+              <label class="field">
+                Plants
+                <div style="gap:8px; margin-top:4px;">
+                  {% for option in plant_options %}
+                    <label style="display:flex;gap:10px;align-items:center;font-size:0.93rem;">
+                      <input type="checkbox" name="watering_slugs" value="{{ option.slug }}" />
+                      {{ option.label }}
+                    </label>
+                  {% endfor %}
+                </div>
+              </label>
+
+              <div class="button-row">
+                <button type="submit">Log Watering</button>
               </div>
             </form>
           </div>
