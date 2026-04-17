@@ -1,6 +1,6 @@
 {
   "balcony": {
-    "name": "My Balcony",
+    "name": "גינת המרפסת",
     "location": "Tel Aviv",
     "orientation": "south"
   },
@@ -12,9 +12,9 @@
       "plants": [
         {
           "folder_name": "חרצית",
-          "name_en": "Chrysanthemum",
-          "name_he": "חרצית",
-          "slug": "chrysanthemum-p1",
+          "name_en": "White Chrysanthemum",
+          "name_he": "חרצית לבנה",
+          "slug": "white-chrysanthemum",
           "species": "Chrysanthemum morifolium",
           "position_index": 0,
           "position_label": "ימין",
