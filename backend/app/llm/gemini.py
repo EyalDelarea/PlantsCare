@@ -8,6 +8,7 @@ import httpx
 
 from app.llm.base import AnalysisRequest, AnalysisResult, BaseLLMAdapter
 from app.llm.prompt import build_system_prompt, parse_analysis_response
+from app.llm.registry import register_provider
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,7 @@ def _fetch_image_b64(url: str) -> Optional[str]:
     return base64.b64encode(response.content).decode("utf-8")
 
 
+@register_provider("gemini", "google")
 class GeminiAdapter(BaseLLMAdapter):
     provider_name = "gemini"
     api_key_env_var = "GEMINI_API_KEY"
