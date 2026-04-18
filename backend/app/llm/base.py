@@ -6,6 +6,15 @@ from typing import Any, Optional, Protocol, runtime_checkable
 
 
 @dataclass(slots=True)
+class WeatherContext:
+    location: str
+    temp_c: float
+    humidity_pct: int
+    description: str
+    season: str
+
+
+@dataclass(slots=True)
 class FollowupQuestion:
     question: str
     reason: Optional[str] = None
@@ -25,6 +34,7 @@ class AnalysisRequest:
     soil_moisture_pct: Optional[int] = None
     sun_hours: Optional[float] = None
     extra_context: dict[str, Any] = field(default_factory=dict)
+    weather: Optional[WeatherContext] = None
 
 
 @dataclass(slots=True)

@@ -4,7 +4,7 @@ import json
 import re
 from typing import Any
 
-from app.llm.base import AnalysisRequest, AnalysisResult, FollowupQuestion
+from app.llm.base import AnalysisRequest, AnalysisResult, FollowupQuestion, WeatherContext
 
 
 def _build_species_rules_block(species: str, ai_monitoring_rules: Any, care_notes: list[str], followup_templates: Any) -> str:
@@ -63,6 +63,27 @@ def _format_followup_answers_block(value: Any) -> str:
     return "\n".join(lines) if lines else "none"
 
 
+_ISRAELI_CLIMATE_STATIC = """\
+LOCATION & CLIMATE CONTEXT:
+- Country: Israel (Mediterranean climate)
+- Climate: Hot, dry summers (May–October); mild, rainy winters (November–April)
+- UV: High UV intensity; direct sun is harsh, especially May–September
+- Soil: Typically calcareous (limestone-based), alkaline pH; add iron chelate for acid-loving plants
+- Water: Israel has limited rainfall; prefer drought-tolerant advice and avoid over-watering
+- Humidity: Low in summer (20–40%); higher in coastal areas (Tel Aviv) year-round"""
+
+
+def _build_climate_block(weather: "WeatherContext | None") -> str:  # type: ignore[name-defined]
+    lines = [_ISRAELI_CLIMATE_STATIC]
+    if weather is not None:
+        lines.append(
+            f"- Current conditions ({weather.location}): "
+            f"{weather.temp_c}°C, {weather.humidity_pct}% humidity, "
+            f"{weather.description}, {weather.season}"
+        )
+    return "\n".join(lines)
+
+
 def build_system_prompt(request: AnalysisRequest) -> str:
     def fmt(value: Any, suffix: str = "") -> str:
         return f"{value}{suffix}" if value is not None else "unknown"
@@ -110,7 +131,11 @@ def build_system_prompt(request: AnalysisRequest) -> str:
 
     species_rules_block = _build_species_rules_block(species, ai_monitoring_rules, care_notes, followup_templates)
 
+    climate_block = _build_climate_block(request.weather)
+
     return f"""You are an expert plant care specialist for urban balcony gardens in Israel.
+
+{climate_block}
 
 PLANT CONTEXT:
 - Name: {name_he} ({name_en})
