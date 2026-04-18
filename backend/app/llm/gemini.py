@@ -30,7 +30,11 @@ class GeminiAdapter(BaseLLMAdapter):
     provider_name = "gemini"
     api_key_env_var = "GEMINI_API_KEY"
     settings_key = "gemini_api_key"
-    default_model = "gemma-3-27b-it"
+    default_model = "gemini-2.0-flash"
+
+    def __init__(self, *, api_key: Optional[str] = None, model: Optional[str] = None) -> None:
+        from app.config import settings
+        super().__init__(api_key=api_key, model=model or settings.gemini_model)
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
         import google.generativeai as genai
