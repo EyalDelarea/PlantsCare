@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from app.llm.base import BaseLLMAdapter
 
-_REGISTRY: dict[str, type] = {}
+_REGISTRY: "dict[str, type[BaseLLMAdapter]]" = {}
 
 
 def register_provider(*names: str):
