@@ -9,7 +9,8 @@ import httpx
 from app.config import Settings, settings
 from app.llm.base import AnalysisRequest, AnalysisResult
 from app.llm.claude import ClaudeAdapter
-from app.llm.factory import create_llm_adapter, normalize_provider
+from app.llm.factory import create_llm_adapter
+from app.llm.registry import _REGISTRY
 from app.llm.gemini import GeminiAdapter
 from app.llm.openai import OpenAIAdapter
 from app.llm.prompt import build_system_prompt, parse_analysis_response
@@ -17,11 +18,11 @@ from app.services.storage import StorageService
 from app.tasks.celery_app import celery_app
 
 
-def test_normalize_provider_aliases():
-    assert normalize_provider("Claude") == "claude"
-    assert normalize_provider("anthropic") == "claude"
-    assert normalize_provider("gpt") == "openai"
-    assert normalize_provider("google") == "gemini"
+def test_provider_aliases_in_registry():
+    assert _REGISTRY.get("claude") is ClaudeAdapter
+    assert _REGISTRY.get("anthropic") is ClaudeAdapter
+    assert _REGISTRY.get("gpt") is OpenAIAdapter
+    assert _REGISTRY.get("google") is GeminiAdapter
 
 
 def test_factory_returns_expected_adapter(monkeypatch):

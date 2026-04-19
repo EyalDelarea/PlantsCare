@@ -53,6 +53,11 @@ class AnalysisService:
         )
 
     def analyze(self, request: AnalysisRequest) -> AnalysisResult:
+        from app.config import settings
+        from app.services.weather import get_current_weather
+
+        if settings.weather_api_key and request.weather is None:
+            request.weather = get_current_weather(settings.weather_location, settings.weather_api_key)
         return self.llm_adapter.analyze(request)
 
     def analyze_by_keys(

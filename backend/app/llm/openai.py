@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from app.llm.base import AnalysisRequest, AnalysisResult, BaseLLMAdapter
+from app.llm.registry import register_provider
 
 
+@register_provider("openai", "gpt")
 class OpenAIAdapter(BaseLLMAdapter):
     provider_name = "openai"
     api_key_env_var = "OPENAI_API_KEY"

@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     openai_api_key: str = ""
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.0-flash"
+    weather_api_key: str = ""
+    weather_location: str = "Tel Aviv,IL"
     source_of_truth_path: str = ""
 
 settings = Settings()

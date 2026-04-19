@@ -8,7 +8,7 @@ Hebrew-first balcony plant dashboard for local monitoring, photo logging, wateri
 - FastAPI backend with PostgreSQL, MinIO, Redis, and Celery
 - Real backend-backed routes for dashboard, planters, plants, logs, photo upload, watering, and compare flows
 - Local-first development setup; not production-hardened
-- `ollama` is the default local LLM path; `openai` is still scaffolded but not implemented end-to-end
+- `gemini` (Google Gemini API) is the default LLM; Ollama (local) and Claude are also supported
 
 ## Repo Layout
 
@@ -130,34 +130,43 @@ This clears all existing data and reloads from scratch.
 
 See [`tools/sot-manager/README.md`](tools/sot-manager/README.md) for setup and usage.
 
-## Local Ollama
+## LLM Provider
 
-This repo expects `ollama` to run on the host machine, not inside Docker.
+The default provider is **Gemini** (`gemini-2.0-flash`). Get a free API key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey), then add it to your `.env`:
 
-Why:
+```
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=your-key-here
+GEMINI_MODEL=gemini-2.0-flash   # optional, this is the default
+```
 
-- better access to local RAM / GPU resources
-- less Docker resource contention during image analysis
-- simpler reuse of the same local model across projects
+The backend and Celery worker call the LLM; the frontend never does.
 
-The frontend never talks to Ollama directly. The backend API and the Celery worker call it.
+### Using Ollama (local, self-hosted)
 
-Recommended host setup:
+If you prefer a local model (requires a machine with sufficient RAM/GPU):
 
 ```bash
 ollama serve
 ollama pull gemma4:26b
-ollama list
 ```
 
-When you use the normal Docker Compose stack:
+Then set in `.env`:
+```
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434   # host-mode
+DOCKER_OLLAMA_BASE_URL=http://host.docker.internal:11434  # Docker containers
+OLLAMA_MODEL=gemma4:26b
+```
 
-- the host listens at `OLLAMA_BASE_URL=http://localhost:11434`
-- the containers reach the host through `DOCKER_OLLAMA_BASE_URL=http://host.docker.internal:11434`
+### Using Claude
 
-That mapping is already reflected in [.env.example](.env.example) and [docker-compose.yml](docker-compose.yml).
+```
+LLM_PROVIDER=claude
+ANTHROPIC_API_KEY=your-key-here
+```
 
-If Ollama is not running, photo analysis can move into `error` state even though the rest of the app still works.
+If the LLM is unavailable, photo analysis moves into `error` state but the rest of the app continues to work.
 
 ## Local Seed Credentials
 
