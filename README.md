@@ -10,6 +10,14 @@ Hebrew-first balcony plant dashboard for local monitoring, photo logging, wateri
 - Local-first development setup; not production-hardened
 - `gemini` (Google Gemini API) is the default LLM; Ollama (local) and Claude are also supported
 
+> ⚠️ **Security: local development only.** This stack ships with well-known default
+> credentials (`minioadmin`/`minioadmin`, Postgres `balcony`/`balcony`, seed user
+> `admin`/`balcony123`) and an insecure default `SECRET_KEY`. The backend data API also
+> does **not** enforce authentication on a per-request basis. Do **not** expose these
+> services to the public internet. If you deploy beyond `localhost`, at minimum: set a
+> strong unique `SECRET_KEY`, change every default credential, and keep the ports bound
+> to a trusted network only.
+
 ## Repo Layout
 
 - `frontend/`: Next.js app

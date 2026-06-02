@@ -23,6 +23,8 @@ jobs:
   repo-hygiene:
     name: Repo hygiene
     runs-on: [self-hosted, macOS, ARM64, balcony]
+    # Never run untrusted fork PR code on the self-hosted runner (RCE risk).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 10
 
     steps:
@@ -37,6 +39,8 @@ jobs:
   python-security:
     name: Python security checks
     runs-on: [self-hosted, macOS, ARM64, balcony]
+    # Never run untrusted fork PR code on the self-hosted runner (RCE risk).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 20
 
     steps:
@@ -76,6 +80,8 @@ jobs:
   javascript-security:
     name: JavaScript dependency audit
     runs-on: [self-hosted, macOS, ARM64, balcony]
+    # Never run untrusted fork PR code on the self-hosted runner (RCE risk).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 15
 
     steps:

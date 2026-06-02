@@ -68,7 +68,7 @@ alembic upgrade head
 Set the source-of-truth path first:
 
 ```bash
-export SOURCE_OF_TRUTH_PATH=/Users/youruser/Desktop/BalconyPhotos
+export SOURCE_OF_TRUTH_PATH=/absolute/path/to/BalconyPhotos
 ```
 
 Then seed from the local folder structure:
@@ -87,7 +87,7 @@ Defaults from the repo template are:
 
 - `admin`
 - `balcony123`
-- `/Users/youruser/Desktop/BalconyPhotos` (example only; set your own local path)
+- `/absolute/path/to/BalconyPhotos` (example only; set your own local path)
 
 ## Tests
 

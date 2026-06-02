@@ -1,4 +1,9 @@
 # docker-compose.yml
+#
+# ⚠️ LOCAL DEVELOPMENT ONLY. Uses default credentials (minioadmin, balcony/balcony)
+# and a default SECRET_KEY, and binds ports to all interfaces. Do not expose to the
+# public internet. For any non-localhost use, override SECRET_KEY and all credentials
+# via environment variables and restrict the published ports to a trusted network.
 services:
   postgres:
     image: postgres:16-alpine

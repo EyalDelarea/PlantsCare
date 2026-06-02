@@ -66,6 +66,8 @@ jobs:
   backend-tests:
     name: Backend tests
     runs-on: [self-hosted, macOS, ARM64, balcony]
+    # Never run untrusted fork PR code on the self-hosted runner (RCE risk).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 15
 
     steps:
@@ -94,6 +96,8 @@ jobs:
   frontend-checks:
     name: Frontend lint, unit tests, and build
     runs-on: [self-hosted, macOS, ARM64, balcony]
+    # Never run untrusted fork PR code on the self-hosted runner (RCE risk).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 15
 
     steps:
@@ -127,6 +131,8 @@ jobs:
   database-smoke:
     name: Database migrate and seed smoke
     runs-on: [self-hosted, macOS, ARM64, balcony]
+    # Never run untrusted fork PR code on the self-hosted runner (RCE risk).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 20
     env:
       COMPOSE_PROJECT_NAME: plantscare-ci-db-${{ github.run_id }}-${{ github.run_attempt }}
@@ -219,6 +225,8 @@ jobs:
   ui-smoke:
     name: UI smoke tests
     runs-on: [self-hosted, macOS, ARM64, balcony]
+    # Never run untrusted fork PR code on the self-hosted runner (RCE risk).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 30
     env:
       COMPOSE_PROJECT_NAME: plantscare-ci-ui-${{ github.run_id }}-${{ github.run_attempt }}
